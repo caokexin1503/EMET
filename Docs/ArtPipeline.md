@@ -294,6 +294,18 @@ no characters, 3/4 view, simple chunky shapes, suitable for image-to-3D
 6. **位图字体转换**（2.6 (b)）：把你画的字模表转成 TMP 位图字体。
 7. **Aseprite 批量导出脚本**（Lua），以及一个 Unity 编辑器检查：扫描 `Assets/Art/`，报出颜色不在 EMET 24 里、尺寸不是 16 倍数、有半透明像素的贴图。
 
+### 4.1 已经提交的代码资产
+
+| 文件 | 内容 | 用法 |
+|---|---|---|
+| `Tools/ArtPipeline/generators/glass_shatter.py` | V07 玻璃碎裂 6 帧 + 4 个碎片精灵 | 在项目根目录运行一次即生成到 `Assets/Art/VFX/GlassShatter/`，再拖进 `GlassWall` 的 `crackFrames`。换形状：改 `--seed`、`--impact`、`--size` 重跑 |
+| `Tools/ArtPipeline/generators/frame_crack.py` | V06 画框裂缝：3 个生长阶段的遮罩 + 亮边（1920×1080） | 运行一次即生成到 `Assets/Art/VFX/FrameCrack/`。遮罩做成 Sprite Mask，星空层设为 Visible Inside Mask，亮边精灵叠在最上层，不需要额外 shader |
+| `Assets/Scripts/Effects/StarfieldLayer.cs` | V01 程序星空，一层一个组件 | 建 2–3 个物体各挂一个，`parallax` 设 0.3 / 0.6 / 1，`seed` 各不相同，放在“星空”Sorting Layer |
+| `Assets/Art/Shaders/DoctorSprite.shader` | V02 博士闪烁、透明、水平错位、像素块溶解 | 博士的 SpriteRenderer 用这个 shader 的材质；`DoctorFollower` 已经在写 `_Opacity` 和 `_Flicker`；阶段五把 `_Dissolve` 推到 1 |
+| `Assets/Art/Shaders/PixelFX.shader` + `Assets/Scripts/Effects/PixelFXController.cs` | V03 按 A 失真、V05 拉远色差与暗角、去饱和 | Renderer2D 加 Full Screen Pass Renderer Feature（材质用 PixelFX，注入点 Before Rendering Post Processing）；场景里挂 `PixelFXController` 并拖入主角和 `PixelZoomController` |
+
+> 这些 shader 和脚本是在没有 Unity 编辑器的环境里写的，第一次打开项目时请看一眼 Console 有没有编译错误。还没做的代码资产：V04 镜子 glitch（UI shader）、V08 屏幕碎裂、3D 段的 F01–F08。
+
 ---
 
 ## 5. 授权与 Steam 披露
