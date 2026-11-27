@@ -1,0 +1,34 @@
+{
+    "name": "EMET_Controls",
+    "maps": [
+        {
+            "name": "Ship2D",
+            "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3a01",
+            "actions": [
+                { "name": "Left", "type": "Button", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3a02", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Right", "type": "Button", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3a03", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Interact", "type": "Button", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3a04", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false },
+                { "name": "Quit", "type": "Button", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3a05", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+            ],
+            "bindings": [
+                { "name": "", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3b01", "path": "<Keyboard>/a", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Left", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3b02", "path": "<Keyboard>/d", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Right", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3b03", "path": "<Keyboard>/e", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Interact", "isComposite": false, "isPartOfComposite": false },
+                { "name": "", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3b04", "path": "<Keyboard>/escape", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Quit", "isComposite": false, "isPartOfComposite": false }
+            ]
+        },
+        {
+            "name": "Field3D",
+            "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3c01",
+            "actions": [
+                { "name": "Forward", "type": "Button", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3c02", "expectedControlType": "Button", "processors": "", "interactions": "", "initialStateCheck": false }
+            ],
+            "bindings": [
+                { "name": "", "id": "6f1c2a1e-1d0a-4c51-9a40-2d6a0b6d3c03", "path": "<Keyboard>/w", "interactions": "", "processors": "", "groups": "Keyboard", "action": "Forward", "isComposite": false, "isPartOfComposite": false }
+            ]
+        }
+    ],
+    "controlSchemes": [
+        { "name": "Keyboard", "bindingGroup": "Keyboard", "devices": [ { "devicePath": "<Keyboard>", "isOptional": false, "isOR": false } ] }
+    ]
+}

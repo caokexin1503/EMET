@@ -1,0 +1,69 @@
+# Text: normalize line endings
+* text=auto
+*.cs      text diff=csharp eol=lf
+*.ink     text eol=lf
+*.json    text eol=lf
+*.md      text eol=lf
+*.shader  text eol=lf
+*.hlsl    text eol=lf
+*.asmdef  text eol=lf
+
+# Unity YAML: merge with UnityYAMLMerge, never auto-merge as plain text
+*.unity       text merge=unityyamlmerge eol=lf linguist-generated
+*.prefab      text merge=unityyamlmerge eol=lf linguist-generated
+*.asset       text merge=unityyamlmerge eol=lf linguist-generated
+*.mat         text merge=unityyamlmerge eol=lf linguist-generated
+*.anim        text merge=unityyamlmerge eol=lf linguist-generated
+*.controller  text merge=unityyamlmerge eol=lf linguist-generated
+*.overrideController text merge=unityyamlmerge eol=lf linguist-generated
+*.physicMaterial text merge=unityyamlmerge eol=lf linguist-generated
+*.physicsMaterial2D text merge=unityyamlmerge eol=lf linguist-generated
+*.playable    text merge=unityyamlmerge eol=lf linguist-generated
+*.mask        text merge=unityyamlmerge eol=lf linguist-generated
+*.meta        text merge=unityyamlmerge eol=lf
+*.shadergraph text eol=lf linguist-generated
+*.shadersubgraph text eol=lf linguist-generated
+*.inputactions text eol=lf
+
+# Git LFS: images
+*.png  filter=lfs diff=lfs merge=lfs -text
+*.jpg  filter=lfs diff=lfs merge=lfs -text
+*.jpeg filter=lfs diff=lfs merge=lfs -text
+*.gif  filter=lfs diff=lfs merge=lfs -text
+*.psd  filter=lfs diff=lfs merge=lfs -text
+*.psb  filter=lfs diff=lfs merge=lfs -text
+*.tga  filter=lfs diff=lfs merge=lfs -text
+*.tif  filter=lfs diff=lfs merge=lfs -text
+*.tiff filter=lfs diff=lfs merge=lfs -text
+*.exr  filter=lfs diff=lfs merge=lfs -text
+*.hdr  filter=lfs diff=lfs merge=lfs -text
+*.aseprite filter=lfs diff=lfs merge=lfs -text
+*.ase  filter=lfs diff=lfs merge=lfs -text
+*.kra  filter=lfs diff=lfs merge=lfs -text
+# Git LFS: audio
+*.wav  filter=lfs diff=lfs merge=lfs -text
+*.mp3  filter=lfs diff=lfs merge=lfs -text
+*.ogg  filter=lfs diff=lfs merge=lfs -text
+*.flac filter=lfs diff=lfs merge=lfs -text
+*.aif  filter=lfs diff=lfs merge=lfs -text
+*.aiff filter=lfs diff=lfs merge=lfs -text
+# Git LFS: 3D
+*.fbx   filter=lfs diff=lfs merge=lfs -text
+*.obj   filter=lfs diff=lfs merge=lfs -text
+*.blend filter=lfs diff=lfs merge=lfs -text
+*.glb   filter=lfs diff=lfs merge=lfs -text
+*.gltf  filter=lfs diff=lfs merge=lfs -text
+# Git LFS: video, fonts, binaries
+*.mp4  filter=lfs diff=lfs merge=lfs -text
+*.mov  filter=lfs diff=lfs merge=lfs -text
+*.webm filter=lfs diff=lfs merge=lfs -text
+*.ttf  filter=lfs diff=lfs merge=lfs -text
+*.otf  filter=lfs diff=lfs merge=lfs -text
+*.pdf  filter=lfs diff=lfs merge=lfs -text
+*.zip  filter=lfs diff=lfs merge=lfs -text
+*.dll  filter=lfs diff=lfs merge=lfs -text
+*.dylib filter=lfs diff=lfs merge=lfs -text
+*.bundle filter=lfs diff=lfs merge=lfs -text
+*.so   filter=lfs diff=lfs merge=lfs -text
+*.cubemap filter=lfs diff=lfs merge=lfs -text
+*.unitypackage filter=lfs diff=lfs merge=lfs -text

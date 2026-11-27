@@ -1,0 +1,245 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 052d5147ca4d7461d8090c16c9763802, type: 3}
+  m_Name: TimelineConfig
+  m_EditorClassIdentifier: EMET.Runtime::EMET.TimelineConfig
+  wakeTime: 60
+  maxQueueDelay: 60
+  events:
+  - time: 60
+    type: 0
+    intParam: 1
+    floatParam: 0
+    stringParam: 
+    note: "\u9636\u6BB5\u4E8C\uFF1A\u82CF\u9192"
+  - time: 60
+    type: 6
+    intParam: 0
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 60
+    type: 3
+    intParam: 0
+    floatParam: 0
+    stringParam: 
+    note: "\u5E74\u8F7B\u4EBA"
+  - time: 60
+    type: 4
+    intParam: 6
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 60
+    type: 7
+    intParam: 0
+    floatParam: 4
+    stringParam: ambient_gentle
+    note: 
+  - time: 300
+    type: 1
+    intParam: 1
+    floatParam: 0
+    stringParam: 
+    note: "\u65B0\u5BB6"
+  - time: 300
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doctor_intro
+    note: 
+  - time: 300
+    type: 4
+    intParam: 5
+    floatParam: 0
+    stringParam: 
+    note: "\u7B2C 1 \u6B21\u62C9\u8FDC"
+  - time: 300
+    type: 0
+    intParam: 2
+    floatParam: 0
+    stringParam: 
+    note: "\u9636\u6BB5\u4E09\uFF1A\u535A\u58EB\u51FA\u73B0"
+  - time: 300
+    type: 5
+    intParam: 0
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 360
+    type: 0
+    intParam: 3
+    floatParam: 0
+    stringParam: 
+    note: "\u9636\u6BB5\u56DB\uFF1A\u822A\u884C"
+  - time: 900
+    type: 1
+    intParam: 2
+    floatParam: 0
+    stringParam: 
+    note: "\u822A\u901F"
+  - time: 1500
+    type: 1
+    intParam: 3
+    floatParam: 0
+    stringParam: 
+    note: "\u79D1\u6280"
+  - time: 1500
+    type: 3
+    intParam: 1
+    floatParam: 0
+    stringParam: 
+    note: "\u4E2D\u5E74"
+  - time: 1500
+    type: 4
+    intParam: 4
+    floatParam: 0
+    stringParam: 
+    note: "\u7B2C 2 \u6B21\u62C9\u8FDC"
+  - time: 2100
+    type: 7
+    intParam: 0
+    floatParam: 8
+    stringParam: ambient_sermon
+    note: 
+  - time: 2100
+    type: 1
+    intParam: 4
+    floatParam: 0
+    stringParam: 
+    note: "\u4F11\u7720\u5FAA\u73AF"
+  - time: 2100
+    type: 5
+    intParam: 1
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 2700
+    type: 4
+    intParam: 3
+    floatParam: 0
+    stringParam: 
+    note: "\u7B2C 3 \u6B21\u62C9\u8FDC"
+  - time: 2700
+    type: 1
+    intParam: 5
+    floatParam: 0
+    stringParam: 
+    note: "\u535A\u58EB\u8EAB\u4E16"
+  - time: 3300
+    type: 1
+    intParam: 6
+    floatParam: 0
+    stringParam: 
+    note: "\u552F\u5FC3\u5B87\u5B99"
+  - time: 3300
+    type: 3
+    intParam: 2
+    floatParam: 0
+    stringParam: 
+    note: "\u8001\u4EBA"
+  - time: 3300
+    type: 5
+    intParam: 2
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 3300
+    type: 7
+    intParam: 0
+    floatParam: 8
+    stringParam: ambient_fanatic
+    note: 
+  - time: 3900
+    type: 1
+    intParam: 7
+    floatParam: 0
+    stringParam: 
+    note: "\u5730\u7403\u73B0\u72B6"
+  - time: 3900
+    type: 4
+    intParam: 2
+    floatParam: 0
+    stringParam: 
+    note: "\u7B2C 4 \u6B21\u62C9\u8FDC"
+  - time: 3900
+    type: 5
+    intParam: 3
+    floatParam: 0
+    stringParam: 
+    note: 
+  - time: 3900
+    type: 7
+    intParam: 0
+    floatParam: 8
+    stringParam: ambient_gloomy
+    note: 
+  - time: 4500
+    type: 3
+    intParam: 3
+    floatParam: 0
+    stringParam: 
+    note: "\u8870\u673D"
+  - time: 4500
+    type: 1
+    intParam: 8
+    floatParam: 0
+    stringParam: 
+    note: "\u610F\u8BC6\u63A8\u8FDB"
+  - time: 5100
+    type: 1
+    intParam: 9
+    floatParam: 0
+    stringParam: 
+    note: "\u535A\u58EB\u624B\u7A3F\uFF08\u9996\u6B21\u51FA\u73B0 EMET\uFF09"
+  - time: 5100
+    type: 3
+    intParam: 4
+    floatParam: 0
+    stringParam: 
+    note: "\u8870\u673D + \u91D1\u5C5E\u9AA8\u67B6\u95EA\u73B0"
+  - time: 5100
+    type: 4
+    intParam: 1
+    floatParam: 0
+    stringParam: 
+    note: "\u7B2C 5 \u6B21\u62C9\u8FDC\uFF0C\u753B\u6846\u88C2\u7F1D"
+  - time: 5700
+    type: 0
+    intParam: 4
+    floatParam: 0
+    stringParam: 
+    note: "\u9636\u6BB5\u4E94\uFF1A\u7591\u8651"
+  - time: 5700
+    type: 1
+    intParam: 10
+    floatParam: 0
+    stringParam: 
+    note: "\u5B97\u6559\uFF08\u4E71\u7801\uFF09"
+  - time: 5700
+    type: 3
+    intParam: 5
+    floatParam: 0
+    stringParam: 
+    note: "\u89E6\u624B"
+  - time: 5700
+    type: 7
+    intParam: 0
+    floatParam: 6
+    stringParam: doubt
+    note: 
+  - time: 6480
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doubt_final
+    note: "\u201C\u53EA\u5269\u4E0B\u4E00\u6761\u4E86\u201D \u2192 AutoWalk \u8D70\u5411\u73BB\u7483"

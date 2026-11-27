@@ -1,0 +1,66 @@
+using System.Collections;
+using UnityEngine;
+using UnityEngine.SceneManagement;
+using UnityEngine.UI;
+
+namespace EMET
+{
+    /// <summary>黑屏异步切场景：Boot / Ship2D / Field3D。</summary>
+    public class SceneLoader : MonoBehaviour
+    {
+        public const string Boot = "Boot";
+        public const string Ship2D = "Ship2D";
+        public const string Field3D = "Field3D";
+
+        static SceneLoader instance;
+        Image fade;
+
+        public static void Load(string scene, float fadeOut = 1f, float hold = 0.5f, float fadeIn = 1f)
+        {
+            if (instance == null)
+            {
+                var go = new GameObject("[SceneLoader]");
+                DontDestroyOnLoad(go);
+                instance = go.AddComponent<SceneLoader>();
+                instance.BuildOverlay();
+            }
+            instance.StopAllCoroutines();
+            instance.StartCoroutine(instance.Run(scene, fadeOut, hold, fadeIn));
+        }
+
+        void BuildOverlay()
+        {
+            var canvas = gameObject.AddComponent<Canvas>();
+            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
+            canvas.sortingOrder = short.MaxValue;
+            var img = new GameObject("Fade").AddComponent<Image>();
+            img.transform.SetParent(transform, false);
+            img.color = new Color(0, 0, 0, 0);
+            img.raycastTarget = false;
+            var rt = img.rectTransform;
+            rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one;
+            rt.offsetMin = rt.offsetMax = Vector2.zero;
+            fade = img;
+        }
+
+        IEnumerator Run(string scene, float fadeOut, float hold, float fadeIn)
+        {
+            yield return Fade(1f, fadeOut);
+            var op = SceneManager.LoadSceneAsync(scene);
+            while (!op.isDone) yield return null;
+            yield return new WaitForSecondsRealtime(hold);
+            yield return Fade(0f, fadeIn);
+        }
+
+        IEnumerator Fade(float to, float duration)
+        {
+            float from = fade.color.a;
+            for (float t = 0; t < duration; t += Time.unscaledDeltaTime)
+            {
+                fade.color = new Color(0, 0, 0, Mathf.Lerp(from, to, t / duration));
+                yield return null;
+            }
+            fade.color = new Color(0, 0, 0, to);
+        }
+    }
+}

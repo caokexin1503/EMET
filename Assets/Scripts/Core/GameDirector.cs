@@ -1,0 +1,142 @@
+using System;
+using System.Collections.Generic;
+using UnityEngine;
+
+namespace EMET
+{
+    /// <summary>
+    /// 2D 段主时钟。按 TimelineConfig 里的时间点向各子系统广播事件，子系统之间不直接调用。
+    /// 用 unscaledDeltaTime 累加，不受 timeScale 影响；窗口失焦也继续走（runInBackground）。
+    /// </summary>
+    [DefaultExecutionOrder(-100)]
+    public class GameDirector : MonoBehaviour
+    {
+        public static GameDirector Instance { get; private set; }
+
+        [SerializeField] TimelineConfig config;
+
+        // ---- 广播给子系统的事件（子系统只订阅，不互相调用）----
+        public static event Action<GamePhase> PhaseChanged;
+        public static event Action<int> LetterDelivered;
+        public static event Action<string> DialogueRequested;
+        public static event Action<int> MirrorStateChanged;
+        public static event Action<int> ZoomStepRequested;
+        public static event Action<DoctorMood> DoctorMoodChanged;
+        public static event Action<InputGateState> InputGateRequested;
+        public static event Action<string, float> MusicRequested;
+
+        /// <summary>对话系统在播放时置为 true；期间到点的事件排队。</summary>
+        public static bool DialogueBusy { get; set; }
+
+        public float Elapsed { get; private set; }
+        public float ShipYear => Mathf.Max(0f, Elapsed - (config != null ? config.wakeTime : 0f));
+        public GamePhase Phase { get; private set; } = GamePhase.Boot;
+        public TimelineConfig Config => config;
+        public int NextEventIndex => nextIndex;
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        [Tooltip("开发版时间倍率（×1 / ×10 / ×60）。正式版编译掉。")]
+        public float timeMultiplier = 1f;
+#endif
+
+        int nextIndex;
+        readonly Queue<(TimelineEvent evt, float dueAt)> pending = new Queue<(TimelineEvent, float)>();
+        bool running;
+
+        void Awake()
+        {
+            if (Instance != null && Instance != this) { Destroy(gameObject); return; }
+            Instance = this;
+            Application.runInBackground = true;
+        }
+
+        void OnDestroy() { if (Instance == this) Instance = null; }
+
+        /// <summary>从 Boot 结束后调用，开始走时间轴。</summary>
+        public void Begin(float startAt = 0f)
+        {
+            Elapsed = startAt;
+            nextIndex = 0;
+            pending.Clear();
+            running = true;
+            SetPhase(GamePhase.Awake);
+            SkipEventsBefore(startAt);
+        }
+
+        void Update()
+        {
+            if (!running || config == null) return;
+
+            float dt = Time.unscaledDeltaTime;
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+            dt *= timeMultiplier;
+#endif
+            Elapsed += dt;
+
+            var events = config.events;
+            while (nextIndex < events.Count && events[nextIndex].time <= Elapsed)
+            {
+                pending.Enqueue((events[nextIndex], events[nextIndex].time + config.maxQueueDelay));
+                nextIndex++;
+            }
+
+            // 对话进行中：排队，最多延迟 maxQueueDelay 秒后强制触发。
+            while (pending.Count > 0)
+            {
+                var (evt, dueAt) = pending.Peek();
+                if (DialogueBusy && Elapsed < dueAt) break;
+                pending.Dequeue();
+                Dispatch(evt);
+            }
+        }
+
+        public void SetPhase(GamePhase phase)
+        {
+            if (Phase == phase) return;
+            Phase = phase;
+            Debug.Log($"[GameDirector] {TimelineEvent.FormatTime(Elapsed)} Phase → {phase}");
+            PhaseChanged?.Invoke(phase);
+        }
+
+        public void Dispatch(TimelineEvent e)
+        {
+            Debug.Log($"[GameDirector] dispatch {e}");
+            switch (e.type)
+            {
+                case TimelineEventType.PhaseChange: SetPhase((GamePhase)e.intParam); break;
+                case TimelineEventType.DeliverLetter: LetterDelivered?.Invoke(e.intParam); break;
+                case TimelineEventType.StartDialogue: DialogueRequested?.Invoke(e.stringParam); break;
+                case TimelineEventType.MirrorState: MirrorStateChanged?.Invoke(e.intParam); break;
+                case TimelineEventType.ZoomStep: ZoomStepRequested?.Invoke(e.intParam); break;
+                case TimelineEventType.DoctorMood: DoctorMoodChanged?.Invoke((DoctorMood)e.intParam); break;
+                case TimelineEventType.InputGate: InputGateRequested?.Invoke((InputGateState)e.intParam); break;
+                case TimelineEventType.Music: MusicRequested?.Invoke(e.stringParam, e.floatParam); break;
+            }
+        }
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>调试：跳到指定时间，把之前的状态型事件（阶段/镜子/缩放/情绪/门控/音乐）补发一遍。</summary>
+        public void DebugJumpTo(float seconds)
+        {
+            if (config == null) return;
+            if (!running) Begin(0f);
+            pending.Clear();
+            Elapsed = seconds;
+            SkipEventsBefore(seconds);
+        }
+#endif
+
+        void SkipEventsBefore(float t)
+        {
+            var latest = new Dictionary<TimelineEventType, TimelineEvent>();
+            nextIndex = 0;
+            while (nextIndex < config.events.Count && config.events[nextIndex].time < t)
+            {
+                var e = config.events[nextIndex++];
+                if (e.type != TimelineEventType.DeliverLetter && e.type != TimelineEventType.StartDialogue)
+                    latest[e.type] = e;
+            }
+            foreach (var e in latest.Values) Dispatch(e);
+        }
+    }
+}
