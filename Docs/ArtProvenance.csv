@@ -1,0 +1,2 @@
+asset_id,file,tool,tool_version_or_model,date,prompt_or_source,human_edits,license_basis,notes
+EXAMPLE,Assets/Art/Sprites/Characters/Adam.aseprite,PixelLab,(填写当时的模型/版本),2026-12-01,"32x32 pixel art character, side view...",轮廓重画；8 帧行走全部手绘；量化到 EMET 24,PixelLab 条款：输出可商用（截图存档日期）,上线前删除本示例行
