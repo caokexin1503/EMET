@@ -9,7 +9,7 @@ Unity 6.3 LTS (6000.3.29f1) · URP · Windows / macOS (Steam)
 1. 安装 Git LFS 后克隆：`git lfs install && git clone https://github.com/caokexin1503/EMET.git`
 2. Unity Hub → Add → 选择仓库目录，用 **6000.3.29f1** 打开（需要 Windows Build Support (IL2CPP) 模块才能出 Windows 包）。
 3. 首次打开会自动解析包（包括从 GitHub 拉取 Ink 集成）。
-4. 如果场景缺失，菜单 **EMET → Setup Project** 重新生成；**EMET → Rebuild Scenes** 强制重建三个场景。
+4. 如果场景缺失，菜单 **EMET → Setup Project** 重新生成；**EMET → Rebuild Scenes** 强制重建三个场景（会先跑一遍 **EMET → Import Art**）。
 5. 运行：打开 `Assets/Scenes/Boot.unity` 按 Play。开发版按 **F1** 打开调试面板（×1/×10/×60、跳转事件、加载 Field3D、清除通关标记）。
 
 ## 包
@@ -41,6 +41,34 @@ Assets/
   Config/       TimelineConfig.asset —— 策划调节奏只改这张表
   Ink/          main.ink + awake / doctor / letters / objects / doubt / pools
   Art/ Audio/ Prefabs/ Scenes/ Settings/
+```
+
+## 开始界面与守则
+
+`Boot` 场景由 `TitleScreen` 驱动：黑底 Logo（`[E]` 键帽精灵 + `MET` 两个独立对象；通关后键帽不在，开局按下 E 的瞬间它闪两下回来）→ `BEGIN`（点击或按 E，悬停变成 `> BEGIN <`）→ 提示屏（时长、无法暂停或存档、自杀主题内容提示，至少停 3 秒后按 E / 点击继续）→ 黑屏守则 `PrincipleSequence`（逐字打出、光标闪烁、停 2 秒）→ 黑屏切到 `Ship2D`，书房 3 秒缓缓亮起。
+`Field3D` 开头复用同一个守则组件（`do not harm humans` 褪去），结尾 `EndSequence` 打出 `mov`、光标闪 3 次后写通关标记回到标题。
+
+所有“终端”文字用自绘的 5×7 等宽像素字 **EMET Mono**（`PixelText` 组件，1 字像素 = 1 美术像素，原创字模无授权问题）。改字形：编辑 `Tools/PixelFont/glyphs.py`，运行 `python3 Tools/PixelFont/gen.py` 重新生成 `PixelFontData.cs` 和预览图。对话气泡和信件暂时仍用 TMP 默认字体。
+
+## 美术接入
+
+**EMET → Import Art**（可重复执行）：
+- `Art/Sprites/Characters/*_Sheet.png` 按帧高切成正方形帧（Adam 36×36、Loew 32×32），轴心在脚底；生成 `Art/Animations/` 下的剪辑和 `Adam.controller`（Idle/Walk/Interact/Read，`speed` 同时作为 Walk 播放倍率）、`Loew.controller`（Idle/Walk/Talk）。
+- `Art/Tiles/**` 每张拼块生成一个 Tile（`Art/Tiles/_Tiles/`），并从 S01 截出窗边立柱、窗台、地板线细条（`Art/Tiles/Extension/`）。
+- 博士材质 `Art/Materials/Doctor.mat`（`EMET/DoctorSprite`）。
+
+`Ship2D` 的书房由 `RoomBuilder` 生成：S01 摆在 16 像素网格上，地板线在世界 y = 0；外面按美术的 mockup_1920x1080 规则铺墙板、窗格、书架模块（加权随机、相邻不重复、高处远处混入破旧版）、地板和船体带，正好铺满 1x 档。各档 Confiner 边界：6x 正好框住 S01，1x 正好是整张画布；主角向右最远到玻璃前。
+镜子特写 `MirrorCloseup`：画面 240×320、外框 272×360（画面在 16,24），按 3 倍放大到 816×1080；0–3 眨眼循环，4 = M03 + 随机插一帧 M04 骨架和错位，5 = 触手 6 帧循环 + 额头 EMET 呼吸明暗。
+
+**EMET → Capture Screenshots** 不进 Play 模式把标题、提示屏、守则、书房 6x/3x/1x、镜子特写渲染到 `Screenshots/`（不进仓库）。
+
+## 测试
+
+- EditMode：时间轴、Ink knot、缩放公式，加上像素字覆盖、精灵切片、场景接线。
+- PlayMode：`BootFlowPlayTests` 从标题一路走到书房（BEGIN → 提示屏 → 守则 → Ship2D），再开关镜子、跳到第 5 分钟看博士出现。约 20 秒。
+
+```
+Unity -batchmode -projectPath . -runTests -testPlatform PlayMode -testResults play.xml
 ```
 
 ## 时间轴

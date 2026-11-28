@@ -18,7 +18,7 @@ namespace EMET.EditorTools
     /// 菜单 EMET/Setup Project，或命令行 -executeMethod EMET.EditorTools.EMETProjectSetup.Run。
     /// 重复执行是安全的：已存在的资源和场景不会被覆盖（场景除外，用 RebuildScenes 强制重建）。
     /// </summary>
-    public static class EMETProjectSetup
+    public static partial class EMETProjectSetup
     {
         const string ConfigPath = "Assets/Config/TimelineConfig.asset";
         const string UrpAssetPath = "Assets/Settings/UniversalRP.asset";
@@ -50,6 +50,7 @@ namespace EMET.EditorTools
             EnsureSortingLayers();
             EnsureRenderer3D();
             EnsurePlaceholderSprite();
+            EMETArtImport.Run();
             CompileInk();
             var config = EnsureTimelineConfig();
             CreateScenes(config, rebuildScenes);
@@ -239,14 +240,15 @@ namespace EMET.EditorTools
         // ---------------- Scenes ----------------
         static void CreateScenes(TimelineConfig config, bool rebuild)
         {
-            var actions = AssetDatabase.LoadAssetAtPath<InputActionAsset>(ActionsPath);
-            var sprite = AssetDatabase.LoadAssetAtPath<Sprite>(PlaceholderPath);
+            // 注意：NewScene(Single) 会卸载没被引用的资源，所以每个场景搭建时都要重新加载，不能提前缓存。
+            InputActionAsset Actions() => AssetDatabase.LoadAssetAtPath<InputActionAsset>(ActionsPath);
+            TimelineConfig Config() => AssetDatabase.LoadAssetAtPath<TimelineConfig>(ConfigPath);
             var scenes = new List<EditorBuildSettingsScene>();
             foreach (var (name, build) in new (string, System.Action)[]
                      {
                          ("Boot", () => BuildBoot()),
-                         ("Ship2D", () => BuildShip2D(config, actions, sprite)),
-                         ("Field3D", () => BuildField3D(actions)),
+                         ("Ship2D", () => BuildShip2D(Config(), Actions())),
+                         ("Field3D", () => BuildField3D(Actions())),
                      })
             {
                 string path = $"Assets/Scenes/{name}.unity";
@@ -260,145 +262,6 @@ namespace EMET.EditorTools
                 scenes.Add(new EditorBuildSettingsScene(path, true));
             }
             EditorBuildSettings.scenes = scenes.ToArray();
-        }
-
-        static void BuildBoot()
-        {
-            var cam = MakeCamera("Main Camera", orthographic: true, rendererIndex: 0);
-            cam.backgroundColor = Color.black;
-            cam.clearFlags = CameraClearFlags.SolidColor;
-
-            var canvas = MakeCanvas("UI");
-            var title = new GameObject("Title", typeof(RectTransform));
-            title.transform.SetParent(canvas.transform, false);
-            var keycap = MakeText(title.transform, "Keycap_E", "[E]", new Vector2(-90, 40), 96);
-            MakeText(title.transform, "MET", "MET", new Vector2(90, 40), 96);
-            var begin = MakeText(title.transform, "BEGIN", "BEGIN", new Vector2(0, -120), 40);
-            var button = begin.gameObject.AddComponent<Button>();
-
-            var notice = new GameObject("Notice", typeof(RectTransform));
-            notice.transform.SetParent(canvas.transform, false);
-            var noticeText = MakeText(notice.transform, "NoticeText", "", Vector2.zero, 36);
-
-            var flow = new GameObject("BootFlow").AddComponent<BootFlow>();
-            Set(flow, "keycapE", keycap.gameObject);
-            Set(flow, "title", title);
-            Set(flow, "notice", notice);
-            Set(flow, "noticeText", noticeText);
-            UnityEditor.Events.UnityEventTools.AddPersistentListener(button.onClick, flow.Begin);
-            MakeEventSystem();
-        }
-
-        static void BuildShip2D(TimelineConfig config, InputActionAsset actions, Sprite sprite)
-        {
-            // --- Systems ---
-            var systems = new GameObject("[Systems]");
-            var director = Child<GameDirector>(systems, "GameDirector");
-            Set(director, "config", config);
-            var gate = Child<InputGate>(systems, "InputGate");
-            Set(gate, "actions", actions);
-            Child<Observation>(systems, "Observation");
-            var entry = Child<Ship2DEntry>(systems, "Ship2DEntry");
-            Set(entry, "director", director);
-
-            // --- World ---
-            var world = new GameObject("World");
-            Block(world, "Room_Wall", sprite, new Vector2(0, 0), new Vector2(18, 7), new Color(0.18f, 0.15f, 0.13f), "RoomWall");
-            Block(world, "Floor", sprite, new Vector2(0, -3.2f), new Vector2(120, 0.6f), new Color(0.3f, 0.22f, 0.16f), "RoomWall");
-            Block(world, "Bookshelf", sprite, new Vector2(-5, -0.9f), new Vector2(3, 4), new Color(0.35f, 0.2f, 0.12f), "Props");
-            var mirrorGo = Block(world, "Mirror", sprite, new Vector2(2.5f, -0.6f), new Vector2(1.2f, 2.5f), new Color(0.6f, 0.65f, 0.7f), "Props");
-            var glassGo = Block(world, "Glass", sprite, new Vector2(8.5f, 0), new Vector2(1, 7), new Color(0.2f, 0.3f, 0.5f, 0.5f), "GlassWall");
-
-            var player = Block(world, "Player", sprite, new Vector2(0, -1.9f), new Vector2(1, 2), new Color(0.9f, 0.85f, 0.75f), "Characters");
-            var rb = player.AddComponent<Rigidbody2D>();
-            rb.bodyType = RigidbodyType2D.Kinematic;
-            var trigger = player.AddComponent<BoxCollider2D>();
-            trigger.isTrigger = true;
-            var pc = player.AddComponent<PlayerController2D>();
-
-            var doctor = Block(world, "Doctor", sprite, new Vector2(-1.5f, -1.9f), new Vector2(1, 2.1f), new Color(0.6f, 0.7f, 0.9f, 0.9f), "Characters");
-            var df = doctor.AddComponent<DoctorFollower>();
-            Set(df, "player", pc);
-            Set(df, "spriteRenderer", doctor.GetComponent<SpriteRenderer>());
-
-            mirrorGo.AddComponent<Mirror>();
-            mirrorGo.AddComponent<BoxCollider2D>().isTrigger = true;
-            var glass = glassGo.AddComponent<GlassWall>();
-            glassGo.AddComponent<BoxCollider2D>().isTrigger = true;
-            Set(glass, "player", pc);
-
-            // 各档 Confiner 边界（按 16:9 可见范围）
-            var bounds = new GameObject("ConfinerBounds");
-            bounds.transform.SetParent(world.transform);
-            var colliders = new Collider2D[6];
-            for (int z = 6; z >= 1; z--)
-            {
-                var b = new GameObject($"Bounds_{z}x");
-                b.transform.SetParent(bounds.transform);
-                var poly = b.AddComponent<PolygonCollider2D>();
-                poly.isTrigger = true;
-                float h = PixelZoomController.OrthoSize(z) * 1.15f, w = h * 16f / 9f * 1.2f;
-                poly.SetPath(0, new[] { new Vector2(-w, -h), new Vector2(w, -h), new Vector2(w, h), new Vector2(-w, h) });
-                colliders[6 - z] = poly;
-            }
-
-            // --- Camera ---
-            var cam = MakeCamera("WorldCamera", orthographic: true, rendererIndex: 0);
-            cam.backgroundColor = new Color(0.02f, 0.02f, 0.05f);
-            cam.clearFlags = CameraClearFlags.SolidColor;
-            cam.orthographicSize = PixelZoomController.OrthoSize(6);
-            cam.gameObject.AddComponent<CinemachineBrain>();
-
-            var vcamGo = new GameObject("CM_FollowPlayer");
-            var vcam = vcamGo.AddComponent<CinemachineCamera>();
-            vcam.Follow = player.transform;
-            var lens = vcam.Lens; lens.OrthographicSize = PixelZoomController.OrthoSize(6); vcam.Lens = lens;
-            vcamGo.AddComponent<CinemachinePositionComposer>().CameraDistance = 10f;
-            var confiner = vcamGo.AddComponent<CinemachineConfiner2D>();
-            confiner.BoundingShape2D = colliders[0];
-
-            // --- UI ---
-            var screen = MakeCanvas("ScreenOutput", sortingOrder: -100);
-            var raw = new GameObject("WorldRT", typeof(RectTransform)).AddComponent<RawImage>();
-            raw.transform.SetParent(screen.transform, false);
-            Stretch(raw.rectTransform);
-            raw.raycastTarget = false;
-
-            var zoom = new GameObject("PixelZoom").AddComponent<PixelZoomController>();
-            zoom.transform.SetParent(systems.transform);
-            Set(zoom, "worldCamera", cam);
-            Set(zoom, "output", raw);
-            Set(zoom, "player", pc);
-            Set(zoom, "confiner", confiner);
-            Set(zoom, "vcam", vcam);
-            SetArray(zoom, "confinerBounds", colliders);
-
-            var ui = MakeCanvas("UI", sortingOrder: 10);
-            var prompt = MakeText(ui.transform, "Prompt_E", "[E]", new Vector2(0, -260), 32);
-            var bubble = new GameObject("DialogueBubble", typeof(RectTransform), typeof(CanvasGroup));
-            bubble.transform.SetParent(ui.transform, false);
-            var line = MakeText(bubble.transform, "Line", "", new Vector2(0, 320), 34);
-            line.rectTransform.sizeDelta = new Vector2(1400, 200);
-            var letterIcon = MakeText(ui.transform, "LetterIcon", "✉", Vector2.zero, 48);
-            var iconRt = letterIcon.rectTransform;
-            iconRt.anchorMin = iconRt.anchorMax = new Vector2(0, 1);
-            iconRt.anchoredPosition = new Vector2(60, -60);
-            var letterRoot = new GameObject("LetterPanelRoot", typeof(RectTransform));
-            letterRoot.transform.SetParent(ui.transform, false);
-            Stretch((RectTransform)letterRoot.transform);
-
-            var dialogue = Child<DialogueRunner>(systems, "DialogueRunner");
-            Set(dialogue, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
-            Set(dialogue, "text", line);
-            Set(dialogue, "bubble", bubble.GetComponent<CanvasGroup>());
-
-            var letters = Child<LetterSystem>(systems, "LetterSystem");
-            Set(letters, "icon", letterIcon.gameObject);
-            Set(letters, "panelRoot", letterRoot.transform);
-
-            var interactor = player.AddComponent<Interactor>();
-            Set(interactor, "letters", letters);
-            Set(interactor, "prompt", prompt.gameObject);
         }
 
         static void BuildField3D(InputActionAsset actions)
@@ -432,6 +295,8 @@ namespace EMET.EditorTools
             Set(origin, "player", runnerGo.transform);
             var streamer = Child<ChunkStreamer>(systems, "ChunkStreamer");
             Set(streamer, "runner", runner);
+            AddFieldOverlays(director);
+            MakeEventSystem();
 
             RenderSettings.fog = true;
             RenderSettings.fogMode = FogMode.Linear;

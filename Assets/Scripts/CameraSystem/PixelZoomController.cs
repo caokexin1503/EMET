@@ -25,6 +25,8 @@ namespace EMET
         [SerializeField] Unity.Cinemachine.CinemachineConfiner2D confiner;
         [Tooltip("有 Cinemachine 时由它的 Lens 决定 orthographic size。")]
         [SerializeField] Unity.Cinemachine.CinemachineCamera vcam;
+        [Tooltip("主角向右最远走到哪（玻璃前）。拉远只让左边和画面变大，玻璃始终是右边界；阶段五由 GlassWall 放开。")]
+        [SerializeField] float rightLimit = float.PositiveInfinity;
 
         public int Zoom { get; private set; } = 6;
         /// <summary>0 = 不在过渡，0–1 = 过渡进度（驱动色差 + 暗角）。</summary>
@@ -75,7 +77,7 @@ namespace EMET
                 var px = VisiblePixels(zoom);
                 w = px.x; h = px.y;
                 int idx = 6 - zoom;
-                if (player != null) { player.minX = -walkHalfWidth[idx]; player.maxX = walkHalfWidth[idx]; }
+                if (player != null) { player.minX = -walkHalfWidth[idx]; player.maxX = Mathf.Min(walkHalfWidth[idx], rightLimit); }
                 if (confiner != null && confinerBounds[idx] != null)
                 {
                     confiner.BoundingShape2D = confinerBounds[idx];

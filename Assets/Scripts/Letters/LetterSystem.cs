@@ -73,7 +73,9 @@ namespace EMET
 
         void RefreshIcon()
         {
-            if (icon != null) icon.SetActive(unread.Count > 0);
+            if (icon == null) return;
+            icon.SetActive(unread.Count > 0);
+            if (icon.TryGetComponent(out UI.LetterIcon li)) li.SetCount(unread.Count);
         }
     }
 }

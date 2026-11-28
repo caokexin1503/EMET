@@ -11,6 +11,9 @@ namespace EMET
     {
         [SerializeField] LetterSystem letters;
         [SerializeField] GameObject prompt; // 头顶 [E] 提示（UI 层）
+        [Tooltip("世界相机（渲染到 RenderTexture）。设了它和 uiCanvas，[E] 会跟在交互物上方。")]
+        [SerializeField] Camera worldCamera;
+        [SerializeField] RectTransform uiCanvas;
 
         readonly List<IInteractable> inRange = new List<IInteractable>();
 
@@ -29,13 +32,30 @@ namespace EMET
         void Update()
         {
             Current = Nearest();
-            if (prompt != null) prompt.SetActive(Current != null && InputGate.State == InputGateState.Full);
+            bool show = Current != null && InputGate.State == InputGateState.Full;
+            if (prompt != null)
+            {
+                prompt.SetActive(show);
+                if (show) PlacePrompt(Current.PromptAnchor.position);
+            }
 
             var gate = InputGate.Instance;
             if (gate == null || !gate.InteractPressed) return;
 
             if (letters != null && letters.HandleInteract()) return; // 信件优先级最高
             Current?.Interact();
+        }
+
+        /// <summary>世界相机画满整个屏幕（RenderTexture 拉伸），所以视口坐标直接对应 UI 画布坐标。</summary>
+        void PlacePrompt(Vector3 world)
+        {
+            if (worldCamera == null || uiCanvas == null) return;
+            Vector3 vp = worldCamera.WorldToViewportPoint(world);
+            var size = uiCanvas.rect.size;
+            var rt = (RectTransform)prompt.transform;
+            // 对齐到 6 参考像素（= 1 美术像素）的网格，避免提示跟随时亚像素抖动
+            Vector2 pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
+            rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
         }
 
         IInteractable Nearest()

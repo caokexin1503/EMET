@@ -55,3 +55,6 @@ Thumbs.db
 
 # AI 原始出图与候选稿（不进仓库，见 Docs/ArtPipeline.md）
 /ArtSource/
+
+# 编辑器截图（EMET/Capture Screenshots）
+/Screenshots/

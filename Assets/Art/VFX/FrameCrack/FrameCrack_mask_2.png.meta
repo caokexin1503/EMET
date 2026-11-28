@@ -1,0 +1,717 @@
+fileFormatVersion: 2
+guid: 61544a2dae109473d837b6c7d9e4fff8
+TextureImporter:
+  internalIDToNameTable:
+  - first:
+      213: -6657040541791084515
+    second: FrameCrack_mask_2_0
+  - first:
+      213: -5592076914742221697
+    second: FrameCrack_mask_2_1
+  - first:
+      213: -7089690701862372329
+    second: FrameCrack_mask_2_2
+  - first:
+      213: 3826198485716593738
+    second: FrameCrack_mask_2_3
+  - first:
+      213: -5230014308263584004
+    second: FrameCrack_mask_2_4
+  - first:
+      213: 3583349905994836345
+    second: FrameCrack_mask_2_5
+  - first:
+      213: 1738865579452256200
+    second: FrameCrack_mask_2_6
+  - first:
+      213: 8175638474650737248
+    second: FrameCrack_mask_2_7
+  - first:
+      213: 8273510123120278325
+    second: FrameCrack_mask_2_8
+  - first:
+      213: 1704689570697997470
+    second: FrameCrack_mask_2_9
+  - first:
+      213: 5735891337551142154
+    second: FrameCrack_mask_2_10
+  - first:
+      213: -3657560674528888836
+    second: FrameCrack_mask_2_11
+  - first:
+      213: 65610407218996807
+    second: FrameCrack_mask_2_12
+  - first:
+      213: -2943839763247590304
+    second: FrameCrack_mask_2_13
+  - first:
+      213: -3720244241021439133
+    second: FrameCrack_mask_2_14
+  - first:
+      213: 4390065371550627053
+    second: FrameCrack_mask_2_15
+  - first:
+      213: 9118309324482590573
+    second: FrameCrack_mask_2_16
+  - first:
+      213: 2198543551621281105
+    second: FrameCrack_mask_2_17
+  - first:
+      213: 8410209043679708673
+    second: FrameCrack_mask_2_18
+  - first:
+      213: -7266615721600669699
+    second: FrameCrack_mask_2_19
+  - first:
+      213: -2888211521952539775
+    second: FrameCrack_mask_2_20
+  - first:
+      213: -3566333217929768399
+    second: FrameCrack_mask_2_21
+  - first:
+      213: 8968559173275174050
+    second: FrameCrack_mask_2_22
+  - first:
+      213: 8319700884395115805
+    second: FrameCrack_mask_2_23
+  externalObjects: {}
+  serializedVersion: 13
+  mipmaps:
+    mipMapMode: 0
+    enableMipMap: 0
+    sRGBTexture: 1
+    linearTexture: 0
+    fadeOut: 0
+    borderMipMap: 0
+    mipMapsPreserveCoverage: 0
+    alphaTestReferenceValue: 0.5
+    mipMapFadeDistanceStart: 1
+    mipMapFadeDistanceEnd: 3
+  bumpmap:
+    convertToNormalMap: 0
+    externalNormalMap: 0
+    heightScale: 0.25
+    normalMapFilter: 0
+    flipGreenChannel: 0
+  isReadable: 0
+  streamingMipmaps: 0
+  streamingMipmapsPriority: 0
+  vTOnly: 0
+  ignoreMipmapLimit: 0
+  grayScaleToAlpha: 0
+  generateCubemap: 6
+  cubemapConvolution: 0
+  seamlessCubemap: 0
+  textureFormat: 1
+  maxTextureSize: 2048
+  textureSettings:
+    serializedVersion: 2
+    filterMode: 0
+    aniso: 1
+    mipBias: 0
+    wrapU: 1
+    wrapV: 1
+    wrapW: 1
+  nPOTScale: 0
+  lightmap: 0
+  compressionQuality: 50
+  spriteMode: 1
+  spriteExtrude: 1
+  spriteMeshType: 0
+  alignment: 0
+  spritePivot: {x: 0.5, y: 0.5}
+  spritePixelsToUnits: 16
+  spriteBorder: {x: 0, y: 0, z: 0, w: 0}
+  spriteGenerateFallbackPhysicsShape: 1
+  alphaUsage: 1
+  alphaIsTransparency: 1
+  spriteTessellationDetail: -1
+  textureType: 8
+  textureShape: 1
+  singleChannelComponent: 0
+  flipbookRows: 1
+  flipbookColumns: 1
+  maxTextureSizeSet: 0
+  compressionQualitySet: 0
+  textureFormatSet: 0
+  ignorePngGamma: 0
+  applyGammaDecoding: 0
+  swizzle: 50462976
+  cookieLightType: 0
+  platformSettings:
+  - serializedVersion: 4
+    buildTarget: DefaultTexturePlatform
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 0
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  - serializedVersion: 4
+    buildTarget: Standalone
+    maxTextureSize: 2048
+    resizeAlgorithm: 0
+    textureFormat: -1
+    textureCompression: 1
+    compressionQuality: 50
+    crunchedCompression: 0
+    allowsAlphaSplitting: 0
+    overridden: 0
+    ignorePlatformSupport: 0
+    androidETC2FallbackOverride: 0
+    forceMaximumCompressionQuality_BC6H_BC7: 0
+  spriteSheet:
+    serializedVersion: 2
+    sprites:
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_0
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 869
+        width: 351
+        height: 211
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d102b23d5e07d93a0800000000000000
+      internalID: -6657040541791084515
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_1
+      rect:
+        serializedVersion: 2
+        x: 350
+        y: 939
+        width: 11
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: f74a0249ca3f462b0800000000000000
+      internalID: -5592076914742221697
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_2
+      rect:
+        serializedVersion: 2
+        x: 803
+        y: 757
+        width: 212
+        height: 323
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 71c7a149edb5c9d90800000000000000
+      internalID: -7089690701862372329
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_3
+      rect:
+        serializedVersion: 2
+        x: 1033
+        y: 800
+        width: 177
+        height: 280
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a4c664d2043691530800000000000000
+      internalID: 3826198485716593738
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_4
+      rect:
+        serializedVersion: 2
+        x: 349
+        y: 855
+        width: 25
+        height: 16
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cfe1db942b14b67b0800000000000000
+      internalID: -5230014308263584004
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_5
+      rect:
+        serializedVersion: 2
+        x: 1014
+        y: 868
+        width: 45
+        height: 24
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 97960cc01cd9ab130800000000000000
+      internalID: 3583349905994836345
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_6
+      rect:
+        serializedVersion: 2
+        x: 353
+        y: 813
+        width: 20
+        height: 37
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 8cfc7671801b12810800000000000000
+      internalID: 1738865579452256200
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_7
+      rect:
+        serializedVersion: 2
+        x: 370
+        y: 849
+        width: 8
+        height: 15
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06ad29550e3b57170800000000000000
+      internalID: 8175638474650737248
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_8
+      rect:
+        serializedVersion: 2
+        x: 0
+        y: 510
+        width: 357
+        height: 304
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 53bbe2e3f9961d270800000000000000
+      internalID: 8273510123120278325
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_9
+      rect:
+        serializedVersion: 2
+        x: 920
+        y: 640
+        width: 121
+        height: 118
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: e9c64c9f12648a710800000000000000
+      internalID: 1704689570697997470
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_10
+      rect:
+        serializedVersion: 2
+        x: 1041
+        y: 705
+        width: 72
+        height: 96
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: a0dd9fc08caf99f40800000000000000
+      internalID: 5735891337551142154
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_11
+      rect:
+        serializedVersion: 2
+        x: 1053
+        y: 647
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: cf77442f1fbbd3dc0800000000000000
+      internalID: -3657560674528888836
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_12
+      rect:
+        serializedVersion: 2
+        x: 1066
+        y: 651
+        width: 22
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 7466bd7515819e000800000000000000
+      internalID: 65610407218996807
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_13
+      rect:
+        serializedVersion: 2
+        x: 1040
+        y: 643
+        width: 14
+        height: 7
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 06415fb15516527d0800000000000000
+      internalID: -2943839763247590304
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_14
+      rect:
+        serializedVersion: 2
+        x: 356
+        y: 565
+        width: 9
+        height: 6
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 3637930d2990f5cc0800000000000000
+      internalID: -3720244241021439133
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_15
+      rect:
+        serializedVersion: 2
+        x: 1600
+        y: 292
+        width: 320
+        height: 288
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: de4b4042235acec30800000000000000
+      internalID: 4390065371550627053
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_16
+      rect:
+        serializedVersion: 2
+        x: 1588
+        y: 396
+        width: 25
+        height: 30
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d67baed050eba8e70800000000000000
+      internalID: 9118309324482590573
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_17
+      rect:
+        serializedVersion: 2
+        x: 711
+        y: 374
+        width: 21
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 155bc9936bbc28e10800000000000000
+      internalID: 2198543551621281105
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_18
+      rect:
+        serializedVersion: 2
+        x: 731
+        y: 0
+        width: 217
+        height: 376
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 1068e47e09017b470800000000000000
+      internalID: 8410209043679708673
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_19
+      rect:
+        serializedVersion: 2
+        x: 702
+        y: 225
+        width: 7
+        height: 8
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: df729ba508bc72b90800000000000000
+      internalID: -7266615721600669699
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_20
+      rect:
+        serializedVersion: 2
+        x: 706
+        y: 212
+        width: 14
+        height: 14
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 18b14d55ce20be7d0800000000000000
+      internalID: -2888211521952539775
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_21
+      rect:
+        serializedVersion: 2
+        x: 718
+        y: 200
+        width: 19
+        height: 13
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 132de9265d6d18ec0800000000000000
+      internalID: -3566333217929768399
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_22
+      rect:
+        serializedVersion: 2
+        x: 947
+        y: 108
+        width: 18
+        height: 10
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: 2a44326fc09b67c70800000000000000
+      internalID: 8968559173275174050
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    - serializedVersion: 2
+      name: FrameCrack_mask_2_23
+      rect:
+        serializedVersion: 2
+        x: 964
+        y: 91
+        width: 30
+        height: 20
+      alignment: 0
+      pivot: {x: 0, y: 0}
+      border: {x: 0, y: 0, z: 0, w: 0}
+      customData: 
+      outline: []
+      physicsShape: []
+      tessellationDetail: -1
+      bones: []
+      spriteID: d15cfdbefd3857370800000000000000
+      internalID: 8319700884395115805
+      vertices: []
+      indices: 
+      edges: []
+      weights: []
+    outline: []
+    customData: 
+    physicsShape: []
+    bones: []
+    spriteID: 5e97eb03825dee720800000000000000
+    internalID: 0
+    vertices: []
+    indices: 
+    edges: []
+    weights: []
+    secondaryTextures: []
+    spriteCustomMetadata:
+      entries: []
+    nameFileIdTable: {}
+  mipmapLimitGroupName: 
+  pSDRemoveMatte: 0
+  userData: 
+  assetBundleName: 
+  assetBundleVariant: 

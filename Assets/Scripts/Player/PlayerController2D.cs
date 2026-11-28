@@ -15,6 +15,8 @@ namespace EMET
         [SerializeField] float accelTime = 0.1f;
         [SerializeField, Range(0f, 1f)] float autoWalkSpeedFactor = 0.4f;
         [SerializeField] Animator animator;
+        [Tooltip("精灵表朝右（east），向左走时 flipX。")]
+        [SerializeField] SpriteRenderer spriteRenderer;
 
         [Header("可走范围（随缩放档位由 PixelZoomController 设置）")]
         public float minX = -8f;
@@ -34,6 +36,16 @@ namespace EMET
             body.bodyType = RigidbodyType2D.Kinematic;
             body.interpolation = RigidbodyInterpolation2D.None;
             logicalX = body.position.x;
+        }
+
+        /// <summary>直接把主角放到 x（调试、测试、过场用）。</summary>
+        public void Teleport(float x)
+        {
+            logicalX = Mathf.Clamp(x, minX, maxX);
+            velocity = 0f;
+            var p = new Vector2(Mathf.Round(logicalX * PixelsPerUnit) / PixelsPerUnit, transform.position.y);
+            transform.position = p;
+            if (body != null) body.position = p;
         }
 
         void FixedUpdate()
@@ -64,6 +76,7 @@ namespace EMET
             body.MovePosition(new Vector2(snapped, body.position.y));
 
             if (animator != null) animator.SetFloat(SpeedHash, Mathf.Abs(velocity) / speed);
+            if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0;
         }
     }
 }

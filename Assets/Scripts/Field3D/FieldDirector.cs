@@ -15,6 +15,10 @@ namespace EMET
         public static event Action<FieldSegment> SegmentChanged;
 
         [SerializeField] FieldRunner runner;
+        [Tooltip("开头黑屏守则：do not harm humans 褪去，只剩 move forward。")]
+        [SerializeField] UI.PrincipleSequence principle;
+        [Tooltip("结尾：全黑 → mov → 写通关标记 → 回到标题。")]
+        [SerializeField] UI.EndSequence ending;
         [SerializeField] float[] segmentStarts = { 0f, 20f, 60f, 110f, 150f, 220f, 240f };
 
         public float Elapsed { get; private set; }
@@ -29,6 +33,17 @@ namespace EMET
         {
             Instance = this;
             InputGate.Set(InputGateState.None);
+        }
+
+        void Start()
+        {
+            if (principle != null) StartCoroutine(PlayPrinciple());
+        }
+
+        System.Collections.IEnumerator PlayPrinciple()
+        {
+            yield return principle.Play();
+            yield return principle.FadeOut(3f);
         }
 
         void OnDestroy() { if (Instance == this) Instance = null; }
@@ -60,8 +75,12 @@ namespace EMET
                 case FieldSegment.Waking: InputGate.Set(InputGateState.WOnly); break;
                 case FieldSegment.Airborne: InputGate.Set(InputGateState.None); break;
                 case FieldSegment.Done:
-                    CompletionFlag.MarkCompleted();
-                    SceneLoader.Load(SceneLoader.Boot);
+                    if (ending != null) ending.Play();
+                    else
+                    {
+                        CompletionFlag.MarkCompleted();
+                        SceneLoader.Load(SceneLoader.Boot);
+                    }
                     break;
             }
             SegmentChanged?.Invoke(s);
