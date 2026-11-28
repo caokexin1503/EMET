@@ -37,7 +37,7 @@
 - **PPU = 16**，Filter = Point，Compression = None，无 mipmap。`Assets/Art/` 下的 PNG 导入时已自动设置（`Assets/Art/Models/` 除外）。
 - 网格单位：**1 Unity 单位 = 16 美术像素**。所有拼块、物件的宽高尽量是 16 的倍数，摆放坐标也对齐 1/16。
 - 1x 档时一屏能看到 **1920×1080 美术像素**，书房只占中间 320×180，其余全部靠拼块和程序星空填满（第 3 节）。
-- 角色 **32 px 高**，在 1x 档就是屏幕上的 32 个物理像素，所以剪影必须在 32 px 下一眼看清：主角和博士的轮廓、颜色明度要明显不同。
+- 角色约 **32–36 px 高**（2026-11-28 定稿）：Adam 画布 36×36、人物约 36 px，Loew 画布 32×32、人物约 32 px，所以 Adam 略高于 Loew。在 1x 档就是屏幕上的 32–36 个物理像素，剪影必须一眼看清：主角和博士的轮廓、颜色明度要明显不同。
 
 ### 1.2 调色板：EMET 24
 
@@ -70,7 +70,7 @@
 | 23 | Seal Red | `#c8324b` | 档案印章、警示 |
 | 24 | Glitch Magenta | `#b23a8a` | 触手、glitch 色偏 |
 
-思路：冷色（宇宙、未来，在右）对暖色（书房、过去，在左），和“左边书架=记忆，右边玻璃=宇宙”的构图一致。主角穿灰蓝（20 / 4），博士穿暗紫长袍（16 / 17），在 32 px 下靠明度和色相区分。这是初稿，做完垂直切片后可以调，但**改色只改这一份文件**，再对所有资产重跑一次量化。
+思路：冷色（宇宙、未来，在右）对暖色（书房、过去，在左），和“左边书架=记忆，右边玻璃=宇宙”的构图一致。主角穿藏青制服、肤色白皙、眼睛可见；博士穿白色实验袍、白发白胡子（2026-11-28 定稿，取代最初的“灰蓝制服 / 暗紫长袍”设定），在 32–36 px 下靠明度和色相区分。这是初稿，做完垂直切片后可以调，但**改色只改这一份文件**，再对所有资产重跑一次量化。
 
 ### 1.3 通用风格提示词（所有 2D 生成都以它开头）
 
@@ -111,9 +111,9 @@ isometric, top-down, high detail noise, jpeg artifacts
 
 | ID | 资产 | 规格 | 生成 | 修整 | 位置 |
 |---|---|---|---|---|---|
-| C01 | 主角 Adam 小人 | 画布 32×32，人物约 30 px 高，朝右；待机 4、行走 8、互动（伸手）4、读信 4 帧 | **PixelLab**：先生成标准姿态（侧面、朝右），锁定这个角色，再用它的动画功能出 walk / idle 初稿 | Aseprite 逐帧修；行走 8 帧要检查脚底不滑步（速度 2 单位/秒 = 32 px/秒，8 帧循环约 0.5 秒一步）；失控行走复用 Walk 放慢 | `Art/Sprites/Characters/Adam.aseprite` |
-| C02 | 博士 Dr. Loew 小人 | 同 C01；待机 4、跟随行走 8、说话手势 4 帧 | PixelLab，用 C01 的定稿作风格参考图，保证比例、描边一致 | 同上；闪烁/透明/消失由 Shader 做，**不画帧** | `Art/Sprites/Characters/Loew.aseprite` |
-| C03 | 博士对话立绘（可选） | 64×64 × 4 表情：温和、布道、狂热、阴沉 | 通用图像模型出半身肖像参考 → Retro Diffusion 像素化 或 `pixelize.py --size 64x64` | Aseprite；4 张共用同一底图，只改眉眼嘴和光影 | `Art/Sprites/Characters/Loew_Portraits.aseprite` |
+| C01 | 主角 Adam 小人 | 画布 36×36，人物约 36 px 高（比 Loew 略高），朝右；藏青制服、白皙肤色、眼睛可见；待机 4、行走 8、互动（伸手）4、Read 4 帧（Read = 回忆动作，手里没有信纸） | **PixelLab**：先生成标准姿态（侧面、朝右），锁定这个角色，再用它的动画功能出 walk / idle 初稿 | Aseprite 逐帧修；行走 8 帧要检查脚底不滑步（速度 2 单位/秒 = 32 px/秒，8 帧循环约 0.5 秒一步）；失控行走复用 Walk 放慢 | `Art/Sprites/Characters/Adam.aseprite` |
+| C02 | 博士 Dr. Loew 小人 | 画布 32×32，人物约 32 px 高，朝右；白色实验袍、白发白胡子；待机 4、跟随行走 8、说话手势 4 帧 | PixelLab，用 C01 的定稿作风格参考图，保证比例、描边一致 | 同上；闪烁/透明/消失由 Shader 做，**不画帧** | `Art/Sprites/Characters/Loew.aseprite` |
+| C03 | 博士对话立绘（可选） | **160×160** 胸像 × 4 表情（已做：neutral / smile / worried / grave，共用同一身体） | 通用图像模型出半身肖像参考 → Retro Diffusion 像素化 或 `pixelize.py --size 64x64` | Aseprite；4 张共用同一底图，只改眉眼嘴和光影 | `Art/Sprites/Characters/Portraits/Portrait_Loew_*.png` |
 
 **C01 提示词（PixelLab）**
 
@@ -125,6 +125,8 @@ readable silhouette, 1px dark outline, limited palette
 
 剧情要求“五官模糊、偏剪影”，所以提示词里故意不要细节五官。
 
+> 2026-11-28 定稿与上面的初版提示词不同：Adam 为 36×36 画布、藏青制服、白皙肤色、**眼睛可见**；Loew 为白色实验袍、白发白胡子。实际用到的提示词和修整记录见 `Docs/ArtProvenance.csv` 和 `Docs/Art/REPORT.md`。
+
 **C02 提示词（PixelLab）**
 
 ```
@@ -135,17 +137,17 @@ long dark purple robe, slightly hunched, white beard, gentle posture, hands clas
 
 ### 2.2 镜子特写（剧情的核心视觉，最值得花时间）
 
-UI 层面板，**96×128**，整数倍放大显示。主角小人全程不变，老、疯、触手只在这里出现。
+UI 层面板，**240×320 半身像**（头到腰，双手可见），镜框叠加层 **272×360**，内容放在 (16,24)；整数倍放大显示（2026-11-28 定稿，旧的 96×128 头像版已废弃）。主角小人全程不变，老、疯、触手只在这里出现。
 
 | ID | 状态 | 帧 | 生成 | 修整 |
 |---|---|---|---|---|
-| M00 | 年轻 | 底图 + 2 帧眨眼 | 通用图像模型出“同一个人”的系列肖像参考 | `pixelize.py --size 96x128` → Aseprite |
+| M00 | 年轻 | 底图 + 2 帧眨眼 | 通用图像模型出“同一个人”的系列肖像参考 | `pixelize.py --size 240x320` → Aseprite |
 | M01 | 中年（白发） | 底图 + 2 帧眨眼 | 同上，用 M00 作参考图保持脸型 | 同上 |
 | M02 | 老人 | 底图 + 2 帧眨眼 | 同上 | 同上 |
 | M03 | 衰朽 | 底图 + 2 帧眨眼 | 同上 | 同上 |
 | M04 | 金属骨架（闪现 1 帧，约 80 ms） | 1 帧 | 用 M03 做图生图：“同一张脸，半边皮肤剥落露出机器骨架” | 手修，确保和 M03 逐像素对位（闪现时不能跳位） |
 | M05 | 触手 | 底图 + 6 帧蠕动循环 | AI 出底图参考；**6 帧蠕动手画**（AI 做不出连贯循环） | Aseprite 洋葱皮逐帧画 |
-| M05b | 额头 EMET 字样叠加层 | 96×128 透明图，单独一层 | 不用 AI：用等宽像素字体写 `EMET`，Aseprite 里沿额头弧度调整 | 呼吸式明暗由代码控制透明度 |
+| M05b | 额头 EMET 字样叠加层 | 240×320 透明图，单独一层 | 不用 AI：用等宽像素字体写 `EMET`，Aseprite 里沿额头弧度调整 | 呼吸式明暗由代码控制透明度 |
 
 做法要点：
 
@@ -171,9 +173,9 @@ painterly, simple shapes, strong value contrast, plain dark background, 3:4 port
 
 | ID | 资产 | 规格 | 生成 | 修整 | 位置 |
 |---|---|---|---|---|---|
-| S01 | 书房主体 | 320×180 整图，分 3 层导出：墙面/地板、家具物件、前景 | **Retro Diffusion**（背景模式，上传 EMET 24）出 4–8 张，挑一张 | Aseprite：把书架、镜子、玻璃位置对齐到 16 px 网格，边缘要能和 S02–S04 拼块无缝接上 | `Art/Sprites/Props/Study_Main.aseprite` |
+| S01 | 书房主体 | 320×180 整图，分 3 层导出：墙面/地板、家具物件、前景 | **Retro Diffusion**（背景模式，上传 EMET 24）出 4–8 张，挑一张 | Aseprite：把书架、镜子、玻璃位置对齐到 16 px 网格，边缘要能和 S02–S04 拼块无缝接上。**已定稿**：左上角放在 16 px 网格上；窗栏 5 px 宽，竖栏每 48 px、横栏每 96 px（S01 坐标 x≡32 mod 48，y≡48 mod 96），全部落在拼块边上，无需偏移 | `Art/Sprites/Props/S01_Study.png` |
 | S02 | 书架模块 ×3–4 种 + “破旧”版一套 | 每块 48×64（3×4 格），左右上下可无缝拼 | Retro Diffusion 的**无缝/tiling** 选项，或 PixelLab tileset；提示词见下 | Aseprite 用 Tile 模式检查四边接缝；破旧版在正常版上手改（书倒下、蛛网、空格） | `Art/Tiles/Bookshelf/` |
-| S03 | 玻璃墙 / 窗框模块 | 32×32 格：框角、横框、竖框、玻璃面（玻璃本体半透明交给材质） | Retro Diffusion tiling | 同上 | `Art/Tiles/Window/` |
+| S03 | 玻璃墙 / 窗框模块 | 16×16 格：玻璃面 8 种、竖栏 2、横栏 2、交叉 1；栏在拼块左/上边（与 S01 的 48/96 px 窗栏周期对齐） | Retro Diffusion tiling | 同上 | `Art/Tiles/Window/` |
 | S04 | 地板 / 墙面拼块 | 16×16 地砖 2–3 种变体、墙面 16×16 2 种 | Retro Diffusion tiling，或直接手画（16×16 手画很快） | 同上 | `Art/Tiles/Floor/` `Art/Tiles/Wall/` |
 | S05 | 落地镜（场景物件） | 约 32×64；镜面只是一块模糊色块，不反射主角 | 从 S01 里抠出来单独一层即可 | Aseprite | `Art/Sprites/Props/Mirror.aseprite` |
 | S06 | 书本（可交互，书架上高亮） | 8×16 左右 3–4 种 | 手画 | — | `Art/Sprites/Props/Books.aseprite` |
