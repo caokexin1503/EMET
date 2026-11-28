@@ -126,8 +126,8 @@ TextureImporter:
         serializedVersion: 2
         x: 0
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -146,10 +146,10 @@ TextureImporter:
       name: Adam_Walk_01
       rect:
         serializedVersion: 2
-        x: 36
+        x: 80
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -168,10 +168,10 @@ TextureImporter:
       name: Adam_Walk_02
       rect:
         serializedVersion: 2
-        x: 72
+        x: 160
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -190,10 +190,10 @@ TextureImporter:
       name: Adam_Walk_03
       rect:
         serializedVersion: 2
-        x: 108
+        x: 240
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -212,10 +212,10 @@ TextureImporter:
       name: Adam_Walk_04
       rect:
         serializedVersion: 2
-        x: 144
+        x: 320
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -234,10 +234,10 @@ TextureImporter:
       name: Adam_Walk_05
       rect:
         serializedVersion: 2
-        x: 180
+        x: 400
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -256,10 +256,10 @@ TextureImporter:
       name: Adam_Walk_06
       rect:
         serializedVersion: 2
-        x: 216
+        x: 480
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
@@ -278,10 +278,10 @@ TextureImporter:
       name: Adam_Walk_07
       rect:
         serializedVersion: 2
-        x: 252
+        x: 560
         y: 0
-        width: 36
-        height: 36
+        width: 80
+        height: 80
       alignment: 7
       pivot: {x: 0.5, y: 0}
       border: {x: 0, y: 0, z: 0, w: 0}
