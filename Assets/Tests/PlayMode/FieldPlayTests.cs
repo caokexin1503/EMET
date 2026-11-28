@@ -54,7 +54,7 @@ namespace EMET.Tests
 
         static IEnumerator Shot(FieldPixelOutput pixel, string name)
         {
-            yield return new WaitForEndOfFrame();
+            yield return null;   // WaitForEndOfFrame 在 batchmode 里不触发
             var rt = pixel.Output;
             var prev = RenderTexture.active;
             RenderTexture.active = rt;
