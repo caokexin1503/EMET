@@ -11,7 +11,7 @@ namespace EMET.EditorTools
 {
     /// <summary>
     /// 美术导入（菜单 EMET/Import Art；EMET/Setup Project 也会先跑它）。可重复执行：
-    ///   1. 角色精灵表按帧高切成正方形帧（Adam 36×36，Loew 32×32），轴心在脚底中点；
+    ///   1. 角色精灵表按帧高切成正方形帧（帧边长 = 精灵表高度，例如 Adam 80×80、Loew 72×72），轴心在脚底中点；
     ///   2. 生成动画剪辑和 Animator（Adam：Idle/Walk/Interact/Read；Loew：Idle/Walk/Talk）；
     ///   3. 从 S01 截出书房外延用的细条（窗边立柱、窗台、地板线），写到 Tiles/Extension/；
     ///   4. 每张拼块图生成一个 Tile 资源（Tiles/_Tiles/）；

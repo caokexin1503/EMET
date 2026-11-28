@@ -98,18 +98,20 @@ namespace EMET.EditorTools
             var s01 = AssetDatabase.LoadAssetAtPath<Sprite>(EMETArtImport.S01Path);
             RoomBuilder.Build(world.transform, s01);
 
-            // 主角 Adam（36×36，轴心脚底），地板线 y = 0
+            // 主角 Adam（帧尺寸取自精灵表，轴心脚底），地板线 y = 0
             var player = Character(world.transform, "Adam", "Adam_Idle", EMETArtImport.AdamController, new Vector2(-4f, 0f));
             var rb = player.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
             var box = player.AddComponent<BoxCollider2D>();
             box.isTrigger = true;
-            box.size = new Vector2(1f, 2f); box.offset = new Vector2(0, 1f);
+            // 碰撞盒按精灵的实际高度：宽 1 单位，高 = 帧高（换了新尺寸的立绘不用改这里）
+            var frameH = player.GetComponent<SpriteRenderer>().sprite != null ? player.GetComponent<SpriteRenderer>().sprite.bounds.size.y : 2f;
+            box.size = new Vector2(1f, frameH); box.offset = new Vector2(0, frameH / 2f);
             var pc = player.AddComponent<PlayerController2D>();
             Set(pc, "animator", player.GetComponent<Animator>());
             Set(pc, "spriteRenderer", player.GetComponent<SpriteRenderer>());
 
-            // 博士 Loew（32×32），第 5 分钟才出现
+            // 博士 Loew，第 5 分钟才出现
             var doctor = Character(world.transform, "Loew", "Loew_Idle", EMETArtImport.LoewController, new Vector2(-5.5f, 0f));
             var dsr = doctor.GetComponent<SpriteRenderer>();
             var mat = AssetDatabase.LoadAssetAtPath<Material>(EMETArtImport.DoctorMaterialPath);
@@ -179,6 +181,7 @@ namespace EMET.EditorTools
             var lens = vcam.Lens; lens.OrthographicSize = PixelZoomController.OrthoSize(6); vcam.Lens = lens;
             var composer = vcamGo.AddComponent<CinemachinePositionComposer>();
             composer.CameraDistance = 10f;
+            // 纵向由各档 Confiner 边界锁死（边界高 = 画面高），这里的偏移只影响横向跟随的手感
             composer.TargetOffset = new Vector3(0, 1.5f, 0);
             var confiner = vcamGo.AddComponent<CinemachineConfiner2D>();
             confiner.BoundingShape2D = colliders[0];
