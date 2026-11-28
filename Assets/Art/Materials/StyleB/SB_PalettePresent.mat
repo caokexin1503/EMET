@@ -30,7 +30,13 @@ Material:
     m_Ints: []
     m_Floats:
     - _DitherAmount: 22
-    - _Quantize: 1
+    - _GhostStrength: 0.04
+    - _HaloStrength: 0.22
+    - _Quantize: 0
+    - _RayLength: 0.75
+    - _RayStrength: 0.45
+    - _RayThreshold: 0.8
+    - _VeilStrength: 0.1
     m_Colors: []
   m_BuildTextureStacks: []
   m_AllowLocking: 1

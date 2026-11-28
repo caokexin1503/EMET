@@ -6,8 +6,9 @@ namespace EMET.StyleB
 {
     /// <summary>
     /// Style-B test scene output: the first-person camera renders into a 480x270 RenderTexture (point, depth 24);
-    /// after it renders, EMET/StyleB/PalettePresent maps the frame to EMET 24 + 4x4 Bayer into a second 480x270
-    /// texture, which a full-screen RawImage (letterboxed 16:9) shows with point filtering.
+    /// after it renders, EMET/StyleB/PalettePresent adds the sun glare (god-rays, halo, veil, ghosts, whiteout) and,
+    /// if <see cref="quantize"/> is on, maps the frame to EMET 24 + 4x4 Bayer, into a second 480x270 texture, which a
+    /// full-screen RawImage (letterboxed 16:9) shows with point filtering.
     /// </summary>
     public class StyleBPixelOutput : MonoBehaviour
     {
@@ -16,9 +17,22 @@ namespace EMET.StyleB
         [SerializeField] Camera cam;
         [SerializeField] RawImage output;
         [SerializeField] Material paletteMaterial;
-        [SerializeField] float horizontalFov = 70f;
-        [Tooltip("Off = show the raw render (for comparison). Key P toggles it in Play mode.")]
-        public bool quantize = true;
+        [Tooltip("Horizontal FOV, degrees. StyleBSequence widens it with speed.")]
+        public float horizontalFov = 70f;
+        [Tooltip("EMET 24 palette + Bayer dither. Off for the ending sequence (the \"P off\" look).")]
+        public bool quantize = false;
+
+        [Header("Glare post pass")]
+        public float rayStrength = 0.45f;
+        [Range(0f, 1f)] public float rayLength = 0.75f;
+        [Range(0f, 1f)] public float rayThreshold = 0.8f;
+        public float haloStrength = 0.22f;
+        public float veilStrength = 0.1f;
+        public float ghostStrength = 0.04f;
+        public Color glareTint = new Color(1.0f, 0.86f, 0.62f);
+        [Tooltip("Scripted glare ramp (0 normal, 1 liftoff, 2 whiteout); set by StyleBSequence.")]
+        public float glare = 0f;
+        [Range(0f, 1f)] public float whiteout = 0f;
 
         RenderTexture src, dst;
 
@@ -59,8 +73,7 @@ namespace EMET.StyleB
 
         void Update()
         {
-            var kb = UnityEngine.InputSystem.Keyboard.current;
-            if (kb != null && kb.pKey.wasPressedThisFrame) quantize = !quantize;
+            if (cam != null) cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(horizontalFov, Width / (float)Height);
         }
 
         void OnEndCamera(ScriptableRenderContext ctx, Camera c)
@@ -72,6 +85,23 @@ namespace EMET.StyleB
         {
             if (paletteMaterial == null || src == null) return;
             paletteMaterial.SetFloat("_Quantize", quantize ? 1f : 0f);
+            Vector3 sun = ((Vector3)Shader.GetGlobalVector("_SB_SunDir")).normalized;
+            Vector4 sp = new Vector4(0.5f, 0.5f, 0f, 0f);
+            if (cam != null && sun != Vector3.zero)
+            {
+                Vector3 vp = cam.WorldToViewportPoint(cam.transform.position + sun * 1000f);
+                sp = new Vector4(vp.x, vp.y, vp.z > 0 ? 1f : 0f, Vector3.Dot(cam.transform.forward, sun));
+            }
+            paletteMaterial.SetVector("_SunScreen", sp);
+            paletteMaterial.SetVector("_GlareTint", (Vector4)glareTint);
+            paletteMaterial.SetFloat("_Glare", glare);
+            paletteMaterial.SetFloat("_Whiteout", whiteout);
+            paletteMaterial.SetFloat("_RayStrength", rayStrength);
+            paletteMaterial.SetFloat("_RayLength", rayLength);
+            paletteMaterial.SetFloat("_RayThreshold", rayThreshold);
+            paletteMaterial.SetFloat("_HaloStrength", haloStrength);
+            paletteMaterial.SetFloat("_VeilStrength", veilStrength);
+            paletteMaterial.SetFloat("_GhostStrength", ghostStrength);
             Graphics.Blit(src, dst, paletteMaterial);
         }
 

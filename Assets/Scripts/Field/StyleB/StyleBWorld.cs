@@ -46,6 +46,14 @@ namespace EMET.StyleB
         public float cityAhead = 1000f;
         [Tooltip("The city starts this far down the road (Blender scene: 330 m).")]
         public float cityStart = 330f;
+        [Tooltip("Half-width of the tower-free corridor on the road's axis: 16 m + slope x (z - cityStart), capped.")]
+        public float sunCorridorSlope = 0.08f;
+        public float sunCorridorMax = 140f;
+        [Tooltip("At speed, every range above grows by speed x this many seconds (capped by aheadMaxExtra), so the road ahead never runs out.")]
+        public float aheadSeconds = 12f;
+        public float aheadMaxExtra = 1500f;
+        [Tooltip("Extra range per metre of lift (higher = more ground visible).")]
+        public float aheadPerLift = 6f;
 
         [Header("Wheat")]
         public bool drawWheat = true;
@@ -72,6 +80,7 @@ namespace EMET.StyleB
         readonly Matrix4x4[] chunk = new Matrix4x4[1023];
         Mesh farPlane;
         double originZ;
+        float extra;   // speed / height dependent look-ahead, m
 
         public int LastInstanceCount { get; private set; }
 
@@ -137,6 +146,7 @@ namespace EMET.StyleB
             foreach (var b in batches) b.list.Clear();
 
             originZ = runner.OriginZ;
+            extra = Mathf.Min(aheadMaxExtra, Mathf.Max(0f, runner.speed) * aheadSeconds + Mathf.Max(0f, runner.lift) * aheadPerLift);
             double D = runner.Distance;
             float t = Application.isPlaying ? Time.time : 0f;
             Vector3 eye = viewCamera != null ? viewCamera.position : runner.transform.position + Vector3.up * 1.7f;
@@ -177,14 +187,14 @@ namespace EMET.StyleB
         void DrawRoadAndGround(double D)
         {
             bool perSub = road != null && roadSubmeshMaterials != null && roadSubmeshMaterials.Length == road.subMeshCount;
-            for (long i = (long)System.Math.Floor((D - 20) / 10); i * 10 < D + roadAhead; i++)
+            for (long i = (long)System.Math.Floor((D - 20) / 10); i * 10 < D + roadAhead + extra; i++)
             {
                 var m = Matrix4x4.Translate(new Vector3(0, 0, Z(i * 10 + 5)));
                 if (!perSub) { Add(road, roadMaterial ? roadMaterial : solid, m); continue; }
                 for (int sub = 0; sub < road.subMeshCount; sub++) SubBatch(road, roadSubmeshMaterials[sub], sub).list.Add(m);
             }
 
-            for (long iz = (long)System.Math.Floor((D - 40) / 40); iz * 40 < D + groundAhead; iz++)
+            for (long iz = (long)System.Math.Floor((D - 40) / 40); iz * 40 < D + groundAhead + extra * 0.5; iz++)
                 for (int ix = -5; ix <= 5; ix++)
                     Add(ground, groundMaterial ? groundMaterial : solid, Matrix4x4.Translate(new Vector3(ix * 40, 0, Z(iz * 40 + 20))));
 
@@ -195,7 +205,7 @@ namespace EMET.StyleB
         void DrawPoles(double D)
         {
             const int K = 1;
-            for (long k = (long)System.Math.Floor((D - 40 - 8) / 32); k * 32 + 8 < D + poleAhead; k++)
+            for (long k = (long)System.Math.Floor((D - 40 - 8) / 32); k * 32 + 8 < D + poleAhead + extra; k++)
             {
                 int s = (int)k;
                 var pos = new Vector3(-4.6f, 0, Z(k * 32 + 8));
@@ -208,7 +218,7 @@ namespace EMET.StyleB
         void DrawCars(double D)
         {
             const int K = 2;
-            for (long i = (long)System.Math.Floor((D - 20) / 10); i * 10 < D + 400; i++)
+            for (long i = (long)System.Math.Floor((D - 20) / 10); i * 10 < D + 400 + extra * 0.5; i++)
             {
                 int s = (int)i;
                 Vector3 p; float yaw, sink;
@@ -232,7 +242,7 @@ namespace EMET.StyleB
         void DrawCity(double D, float t)
         {
             const int K = 3;
-            for (long b = (long)System.Math.Floor((D - 150) / 100); b * 100 < D + cityAhead; b++)
+            for (long b = (long)System.Math.Floor((D - 150) / 100); b * 100 < D + cityAhead + extra; b++)
             {
                 int s = (int)b;
                 double z0 = b * 100.0;
@@ -244,7 +254,9 @@ namespace EMET.StyleB
                     if (z < cityStart) continue;
                     float spread = 260f + Mathf.Clamp((float)(z - cityStart), 0, 430) * 0.4f;
                     float x = R(K, s, k * 16 + 1, -spread, spread);
-                    if (Mathf.Abs(x) < 16f) x += 30f * Mathf.Sign(x == 0 ? 1 : x);
+                    // keep a corridor down the road's axis open so the low sun straight ahead shows between the towers
+                    float corridor = Mathf.Min(sunCorridorMax, 16f + sunCorridorSlope * (float)(z - cityStart));
+                    if (Mathf.Abs(x) < corridor) x = Mathf.Sign(x == 0 ? 1 : x) * (corridor + Mathf.Abs(x) * 0.5f + 10f);
                     float far = Mathf.Clamp01((float)(z - cityStart) / 430f);
                     float h = R(K, s, k * 16 + 2, Mathf.Lerp(35, 80, far), Mathf.Lerp(90, 210, far));
                     float w = R(K, s, k * 16 + 3, 14f, 34f), d = R(K, s, k * 16 + 4, 14f, 30f);
@@ -279,14 +291,14 @@ namespace EMET.StyleB
             }
 
             // collapsed overpass every 700 m, first one at 150 m like the Blender scene
-            for (long k = (long)System.Math.Floor((D - 60 - 150) / 700); 150 + k * 700 < D + cityAhead; k++)
+            for (long k = (long)System.Math.Floor((D - 60 - 150) / 700); 150 + k * 700 < D + cityAhead + extra; k++)
                 if (k >= 0) Add(overpass, solid, Matrix4x4.Translate(new Vector3(0, 0, Z(150 + k * 700))));
         }
 
         void DrawFloatingDebris(double D, float t)
         {
             const int K = 4;
-            for (long i = (long)System.Math.Floor((D - 30) / 20); i * 20 < D + 500; i++)
+            for (long i = (long)System.Math.Floor((D - 30) / 20); i * 20 < D + 500 + extra * 0.5; i++)
             {
                 int s = (int)i;
                 for (int k = 0; k < 2; k++)

@@ -1,13 +1,13 @@
 // Field3D style-B sky (Docs/ArtPipeline.md 2.7.1): two-colour gradient by sin(elevation), linear space.
 // 0 -> horizon colour, 0.45 (~27 deg) -> zenith colour, clamped outside. No fog on the sky.
 // _SB_SkyExposure matches Blender's world strength (0.7), which scales the visible sky as well as its light.
-// Optional sun disc (Blender's EEVEE doesn't draw one; set _SunDisc to 0 to match the reference exactly).
+// Sun (ending sequence): a hot white core with a soft edge, a wide exponential halo and a broad glow that
+// brightens the whole sky toward the sun; all scaled up by _SB_Glare (StyleBAtmosphere.glare).
 Shader "EMET/StyleB/FieldSky"
 {
     Properties
     {
-        _SunDisc ("Sun Disc Brightness", Range(0, 4)) = 1.2
-        _SunSize ("Sun Angular Diameter (deg)", Range(0.1, 5)) = 1.5
+        _SunDisc ("Sun Core (0 = off)", Range(0, 1)) = 1
     }
     SubShader
     {
@@ -23,7 +23,6 @@ Shader "EMET/StyleB/FieldSky"
 
             CBUFFER_START(UnityPerMaterial)
                 float _SunDisc;
-                float _SunSize;
             CBUFFER_END
 
             float4 _SB_SunDir;
@@ -31,6 +30,9 @@ Shader "EMET/StyleB/FieldSky"
             float4 _SB_SkyHorizon;
             float4 _SB_SkyZenith;
             float  _SB_SkyExposure;
+            float4 _SB_GlareColor;
+            float4 _SB_SunGlare;    // x core radius (rad), y halo width (rad), z halo strength, w glow strength
+            float  _SB_Glare;
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -48,10 +50,16 @@ Shader "EMET/StyleB/FieldSky"
                 float3 d = normalize(i.dir);
                 float t = saturate(d.y / 0.45);
                 float3 col = lerp(_SB_SkyHorizon.rgb, _SB_SkyZenith.rgb, t) * _SB_SkyExposure;
-                float c = dot(d, normalize(_SB_SunDir.xyz));
-                float r = cos(radians(_SunSize * 0.5));
-                float disc = smoothstep(r - 0.00002, r + 0.00002, c);
-                col = lerp(col, normalize(_SB_SunColor.rgb) * 1.7 * _SunDisc, disc * saturate(_SunDisc));
+                float c = clamp(dot(d, normalize(_SB_SunDir.xyz)), -1, 1);
+                float ang = acos(c);
+                float g = 1 + _SB_Glare * 1.5;
+                float halo = exp(-ang / _SB_SunGlare.y) * _SB_SunGlare.z;
+                float wide = exp(-ang / (_SB_SunGlare.y * 4)) * _SB_SunGlare.z * 0.35;
+                float glow = pow(saturate(c * 0.5 + 0.5), 8) * _SB_SunGlare.w;
+                col += _SB_GlareColor.rgb * (halo + wide + glow) * g;
+                float coreR = _SB_SunGlare.x * (1 + _SB_Glare * 0.6);
+                float core = 1 - smoothstep(coreR * 0.55, coreR, ang);
+                col = lerp(col, float3(1, 1, 1), core * _SunDisc);
                 return half4(col, 1);
             }
             ENDHLSL

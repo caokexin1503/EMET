@@ -52,6 +52,9 @@ Shader "EMET/StyleB/FieldLit"
             float  _SB_Ambient;     // sky as light source
             float4 _SB_FogColor;    // linear
             float4 _SB_FogParams;   // x start (m), y depth (m), z max amount
+            float4 _SB_GlareColor;  // linear
+            float4 _SB_SunGlare;    // w = glow strength toward the sun
+            float  _SB_Glare;       // scripted glare ramp
 
             struct Attributes
             {
@@ -107,7 +110,12 @@ Shader "EMET/StyleB/FieldLit"
 
                 float d = length(toCam);
                 float m = saturate((d - _SB_FogParams.x) / max(_SB_FogParams.y, 0.001));
-                col = lerp(col, _SB_FogColor.rgb, _SB_FogParams.z * m * m);
+                // fog brightens (and thickens a little) toward the sun, more as the glare ramps up
+                float s = saturate(dot(-toCam / max(d, 0.001), _SB_SunDir.xyz));
+                float g = 1 + _SB_Glare * 1.5;
+                float3 fogCol = _SB_FogColor.rgb + _SB_GlareColor.rgb * (pow(s, 6) * _SB_SunGlare.w * 0.7 + pow(s, 48) * 0.4) * g;
+                float fogAmt = saturate(_SB_FogParams.z * (1 + 0.2 * pow(s, 4) + 0.25 * _SB_Glare)) * m * m;
+                col = lerp(col, fogCol, fogAmt);
                 return half4(col, 1);
             }
             ENDHLSL

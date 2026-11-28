@@ -7,12 +7,14 @@ using UnityEngine;
 using UnityEngine.Rendering;
 using UnityEngine.Rendering.Universal;
 using UnityEngine.UI;
+using TMPro;
 
 namespace EMET.EditorTools.StyleB
 {
     /// <summary>
-    /// Builds the self-contained style-B test scene Assets/Scenes/Field3D_StyleB.unity (and its materials in
-    /// Assets/Art/Materials/StyleB/). Touches no other scene or setting. Menu: EMET > Build Field3D StyleB Test.
+    /// Builds the self-contained style-B scene Assets/Scenes/Field3D_StyleB.unity — the scripted walk-to-liftoff
+    /// ending (StyleBSequence) — and its materials in Assets/Art/Materials/StyleB/. Touches no other scene or setting.
+    /// Menu: EMET > Build Field3D StyleB Test.
     /// Batch: -executeMethod EMET.EditorTools.StyleB.StyleBSceneBuilder.Build  (then .Capture for a PNG, no -nographics).
     /// </summary>
     public static class StyleBSceneBuilder
@@ -22,6 +24,7 @@ namespace EMET.EditorTools.StyleB
         const string ModelDir = "Assets/Art/Models/Field/";
         const string CapturePath = "ArtSource/work/3D_Style/unity_check.png";
         const int Renderer3D = 1;   // UniversalRP.asset renderer list: 0 = 2D, 1 = 3D
+        const int UILayer = 5;
 
         [MenuItem("EMET/Build Field3D StyleB Test")]
         public static void BuildFromMenu()
@@ -41,7 +44,7 @@ namespace EMET.EditorTools.StyleB
             var groundMat = Mat("SB_Ground", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(0.61f, 0.58f, 0.89f), 0.3f));
             var vergeMat = Mat("SB_Verge", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(1.67f, 2.1f, 4.5f), 0.15f));
             var wheat = Mat("SB_Wheat", "EMET/StyleB/FieldLit", m => { Lit(m, CullMode.Off, new Color(1.5f, 1.75f, 1.9f), 0.3f); m.SetFloat("_WindAmp", 0.06f); });
-            var sky = Mat("SB_Sky", "EMET/StyleB/FieldSky", m => { });
+            var sky = Mat("SB_Sky", "EMET/StyleB/FieldSky", m => m.SetFloat("_SunDisc", 1f));
             var palette = Mat("SB_PalettePresent", "EMET/StyleB/PalettePresent", m => m.SetFloat("_DitherAmount", 22f));
 
             var scene = EditorSceneManager.NewScene(NewSceneSetup.EmptyScene, NewSceneMode.Single);
@@ -57,6 +60,7 @@ namespace EMET.EditorTools.StyleB
             head.transform.localPosition = new Vector3(0, 1.7f, 0);
             head.transform.localRotation = Quaternion.Euler(2.5f, 0, 0);
             var cam = head.AddComponent<Camera>();
+            cam.cullingMask = ~(1 << UILayer);
             cam.nearClipPlane = 0.1f;
             cam.farClipPlane = 2000f;
             cam.clearFlags = CameraClearFlags.Skybox;
@@ -72,18 +76,28 @@ namespace EMET.EditorTools.StyleB
             camData.requiresColorOption = CameraOverrideOption.Off;
             Set(runner, "head", head.transform);
 
-            // Screen: a camera that only clears to black (letterbox), and an overlay canvas showing the 480x270 frame
+            // Screen: a camera that clears to black (letterbox) and draws the canvas (Screen Space - Camera, so a capture
+            // can render it into a texture): the 480x270 frame, the "move forward" line and the white overlay.
             var display = new GameObject("DisplayCamera").AddComponent<Camera>();
-            display.cullingMask = 0;
+            display.cullingMask = 1 << UILayer;
+            display.orthographic = true;
+            display.nearClipPlane = 0.01f;
+            display.farClipPlane = 10f;
             display.clearFlags = CameraClearFlags.SolidColor;
             display.backgroundColor = Color.black;
             display.depth = -100;
             display.gameObject.AddComponent<UniversalAdditionalCameraData>().SetRenderer(Renderer3D);
 
-            var canvasGo = new GameObject("Screen", typeof(Canvas), typeof(CanvasScaler));
+            var canvasGo = new GameObject("Screen", typeof(Canvas), typeof(CanvasScaler)) { layer = UILayer };
             var canvas = canvasGo.GetComponent<Canvas>();
-            canvas.renderMode = RenderMode.ScreenSpaceOverlay;
-            var rawGo = new GameObject("Frame480x270", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter));
+            canvas.renderMode = RenderMode.ScreenSpaceCamera;
+            canvas.worldCamera = display;
+            canvas.planeDistance = 1f;
+            var scaler = canvasGo.GetComponent<CanvasScaler>();
+            scaler.uiScaleMode = CanvasScaler.ScaleMode.ScaleWithScreenSize;
+            scaler.referenceResolution = new Vector2(1920, 1080);
+            scaler.matchWidthOrHeight = 1f;
+            var rawGo = new GameObject("Frame480x270", typeof(RectTransform), typeof(RawImage), typeof(AspectRatioFitter)) { layer = UILayer };
             rawGo.transform.SetParent(canvasGo.transform, false);
             var rt = rawGo.GetComponent<RectTransform>();
             rt.anchorMin = Vector2.zero; rt.anchorMax = Vector2.one; rt.offsetMin = rt.offsetMax = Vector2.zero;
@@ -93,10 +107,45 @@ namespace EMET.EditorTools.StyleB
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 16f / 9f;
 
+            // "move forward": one small, clean line, centred low on the 16:9 frame
+            var promptGo = new GameObject("Prompt", typeof(RectTransform), typeof(CanvasGroup)) { layer = UILayer };
+            promptGo.transform.SetParent(rawGo.transform, false);
+            var prt = promptGo.GetComponent<RectTransform>();
+            prt.anchorMin = new Vector2(0, 0.17f); prt.anchorMax = new Vector2(1, 0.17f);
+            prt.sizeDelta = new Vector2(0, 60);
+            var promptGroup = promptGo.GetComponent<CanvasGroup>();
+            promptGroup.alpha = 0;
+            promptGroup.interactable = promptGroup.blocksRaycasts = false;
+            var textGo = new GameObject("Text", typeof(RectTransform), typeof(TextMeshProUGUI)) { layer = UILayer };
+            textGo.transform.SetParent(promptGo.transform, false);
+            var trt = textGo.GetComponent<RectTransform>();
+            trt.anchorMin = Vector2.zero; trt.anchorMax = Vector2.one; trt.offsetMin = trt.offsetMax = Vector2.zero;
+            var text = textGo.GetComponent<TextMeshProUGUI>();
+            if (TMP_Settings.defaultFontAsset != null) text.font = TMP_Settings.defaultFontAsset;
+            text.text = "move forward";
+            text.fontSize = 26;
+            text.characterSpacing = 12;
+            text.alignment = TextAlignmentOptions.Center;
+            text.color = new Color(1f, 0.97f, 0.92f, 0.92f);
+            text.raycastTarget = false;
+            text.textWrappingMode = TextWrappingModes.NoWrap;
+
+            // full-screen white for the end (covers the letterbox too)
+            var whiteGo = new GameObject("WhiteOverlay", typeof(RectTransform), typeof(Image), typeof(CanvasGroup)) { layer = UILayer };
+            whiteGo.transform.SetParent(canvasGo.transform, false);
+            var wrt = whiteGo.GetComponent<RectTransform>();
+            wrt.anchorMin = Vector2.zero; wrt.anchorMax = Vector2.one; wrt.offsetMin = wrt.offsetMax = Vector2.zero;
+            whiteGo.GetComponent<Image>().color = Color.white;
+            whiteGo.GetComponent<Image>().raycastTarget = false;
+            var whiteGroup = whiteGo.GetComponent<CanvasGroup>();
+            whiteGroup.alpha = 0;
+            whiteGroup.interactable = whiteGroup.blocksRaycasts = false;
+
             var pixel = new GameObject("PixelOutput").AddComponent<StyleBPixelOutput>();
             Set(pixel, "cam", cam);
             Set(pixel, "output", raw);
             Set(pixel, "paletteMaterial", palette);
+            pixel.quantize = false;
 
             // World
             var world = new GameObject("World").AddComponent<StyleBWorld>();
@@ -123,6 +172,14 @@ namespace EMET.EditorTools.StyleB
             SetArray(world, "wheatLod0", MeshOf("Wheat_Clump_A", "_LOD0"), MeshOf("Wheat_Clump_B", "_LOD0"), MeshOf("Wheat_Clump_C", "_LOD0"));
             SetArray(world, "wheatLod1", MeshOf("Wheat_Clump_A", "_LOD1"), MeshOf("Wheat_Clump_B", "_LOD1"), MeshOf("Wheat_Clump_C", "_LOD1"));
 
+            // The scripted ending: every timing and speed is on this component
+            var seq = new GameObject("Sequence").AddComponent<StyleBSequence>();
+            Set(seq, "runner", runner);
+            Set(seq, "atmosphere", atmo);
+            Set(seq, "pixel", pixel);
+            Set(seq, "prompt", promptGroup);
+            Set(seq, "whiteOverlay", whiteGroup);
+
             // Per-scene lighting settings only (Unity fog off: FieldLit does its own; sky = gradient skybox)
             RenderSettings.fog = false;
             RenderSettings.skybox = sky;
@@ -131,7 +188,7 @@ namespace EMET.EditorTools.StyleB
 
             EditorSceneManager.SaveScene(scene, ScenePath);
             AssetDatabase.SaveAssets();
-            Debug.Log("[StyleB] Built " + ScenePath + " — press Play. Mouse looks around, Shift runs faster, Space pauses, P toggles the palette.");
+            Debug.Log("[StyleB] Built " + ScenePath + " — press Play. The ending plays by itself; the mouse looks around. Timings: Sequence object.");
         }
 
         /// <summary>Render one frame of the scene camera (no Play mode) to ArtSource/work/3D_Style/unity_check.png (+ _raw).</summary>
