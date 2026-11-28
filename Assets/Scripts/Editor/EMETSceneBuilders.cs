@@ -1,3 +1,4 @@
+using System.IO;
 using System.Linq;
 using EMET.UI;
 using Unity.Cinemachine;
@@ -96,7 +97,6 @@ namespace EMET.EditorTools
             var world = new GameObject("World");
             var s01 = AssetDatabase.LoadAssetAtPath<Sprite>(EMETArtImport.S01Path);
             RoomBuilder.Build(world.transform, s01);
-            Starfield(world.transform);
 
             // 主角 Adam（36×36，轴心脚底），地板线 y = 0
             var player = Character(world.transform, "Adam", "Adam_Idle", EMETArtImport.AdamController, new Vector2(-4f, 0f));
@@ -170,6 +170,7 @@ namespace EMET.EditorTools
             cam.orthographicSize = PixelZoomController.OrthoSize(6);
             cam.transform.position = new Vector3(0, RoomBuilder.S01Top - 180f / 32f, -10);
             cam.gameObject.AddComponent<CinemachineBrain>();
+            Starfield(world.transform, cam);
 
             var vcamGo = new GameObject("CM_FollowPlayer");
             vcamGo.transform.position = cam.transform.position;
@@ -280,11 +281,19 @@ namespace EMET.EditorTools
             return c;
         }
 
-        static void Starfield(Transform parent)
+        /// <summary>玻璃后面三层星空：远层暗、密、慢、几乎不随房间动；近层亮、稀、快，带手绘大星。</summary>
+        static void Starfield(Transform parent, Camera cam)
         {
             var root = new GameObject("Starfield");
             root.transform.SetParent(parent, false);
-            (int seed, float parallax, float density)[] layers = { (1, 0.3f, 0.004f), (2, 0.6f, 0.003f), (3, 1f, 0.0015f) };
+            var stamps = Directory.GetFiles("Assets/Art/Sprites/Starfield", "*.png")
+                .Select(p => (Object)AssetDatabase.LoadAssetAtPath<Sprite>(p.Replace('\\', '/'))).Where(s => s != null).ToArray();
+            (int seed, float parallax, float density, float brightness, float depth, int stamps)[] layers =
+            {
+                (1, 0.3f, 0.005f, 0.55f, 0.04f, 0),
+                (2, 0.6f, 0.0025f, 0.8f, 0.12f, 2),
+                (3, 1f, 0.001f, 1f, 0.25f, 5),
+            };
             for (int i = 0; i < layers.Length; i++)
             {
                 var go = new GameObject($"Layer_{i}", typeof(SpriteRenderer));
@@ -297,6 +306,11 @@ namespace EMET.EditorTools
                 SetInt(layer, "seed", layers[i].seed);
                 SetFloat(layer, "parallax", layers[i].parallax);
                 SetFloat(layer, "density", layers[i].density);
+                SetFloat(layer, "brightness", layers[i].brightness);
+                SetFloat(layer, "depth", layers[i].depth);
+                Set(layer, "viewCamera", cam);
+                SetArray(layer, "stamps", stamps);
+                SetInt(layer, "stampCount", layers[i].stamps);
             }
         }
 

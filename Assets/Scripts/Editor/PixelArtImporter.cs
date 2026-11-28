@@ -13,7 +13,7 @@ namespace EMET.EditorTools
     {
         public const string ArtRoot = "Assets/Art/";
 
-        public override uint GetVersion() => 2;
+        public override uint GetVersion() => 3;
 
         void OnPreprocessTexture()
         {
@@ -27,6 +27,8 @@ namespace EMET.EditorTools
             ti.alphaIsTransparency = true;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.wrapMode = TextureWrapMode.Clamp;
+            // 星空点缀要在运行时盖印进程序纹理，需要可读
+            ti.isReadable = assetPath.StartsWith(ArtRoot + "Sprites/Starfield/");
 
             if (IsSheet(assetPath))
             {

@@ -99,7 +99,11 @@ namespace EMET.EditorTools
             if (walls[0] == null) return;
             for (int ty = CanvasTop / PPU; ty * PPU < FloorRow; ty++)
                 for (int tx = CanvasLeft / PPU; tx < CanvasRight / PPU; tx++)
+                {
+                    // 窗户区域（立柱右边、窗台以上）留空：玻璃是透明的，后面要透出星空
+                    if (tx * PPU >= 128 && ty * PPU < 144) continue;
                     tm.SetTile(Cell(tx, ty), walls[Mod(tx + ty, 2)] ?? walls[0]);
+                }
         }
 
         static void PaintWindow(Tilemap tm, int seed)

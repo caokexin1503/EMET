@@ -42,6 +42,8 @@ namespace EMET.EditorTools
             // ---- Ship2D：6x 开局、1x 全景、镜子特写 ----
             EditorSceneManager.OpenScene("Assets/Scenes/Ship2D.unity");
             var cam = GameObject.Find("WorldCamera").GetComponent<Camera>();
+            var layers = Object.FindObjectsByType<StarfieldLayer>(FindObjectsSortMode.None);
+            foreach (var l in layers) l.Build();
             var bounds = GameObject.Find("ConfinerBounds").GetComponentsInChildren<PolygonCollider2D>();
             foreach (int z in new[] { 6, 3, 1 })
             {
@@ -50,8 +52,14 @@ namespace EMET.EditorTools
                 cam.orthographicSize = PixelZoomController.OrthoSize(z);
                 float x = z == 6 ? b.center.x : Mathf.Clamp(-4f, b.min.x + cam.orthographicSize * 16f / 9f, b.max.x - cam.orthographicSize * 16f / 9f);
                 cam.transform.position = new Vector3(x, b.center.y, -10);
+                foreach (var l in layers) l.transform.position = new Vector3(Mathf.Round(x * 16) / 16, l.transform.position.y, 0);
                 CaptureCamera(cam, px.x, px.y, $"1{z}_ship2d_{z}x", upscaleTo: 1920);
             }
+            // 只看星空（检查玻璃后面那三层）
+            var room = GameObject.Find("Room");
+            room.SetActive(false);
+            CaptureCamera(cam, 320, 180, "19_starfield_6x", upscaleTo: 1920);
+            room.SetActive(true);
             var closeup = Object.FindObjectsByType<MirrorCloseup>(FindObjectsInactive.Include, FindObjectsSortMode.None).First();
             closeup.gameObject.SetActive(true);
             closeup.GetComponent<CanvasGroup>().alpha = 1f;
