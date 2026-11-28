@@ -266,6 +266,75 @@ no characters, 3/4 view, simple chunky shapes, suitable for image-to-3D
 
 每个模块换主体：`half-collapsed small apartment building` / `cracked asphalt road segment` / `pile of rubble and bricks` / `leaning wooden utility pole with snapped wires` 等。图生 3D 的输入图越“干净、单一物体、白底”，出模越好。
 
+### 2.7.1 3D Field 风格（定稿：B「像素黄昏」，2026-11-28）
+
+![Field3D 风格 B](Art/Field_StyleB.png)
+
+五个方向的对比图：`Docs/Art/Field_StyleContact.png`（A PSX 复古 / **B 像素黄昏** / C 阴天卡通 / D 梦幻黄昏 / E 混合）。测试场景和脚本在本地 `ArtSource/work/3D_Style/`（`build_scene.py`、`style.py`、`post.py`，不进仓库）。下面的数值就是 B 图的出图参数，URP 版本照着它对齐。
+
+**B 的精确参数**（Blender 里的颜色是线性值，括号里是换成 sRGB 的十六进制，Unity 的 Color 拾色器填这个）
+
+| 项 | 值 |
+|---|---|
+| 渲染分辨率 | **480×270**，每帧先渲到这个尺寸，再 **×4 最近邻（Point）放大到 1920×1080** |
+| 相机 | 水平 FOV 70°，眼高 1.7 m，近平面 0.1 m，远平面 2000 m |
+| 着色 | 平直着色（每个面一个法线），不平滑；材质只有底色，粗糙度 0.9–1、无金属、无贴图 |
+| 太阳 | 仰角 **7°**；方位 **25°**（从“沿公路向前”的方向往右转 25°，也就是太阳在前方偏右，逆光）；颜色线性 (1.0, 0.62, 0.32)（`#ffce99`）；强度 4.5（Blender W/m²，Unity 里先试 Intensity 1.6–2 再对图）；角直径 1.5°（软阴影很窄） |
+| 天空 | 按视线方向的仰角做两色渐变：sin(仰角) = 0 处为地平线色 线性 (1.0, 0.62, 0.34)（`#ffce9e`），sin(仰角) = 0.45（约 27°）处为天顶色 线性 (0.20, 0.26, 0.48)（`#7c8bb8`），中间线性插值（线性色空间），27° 以上保持天顶色、地平线以下保持地平线色；环境光强度 0.7（天空同时作为环境光来源） |
+| 雾 | 颜色 线性 (0.98, 0.66, 0.40)（`#fdd4aa`）；起点 **30 m**，深度 **800 m**，二次衰减：`m = saturate((d − 30) / 800)²`，**雾量 = 0.6 × m**（最多 60%），**只雾几何体，天空不加雾** |
+| 调色板 | **EMET 24**（`Tools/ArtPipeline/palettes/emet24.hex`），sRGB 0–255 空间里做最近色，距离按通道加权：权重 = √(0.30, 0.59, 0.11)，即 `d² = Σ ((c − p) · w)²` |
+| 抖动 | **4×4 Bayer**，矩阵 `[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]`，取 `v/16 − 0.5`（−0.5…+0.44），乘幅度 **22**（0–255 单位）后加到颜色上，再做最近色；抖动按 480×270 的像素格对齐（不是 1920 的屏幕像素） |
+| 抗锯齿 | 渲染端 16 次 TAA、像素滤镜 1 px；URP 里在 480×270 上不开 MSAA 也可以，调色板 + 抖动会把边缘吃掉 |
+| 动态模糊 | B 没有开。将来要开的话必须放在调色板之前（见下） |
+
+**URP 实现方案**（Field3D 场景用 Renderer3D）
+
+1. **低分辨率**：相机输出到一张 **480×270 的 RenderTexture**（`filterMode = Point`，无 mipmap，深度 24 位），再用一个全屏 Blit/RawImage 按 Point 放大到屏幕。不要用 URP Asset 的 Render Scale，它的放大是双线性的。
+2. **平直着色**：模型导出时已经是面法线（FBX 里每个面独立法线）。Unity 里 Model 导入设置 Normals = Import；shader 用 Lit（Simple）或自写的 Lambert + 顶点色，阴影 1 级 cascade 即可（远景有雾）。
+3. **雾**：不要用 Unity 自带的 Fog（它会把天空盒一起雾掉，也没有“起点 + 二次”这一档）。写一个 **自定义深度雾** 的全屏 pass：读 `_CameraDepthTexture` 还原线性距离，按上表公式算雾量；深度 = 远平面（天空）的像素跳过，所以天空保留渐变。天空本身用一个渐变 shader 的天空盒（按 `normalize(viewDir).y` 取上表两色）。
+4. **调色板 + 抖动**：一个 **Full Screen Pass Renderer Feature**，注入点放在所有后处理之后（After Rendering Post Processing），在 480×270 的目标上运行：颜色先转 sRGB，加 Bayer 偏移，再查 **EMET 24 最近色 LUT**。LUT 做法：离线把 32×32×32（或 64³）的 sRGB 立方体按上面的加权距离映射到 EMET 24，存成 3D 纹理或 1024×32 的 2D 条带，Point 采样；不要在 shader 里循环 24 色逐个比（也行，但 LUT 便宜且结果一致）。
+5. **顺序**：几何 → 深度雾 → （可选）动态模糊 / 其它后处理 → **调色板 + Bayer 永远最后** → Point ×4 放大。动态模糊如果放在调色板之后，会把抖动点抹成新的颜色，画面就不再“只有 24 色”了。
+6. **麦田**：数量巨大，必须实例化。每种麦丛一个 Mesh、一个材质（`Field_Wheat`，打开 Enable GPU Instancing），用 `Graphics.RenderMeshInstanced`，数量上万时用 `Graphics.RenderMeshIndirect` + Compute Shader 做视锥剔除和距离分级：0–25 m 画 LOD0，25–80 m 画 LOD1，80 m 以外不画（雾和地面的 Wheat Dark 色已经能代替麦田）。麦丛不要做成独立 GameObject，也不要给它们碰撞体。
+7. **风**：麦丛的 UV0 已经写好：`u` = 每根麦秆的随机数（做相位），`v` = 高度 0…1（做摆动权重，根部不动）。顶点 shader 里 `offset = sin(_Time.y * speed + worldPos.x * k + u * 6.28) * amp * v²`。麦丛 shader 要 **Cull Off**（LOD1 的麦秆和麦穗是单面片）。
+
+> **警告：永远不要对麦田开 Freestyle（Blender 描边）。** Freestyle 会对场景里所有几何（实例化的麦子约 1700 万三角面）建视图图，风格测试时直接把 Blender 内存吃光。需要描边时只用反向外壳（Solidify + 翻转法线 + 背面剔除）给废墟、电线杆这类大件加，麦子、地面、公路一律不描边；URP 里同理。
+
+**模块化资产**（`Assets/Art/Models/Field/`，由 `Tools/ArtPipeline/blender/field_assets.py` 生成；Blender 源文件 `ArtSource/blender/Field_Assets.blend` 在本地，不进仓库）
+
+全部是 Blender Python 程序化建模，单位米，导出设置 Apply Scalings = FBX All、Forward −Z、Up Y、Apply Transform（导进 Unity 后旋转 0、缩放 1、Y 轴朝上）、无动画、已三角化。轴向换算：Unity (x, y, z) = Blender (−x, z, −y)；每个模型的“正面”朝 Unity +Z。原点在底面中心（例外见备注）。每个顶点带 sRGB 顶点色（= 材质底色，麦子是渐变），UV 是 1 单位 = 1 m 的盒式投影（地块和公路是 0–1 平铺）。材质只有一个底色，取自 EMET 24：
+
+| 材质 | EMET 24 | 用在 |
+|---|---|---|
+| Field_Wheat | Wheat `#d8c27a`（顶点色：根部 Wheat Dark `#8f7a3a` → 秆 Wheat → 麦穗 Lamp Gold `#e3b46a`） | 麦丛 |
+| Field_Ground | Wheat Dark `#8f7a3a` | 地块 |
+| Field_RoadDirt / RoadRut / RoadVerge | Dust `#9a9a96` / Skin Shadow `#8a5a4a` / Wheat Dark `#8f7a3a` | 公路路面 / 车辙 / 路肩 |
+| Field_Concrete / ConcreteDark | Dust `#9a9a96` / Concrete `#5b5d63` | 楼、桥、碎块 |
+| Field_PoleWood / Wire | Wood `#4d2f24` / Dark Wood `#2a1b17` | 电线杆 / 电线 |
+| Field_Rust / CarWindow / Tyre | Warm Wood `#7a4a32` / Space Blue `#262b4a` / Dark Wood `#2a1b17` | 锈车 |
+| Field_Rebar | Amber `#b07848` | 碎块上的钢筋 |
+
+| 资产（FBX） | 三角面 | 尺寸 宽×高×深 (m) | 备注 |
+|---|---|---|---|
+| Wheat_Clump_A | LOD0 108 / LOD1 20 | 0.46×1.10×0.40 | 9 根麦秆；LOD1 是同一批麦秆隔一根取一根，切换不跳 |
+| Wheat_Clump_B | LOD0 132 / LOD1 24 | 0.46×1.19×0.50 | 11 根 |
+| Wheat_Clump_C | LOD0 156 / LOD1 28 | 0.52×1.18×0.54 | 13 根 |
+| Road_Segment | 80 | 6.0×0.07×10.0 | 沿 Z 每 10 m 无缝平铺；路面 4.4 m + 两侧 0.8 m 路肩，路肩外缘高度 0，正好落在地块上；车辙与路面同一张网格（不叠面，不会 Z-fighting） |
+| Pole_Utility | 68 | 2.4×9.0×0.32 | 三个挂线点在本地 (−1, 8.5, 0)、(0, 8.5, 0)、(1, 8.5, 0)；杆距 32 m |
+| Pole_WireSpan | 144 | 2.0×1.1×32.0 | 三根电线，垂度 1.1 m；原点 = 起点那根杆的底部，沿 +Z 走 32 m，放在杆上后 `LookAt` 下一根杆；跨度不等于 32 m 时沿 Z 缩放 |
+| Car_Rusted | 160 | 1.94×1.52×4.3 | 车头朝 +Z |
+| Ruin_Tower_A | 510 | 17×102×14 | 细高，顶部露出楼板和柱子，一角被咬掉 |
+| Ruin_Tower_B | 742 | 30×61×24 | 宽矮，两处缺口 |
+| Ruin_Tower_C | 978 | 15×114×13 | 最高，顶部大面积缺失 |
+| Overpass_Broken | 240 | 78×12.7×14.1 | 横跨 X 方向，原点 = 桥下公路中心的地面；中间一段塌落，碎块有一部分埋在地下 |
+| Debris_Chunk_A | 60 | 3.1×0.5×3.9 | 带钢筋的楼板 |
+| Debris_Chunk_B / C | 80 / 80 | 1.9×2.2×2.5 / 3.8×1.3×2.0 | 不规则碎石（C 压扁） |
+| Debris_Chunk_D | 16 | 2.4×1.8×0.36 | 斜断的墙片 |
+| Ground_Tile | 200 | 40×0.12×40 | 10×10 格，边缘高度 0 便于拼接，内部只往下起伏（最多 −0.12 m），不会顶穿公路 |
+
+备注：碎块（Debris_Chunk_*）的原点在**包围盒中心**而不是底面，因为它们主要是漂浮、自转的（“重力是可选的”），绕中心转才不晃；放在地上时往上抬半个高度。楼和桥本身都是直立的，倾斜在摆放时给（测试场景里楼体有 ±0.08 rad 的随机倾斜）。
+
+重新生成：`blender -b --factory-startup --python Tools/ArtPipeline/blender/field_assets.py`（会覆盖 `Assets/Art/Models/Field/*.fbx`，`.meta` 不变，引用不断）。
+
 ### 2.8 Steam 商店素材（营销，也算 AI 披露范围）
 
 - 截图：直接用游戏画面，只展示 2D 书房（技术总纲：不要透露触手镜子、碎裂和 3D 段）。
@@ -373,9 +442,9 @@ Assets/Art/
   Tiles/                Bookshelf/, Window/, Floor/, Wall/（+ Tile Palette 资产）
   VFX/                  Crack/, GlassShatter/, Shards/
   Shaders/ Materials/   Claude 写的 shader 与材质
-  Models/               Field3D：Wheat.fbx, Chunk_*.fbx, Ruin_01–10.fbx, Debris_*.fbx
+  Models/Field/         Field3D：Wheat_Clump_*, Road_Segment, Pole_*, Car_Rusted, Ruin_Tower_*, Overpass_Broken, Debris_Chunk_*, Ground_Tile（见 2.7.1）
   Fonts/                字体 + LICENSE.txt
-Tools/ArtPipeline/      pixelize.py, palettes/, （之后）blender/, generators/
+Tools/ArtPipeline/      pixelize.py, palettes/, blender/, generators/
 Docs/ArtProvenance.csv  每个资产的来源记录
 ```
 
