@@ -99,6 +99,8 @@ isometric, top-down, high detail noise, jpeg artifacts
 3. **Aseprite 手修**：修轮廓（1 px 外描边要连续、不能有双像素台阶）、清掉孤立杂点、统一光源方向（左上暖光 / 右侧冷光）、确认 32 px 下剪影可读。
 4. **做动画**：AI 只给标准姿态或动画初稿，帧在 Aseprite 里逐帧改（剧情总纲：“动画要自己做”）。
 5. **保存**：`.aseprite` 源文件直接放进 `Assets/Art/...`（Unity 的 Aseprite Importer 会自动切精灵、生成动画片段，标签名用 `Idle` / `Walk` / `Interact` / `Read`，和 Animator 状态同名）。静态图导出 PNG 也行。
+> **例外：窗玻璃半透明。** 二值 alpha 的唯一例外是窗玻璃（`S01_Study.png` 的玻璃墙格、`Tiles/Window/` 全部窗格瓦片）：背后是程序化星空，所以玻璃里不画星星，只留量化成固定几档的 alpha——整格 Space Blue `#262b4a` 15%、贴窗框 2 px 30%、45° 反光条 Pale Star `#c9d6ea` 30%/45%、角上高光 Paper White `#f4f1e6` 60%。窗框/窗棂、镜子、地板保持完全不透明。导入时必须保留 alpha：`Alpha Is Transparency` 开、不压缩（`PixelArtImporter` 已默认），不要再对这些图跑 `pixelize.py` 的 alpha 二值化。
+
 6. **记账**：在 `Docs/ArtProvenance.csv` 加一行：资产、工具与版本、日期、提示词、人工修改程度、授权依据。上架填 Steam 问卷和应对版权疑问都靠它。
 
 ---
