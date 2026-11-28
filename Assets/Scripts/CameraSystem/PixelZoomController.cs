@@ -42,7 +42,31 @@ namespace EMET
         void OnEnable() => GameDirector.ZoomStepRequested += StepTo;
         void OnDisable() => GameDirector.ZoomStepRequested -= StepTo;
 
-        void Start() => Apply(Zoom, OrthoSize(Zoom));
+        void Start()
+        {
+            EnsureDisplayCamera();
+            Apply(Zoom, OrthoSize(Zoom));
+        }
+
+        /// <summary>
+        /// 世界相机运行时改为渲染到 RenderTexture，屏幕上就没有任何相机了，Game 视图会显示
+        /// “No cameras rendering”（画面其实由 Overlay Canvas 上的 RawImage 画出来）。
+        /// 放一个什么都不画的相机占住屏幕，清成黑色，提示就消失；它不渲染任何图层，几乎没有开销。
+        /// </summary>
+        void EnsureDisplayCamera()
+        {
+            if (displayCamera != null) return;
+            var go = new GameObject("DisplayCamera");
+            go.transform.SetParent(transform, false);
+            displayCamera = go.AddComponent<Camera>();
+            displayCamera.cullingMask = 0;
+            displayCamera.clearFlags = CameraClearFlags.SolidColor;
+            displayCamera.backgroundColor = Color.black;
+            displayCamera.depth = -100;
+            displayCamera.orthographic = true;
+        }
+
+        Camera displayCamera;
 
         public void StepTo(int zoom)
         {
