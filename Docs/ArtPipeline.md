@@ -335,6 +335,8 @@ no characters, 3/4 view, simple chunky shapes, suitable for image-to-3D
 
 重新生成：`blender -b --factory-startup --python Tools/ArtPipeline/blender/field_assets.py`（会覆盖 `Assets/Art/Models/Field/*.fbx`，`.meta` 不变，引用不断）。
 
+**结局卡 E01**（`Assets/Art/Sprites/Ending/Ending_RobotField.png`，320×180，16 PPU）：Field3D 白屏之后淡入的 2D 静帧——死去的 Adam 露出机器人残骸，躺在金色麦田里，旁边一间小木屋，远处是冷色的未来城市。PixelLab `create_image_pro` 320×180，风格图 S01_Study（只取描边/细节/明暗，不取调色板），参考图 Adam 待机第 1 帧；6 张候选（seed 7101–7106，原图在 `ArtSource/raw/E01_Ending/`，编号对照 `ArtSource/work/Ending/contact.png`），选 seed 7104，原样使用（本身就是 1:1 像素，58 色；吸附 EMET 24 会把金色洗灰，所以不吸附）。场景里是全屏 RawImage，整数倍放大（1920×1080 时 ×6）、黑边留白（`StyleBEndCard`）。
+
 ### 2.8 Steam 商店素材（营销，也算 AI 披露范围）
 
 - 截图：直接用游戏画面，只展示 2D 书房（技术总纲：不要透露触手镜子、碎裂和 3D 段）。
@@ -442,6 +444,7 @@ Assets/Art/
   Tiles/                Bookshelf/, Window/, Floor/, Wall/（+ Tile Palette 资产）
   VFX/                  Crack/, GlassShatter/, Shards/
   Shaders/ Materials/   Claude 写的 shader 与材质
+  Sprites/Ending/       Ending_RobotField.png（Field3D 结局卡，见 2.7.1 末尾）
   Models/Field/         Field3D：Wheat_Clump_*, Road_Segment, Pole_*, Car_Rusted, Ruin_Tower_*, Overpass_Broken, Debris_Chunk_*, Ground_Tile（见 2.7.1）
   Fonts/                字体 + LICENSE.txt
 Tools/ArtPipeline/      pixelize.py, palettes/, blender/, generators/

@@ -8,6 +8,8 @@ namespace EMET.StyleB
     /// pitch and how much the mouse may still look around; the player can only look (±70° yaw, ±40° pitch, smoothed).
     /// Head-bob and step cadence scale with speed. The rig wraps back by <see cref="WrapLength"/> to keep coordinates
     /// small; <see cref="Distance"/> is the total distance run, which StyleBWorld uses for placement.
+    /// <see cref="lookLimit"/> (the look-back) soft-clamps the weighted mouse offset to ±<see cref="lookLimitYaw"/> /
+    /// ±<see cref="lookLimitPitch"/> around the scripted direction, so the player can nudge the view but never turn away.
     /// </summary>
     public class StyleBRunner : MonoBehaviour
     {
@@ -22,6 +24,9 @@ namespace EMET.StyleB
         [Tooltip("Scripted yaw, degrees (180 = looking back down the road).")] public float scriptedYaw = 0f;
         [Tooltip("How much the mouse look counts: 1 = free, 0 = fully scripted.")] [Range(0f, 1f)] public float lookWeight = 1f;
         [Tooltip("Multiplier on the head-bob (fades out during liftoff).")] [Range(0f, 1f)] public float bobWeight = 1f;
+        [Tooltip("0 = the mouse offset is only clamped to maxYaw/maxPitch; 1 = it is soft-clamped (tanh) to ±lookLimitYaw/±lookLimitPitch.")]
+        [Range(0f, 1f)] public float lookLimit = 0f;
+        [Tooltip("Soft limits of the weighted mouse offset while lookLimit = 1, degrees.")] public float lookLimitYaw = 15f, lookLimitPitch = 10f;
 
         [Header("Body")]
         public float eyeHeight = 1.7f;
@@ -50,8 +55,18 @@ namespace EMET.StyleB
         public int Wraps { get; private set; }
         /// <summary>World z of local z = 0.</summary>
         public double OriginZ => Wraps * (double)WrapLength;
-        public float Yaw => yaw * lookWeight;
-        public float Pitch => pitch * lookWeight;
+        /// <summary>Mouse yaw/pitch offset actually applied on top of the scripted direction, degrees.</summary>
+        public float Yaw => Limit(yaw * lookWeight, lookLimitYaw);
+        public float Pitch => Limit(pitch * lookWeight, lookLimitPitch);
+
+        float Limit(float x, float lim) => lookLimit <= 0f || lim <= 0f ? x : Mathf.Lerp(x, lim * (float)System.Math.Tanh(x / lim), lookLimit);
+
+        /// <summary>Adds a mouse movement, degrees (the mouse calls this; tests can too).</summary>
+        public void AddLook(Vector2 deg)
+        {
+            targetYaw = Mathf.Clamp(targetYaw + deg.x, -maxYaw, maxYaw);
+            targetPitch = Mathf.Clamp(targetPitch + deg.y, -maxPitch, maxPitch);
+        }
 
         void Start() => ApplyHead();
 
@@ -65,6 +80,7 @@ namespace EMET.StyleB
             phase = 0;
             speed = lift = scriptedPitch = scriptedYaw = 0;
             lookWeight = bobWeight = 1;
+            lookLimit = 0;
             ResetLook();
             ApplyHead();
         }
@@ -75,9 +91,7 @@ namespace EMET.StyleB
             var mouse = Mouse.current;
             if (mouse != null && Application.isFocused)
             {
-                Vector2 d = mouse.delta.ReadValue() * mouseSensitivity;
-                targetYaw = Mathf.Clamp(targetYaw + d.x, -maxYaw, maxYaw);
-                targetPitch = Mathf.Clamp(targetPitch + d.y, -maxPitch, maxPitch);
+                AddLook(mouse.delta.ReadValue() * mouseSensitivity);
             }
             if (lookWeight < 1f)
             {
@@ -111,7 +125,7 @@ namespace EMET.StyleB
             float bob = Mathf.Abs(Mathf.Sin(phase)) * amp;
             float sway = Mathf.Sin(phase) * amp * swayRatio;   // half the step frequency
             head.localPosition = new Vector3(sway, eyeHeight + bob, 0);
-            head.localRotation = Quaternion.Euler(-(restPitch + scriptedPitch + pitch * lookWeight), scriptedYaw + yaw * lookWeight,
+            head.localRotation = Quaternion.Euler(-(restPitch + scriptedPitch + Pitch), scriptedYaw + Yaw,
                 Mathf.Sin(phase) * rollMax * full);
         }
     }

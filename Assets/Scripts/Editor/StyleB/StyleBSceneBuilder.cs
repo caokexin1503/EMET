@@ -22,6 +22,7 @@ namespace EMET.EditorTools.StyleB
         public const string ScenePath = "Assets/Scenes/Field3D_StyleB.unity";
         const string MatDir = "Assets/Art/Materials/StyleB/";
         const string ModelDir = "Assets/Art/Models/Field/";
+        const string EndCardPath = "Assets/Art/Sprites/Ending/Ending_RobotField.png";
         const string CapturePath = "ArtSource/work/3D_Style/unity_check.png";
         const int Renderer3D = 1;   // UniversalRP.asset renderer list: 0 = 2D, 1 = 3D
         const int UILayer = 5;
@@ -161,6 +162,26 @@ namespace EMET.EditorTools.StyleB
             whiteGroup.alpha = 0;
             whiteGroup.interactable = whiteGroup.blocksRaycasts = false;
 
+            // the 2D end card over the white: black letterbox + the 320x180 still, integer-scaled (x6 at 1920x1080)
+            var cardGo = new GameObject("EndCard", typeof(RectTransform), typeof(Image), typeof(CanvasGroup), typeof(StyleBEndCard)) { layer = UILayer };
+            cardGo.transform.SetParent(canvasGo.transform, false);
+            var crt = cardGo.GetComponent<RectTransform>();
+            crt.anchorMin = Vector2.zero; crt.anchorMax = Vector2.one; crt.offsetMin = crt.offsetMax = Vector2.zero;
+            cardGo.GetComponent<Image>().color = Color.black;
+            cardGo.GetComponent<Image>().raycastTarget = false;
+            var cardGroup = cardGo.GetComponent<CanvasGroup>();
+            cardGroup.alpha = 0;
+            cardGroup.interactable = cardGroup.blocksRaycasts = false;
+            var cardImgGo = new GameObject("Ending_RobotField", typeof(RectTransform), typeof(RawImage)) { layer = UILayer };
+            cardImgGo.transform.SetParent(cardGo.transform, false);
+            var cardImg = cardImgGo.GetComponent<RawImage>();
+            cardImg.raycastTarget = false;
+            cardImg.texture = AssetDatabase.LoadAssetAtPath<Texture2D>(EndCardPath);
+            if (cardImg.texture == null) Debug.LogWarning("[StyleB] missing end card " + EndCardPath);
+            var card = cardGo.GetComponent<StyleBEndCard>();
+            Set(card, "image", cardImg);
+            card.Fit(1920, 1080);
+
             var pixel = new GameObject("PixelOutput").AddComponent<StyleBPixelOutput>();
             Set(pixel, "cam", cam);
             Set(pixel, "output", raw);
@@ -201,6 +222,7 @@ namespace EMET.EditorTools.StyleB
             Set(seq, "world", world);
             Set(seq, "prompt", promptGroup);
             Set(seq, "whiteOverlay", whiteGroup);
+            Set(seq, "endCard", cardGroup);
 
             // Per-scene lighting settings only (Unity fog off: FieldLit does its own; sky = gradient skybox)
             RenderSettings.fog = false;

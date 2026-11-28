@@ -11,13 +11,16 @@ namespace EMET.StyleB
     /// road while the world behind breaks apart like glass (cracks spread, cells break off, fall and fade into void;
     /// the front sweeps toward the runner) → it turns back to the sun and the climb goes on, the view tilting up toward
     /// the climbing sun while the glare ramps up (the shatter keeps eating the world below) → the glare washes the
-    /// screen to white → hold → End (Application.Quit in a build; in the editor it stays white and logs
-    /// "[StyleB] End"). Every timing and speed is here.
+    /// screen to white → hold → the white cross-fades into the 2D pixel-art end card (Adam's robot wreck in the wheat,
+    /// Ending_RobotField.png, integer-scaled and letterboxed) → hold → End (Application.Quit in a build; in the editor
+    /// the card stays and it logs "[StyleB] End"). During the look-back turn and hold the mouse can still nudge the
+    /// view a little (±15° yaw, ±10° pitch around the scripted direction, soft-clamped); the turn back is scripted.
+    /// Every timing and speed is here.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class StyleBSequence : MonoBehaviour
     {
-        public enum Phase { Idle, Prompt, Accelerate, Liftoff, Lookback, Climb, Whiteout, End }
+        public enum Phase { Idle, Prompt, Accelerate, Liftoff, Lookback, Climb, Whiteout, EndCard, End }
 
         [SerializeField] StyleBRunner runner;
         [SerializeField] StyleBAtmosphere atmosphere;
@@ -27,6 +30,8 @@ namespace EMET.StyleB
         [SerializeField] CanvasGroup prompt;
         [Tooltip("Full-screen white image over everything, letterbox included (alpha follows the whiteout).")]
         [SerializeField] CanvasGroup whiteOverlay;
+        [Tooltip("The 2D end card (black letterbox + the 320x180 image), over the white overlay (alpha = cross-fade).")]
+        [SerializeField] CanvasGroup endCard;
 
         [Header("1. Idle")]
         [Tooltip("Standing still before the text, s.")] public float idleDuration = 4f;
@@ -61,14 +66,17 @@ namespace EMET.StyleB
         [Header("4b. Look-back (scripted camera, during the liftoff)")]
         [Tooltip("Seconds after leaving the ground when the camera starts turning round.")] public float lookbackDelay = 3.5f;
         [Tooltip("Turn round, s.")] public float lookbackTurn = 2.2f;
-        [Tooltip("Hold the view back down the road while the world shatters, s.")] public float lookbackHold = 5f;
+        [Tooltip("Hold the view back down the road while the world shatters, s.")] public float lookbackHold = 6f;
         [Tooltip("Turn back to the sun, s.")] public float lookbackReturn = 2.2f;
         [Tooltip("Yaw of the look-back, degrees.")] public float lookbackYaw = 180f;
         [Tooltip("Pitch while looking back, degrees (negative = down the road).")] public float lookbackPitch = -16f;
         [Tooltip("Forward speed while looking back, m/s: the runner eases down to it from the critical speed by the end of the " +
                  "turn (a slow, floating rise; the collapse can catch up), then surges toward the sun. = criticalSpeed to keep the speed.")]
         public float lookbackSpeed = 14f;
-        [Tooltip("Mouse-look weight during the look-back (0 = off).")] [Range(0f, 1f)] public float lookbackLookWeight = 0f;
+        [Tooltip("Mouse-look weight during the look-back turn and hold (fades to 0 over the turn back, which stays scripted).")]
+        [Range(0f, 1f)] public float lookbackLookWeight = 0.4f;
+        [Tooltip("Soft limits of the mouse offset around the scripted look-back direction, degrees (it can never turn away).")]
+        public float lookbackYawRange = 15f, lookbackPitchRange = 10f;
 
         [Header("4c. Shatter (the world behind breaks like glass)")]
         [Tooltip("Seconds after leaving the ground when the shatter front appears behind the runner.")] public float shatterDelay = 2.5f;
@@ -89,7 +97,11 @@ namespace EMET.StyleB
 
         [Header("5. Whiteout")]
         [Tooltip("Glare ramps up and washes to white over this long, s.")] public float whiteoutFade = 3f;
-        [Tooltip("Hold the white before the end, s.")] public float whiteHold = 2f;
+        [Tooltip("Hold the white before the end card, s.")] public float whiteHold = 2f;
+
+        [Header("6. End card (2D pixel-art still)")]
+        [Tooltip("Cross-fade from white into the end card, s.")] public float cardFadeIn = 2.5f;
+        [Tooltip("Hold the end card before End, s.")] public float cardHold = 6f;
 
         [Header("Debug")]
         [Tooltip("Off by default. On: Space pauses, Shift fast-forwards x4, R restarts, P toggles the palette.")]
@@ -110,7 +122,8 @@ namespace EMET.StyleB
         public float LookbackReturnStart => LookbackHoldStart + lookbackHold;
         public float LookbackEnd => LookbackReturnStart + lookbackReturn;
         public float WhiteoutStart => LiftStart + Mathf.Max(liftDuration, lookbackDelay + lookbackTurn + lookbackHold + lookbackReturn + 1f);
-        public float EndTime => WhiteoutStart + whiteoutFade + whiteHold;
+        public float CardStart => WhiteoutStart + whiteoutFade + whiteHold;
+        public float EndTime => CardStart + cardFadeIn + cardHold;
 
         bool paused, ended;
 
@@ -180,7 +193,8 @@ namespace EMET.StyleB
                   : t < LookbackStart ? Phase.Liftoff
                   : t < LookbackEnd ? Phase.Lookback
                   : t < WhiteoutStart ? Phase.Climb
-                  : t < EndTime ? Phase.Whiteout
+                  : t < CardStart ? Phase.Whiteout
+                  : t < EndTime ? Phase.EndCard
                   : Phase.End;
 
             // prompt alpha
@@ -213,9 +227,11 @@ namespace EMET.StyleB
                 speed = Mathf.Lerp(criticalSpeed * Mathf.Lerp(1f, liftSpeedGain, k), lookbackSpeed, slow);
             }
 
-            // look-back: scripted turn round and back; the mouse is off for the beat
+            // look-back: scripted turn round and back; for the beat the mouse only nudges the view (small weight, soft
+            // limits around the scripted direction) and lets go over the turn back
             float turn = Smooth(LookbackStart, LookbackHoldStart, t) - Smooth(LookbackReturnStart, LookbackEnd, t);
-            float beat = Smooth(LookbackStart - 0.4f, LookbackStart, t) * (1f - Smooth(LookbackEnd, LookbackEnd + 0.8f, t));
+            float beat = Smooth(LookbackStart - 1f, LookbackStart, t) * (1f - Smooth(LookbackEnd, LookbackEnd + 0.8f, t));
+            float beatLook = lookbackLookWeight * (1f - Smooth(LookbackReturnStart, LookbackReturnStart + lookbackReturn * 0.6f, t));
 
             float w = t >= WhiteoutStart ? Mathf.Clamp01((t - WhiteoutStart) / Mathf.Max(0.01f, whiteoutFade)) : 0f;
 
@@ -226,7 +242,10 @@ namespace EMET.StyleB
                 runner.scriptedYaw = lookbackYaw * turn;
                 runner.scriptedPitch = Mathf.Lerp(liftPitch * k, lookbackPitch, turn);
                 runner.bobWeight = 1f - Smooth(LiftStart, LiftStart + 3f, t);
-                runner.lookWeight = Mathf.Lerp(Mathf.Lerp(1f, liftLookWeight, k), lookbackLookWeight, beat);
+                runner.lookWeight = Mathf.Lerp(Mathf.Lerp(1f, liftLookWeight, k), beatLook, beat);
+                runner.lookLimit = beat;
+                runner.lookLimitYaw = lookbackYawRange;
+                runner.lookLimitPitch = lookbackPitchRange;
             }
 
             // shatter: the front appears far behind, closes in during the look-back, then passes under the runner
@@ -267,6 +286,7 @@ namespace EMET.StyleB
                 pixel.whiteout = t >= EndTime ? 1f : white;
             }
             if (whiteOverlay != null) whiteOverlay.alpha = t >= EndTime ? 1f : Smooth(0.6f, 1f, w);
+            if (endCard != null) endCard.alpha = t >= EndTime ? 1f : Smooth(CardStart, CardStart + Mathf.Max(0.01f, cardFadeIn), t);
 
             if (State == Phase.End && !ended)
             {
