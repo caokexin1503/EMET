@@ -40,6 +40,12 @@ namespace EMET.StyleB
         public float fogDepth = 800f;
         [Range(0f, 1f)] public float fogMax = 0.6f;
 
+        [Header("Void (ending shatter)")]
+        [Tooltip("0 = normal sky; 1 = below the horizon the sky is void (seen only where the ground has broken away). Set by StyleBSequence.")]
+        [Range(0f, 1f)] public float voidAmount = 0f;
+        [Tooltip("Void just below the horizon: Space Blue #262b4a (sRGB).")] public Color voidHorizon = new Color32(0x26, 0x2b, 0x4a, 0xff);
+        [Tooltip("Void straight down: Deep Navy #14132a (sRGB).")] public Color voidDeep = new Color32(0x14, 0x13, 0x2a, 0xff);
+
         public Vector3 SunDirection
         {
             get
@@ -67,6 +73,9 @@ namespace EMET.StyleB
             Shader.SetGlobalVector("_SB_SunGlare", new Vector4(sunCoreRadius * Mathf.Deg2Rad, Mathf.Max(0.01f, sunHaloWidth) * Mathf.Deg2Rad,
                 sunHaloStrength, sunGlowStrength));
             Shader.SetGlobalFloat("_SB_Glare", glare);
+            Shader.SetGlobalFloat("_SB_Void", voidAmount);
+            Shader.SetGlobalVector("_SB_VoidHorizon", (Vector4)voidHorizon.linear);
+            Shader.SetGlobalVector("_SB_VoidDeep", (Vector4)voidDeep.linear);
         }
     }
 }

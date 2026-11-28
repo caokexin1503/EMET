@@ -33,6 +33,9 @@ Shader "EMET/StyleB/FieldSky"
             float4 _SB_GlareColor;
             float4 _SB_SunGlare;    // x core radius (rad), y halo width (rad), z halo strength, w glow strength
             float  _SB_Glare;
+            float  _SB_Void;        // 0 = normal sky, 1 = void below the horizon (StyleBAtmosphere.voidAmount)
+            float4 _SB_VoidHorizon; // linear
+            float4 _SB_VoidDeep;    // linear
 
             struct Attributes { float4 positionOS : POSITION; };
             struct Varyings { float4 positionCS : SV_POSITION; float3 dir : TEXCOORD0; };
@@ -60,6 +63,9 @@ Shader "EMET/StyleB/FieldSky"
                 float coreR = _SB_SunGlare.x * (1 + _SB_Glare * 0.6);
                 float core = 1 - smoothstep(coreR * 0.55, coreR, ang);
                 col = lerp(col, float3(1, 1, 1), core * _SunDisc);
+                // ending shatter: below the horizon the sky turns to void (only visible where the ground has broken away)
+                float3 voidCol = lerp(_SB_VoidHorizon.rgb, _SB_VoidDeep.rgb, smoothstep(-0.02, -0.35, d.y));
+                col = lerp(col, voidCol, _SB_Void * smoothstep(0.015, -0.06, d.y));
                 return half4(col, 1);
             }
             ENDHLSL

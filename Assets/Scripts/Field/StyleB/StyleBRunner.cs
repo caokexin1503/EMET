@@ -19,6 +19,7 @@ namespace EMET.StyleB
         [Tooltip("Forward speed, m/s.")] public float speed = 0f;
         [Tooltip("Height above the road, m (liftoff).")] public float lift = 0f;
         [Tooltip("Scripted pitch added to the rest pitch, degrees (positive = up).")] public float scriptedPitch = 0f;
+        [Tooltip("Scripted yaw, degrees (180 = looking back down the road).")] public float scriptedYaw = 0f;
         [Tooltip("How much the mouse look counts: 1 = free, 0 = fully scripted.")] [Range(0f, 1f)] public float lookWeight = 1f;
         [Tooltip("Multiplier on the head-bob (fades out during liftoff).")] [Range(0f, 1f)] public float bobWeight = 1f;
 
@@ -62,7 +63,7 @@ namespace EMET.StyleB
             transform.position = Vector3.zero;
             Wraps = 0;
             phase = 0;
-            speed = lift = scriptedPitch = 0;
+            speed = lift = scriptedPitch = scriptedYaw = 0;
             lookWeight = bobWeight = 1;
             ResetLook();
             ApplyHead();
@@ -110,7 +111,7 @@ namespace EMET.StyleB
             float bob = Mathf.Abs(Mathf.Sin(phase)) * amp;
             float sway = Mathf.Sin(phase) * amp * swayRatio;   // half the step frequency
             head.localPosition = new Vector3(sway, eyeHeight + bob, 0);
-            head.localRotation = Quaternion.Euler(-(restPitch + scriptedPitch + pitch * lookWeight), yaw * lookWeight,
+            head.localRotation = Quaternion.Euler(-(restPitch + scriptedPitch + pitch * lookWeight), scriptedYaw + yaw * lookWeight,
                 Mathf.Sin(phase) * rollMax * full);
         }
     }

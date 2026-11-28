@@ -27,6 +27,7 @@ Material:
     m_Ints: []
     m_Floats:
     - _Cull: 2
+    - _ShatterMode: 2
     - _SunScale: 0.15
     - _UseVertexColor: 1
     - _WindAmp: 0
@@ -34,6 +35,11 @@ Material:
     - _WindSpeed: 1.6
     m_Colors:
     - _BaseColor: {r: 1, g: 1, b: 1, a: 1}
+    - _ShardGround: {r: 0.4, g: 0.35, b: 0.3, a: 1}
+    - _ShardRoad: {r: 0.5, g: 0.4, b: 0.3, a: 1}
+    - _ShardRut: {r: 0.4, g: 0.3, b: 0.2, a: 1}
+    - _ShardSun: {r: 0.15, g: 0.3, b: 0, a: 0}
+    - _ShardVerge: {r: 0.4, g: 0.4, b: 0.2, a: 1}
     - _Tint: {r: 1.19, g: 0.82, b: 0.55, a: 1}
   m_BuildTextureStacks: []
   m_AllowLocking: 1

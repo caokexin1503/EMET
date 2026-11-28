@@ -7,18 +7,22 @@ namespace EMET.StyleB
     /// Field3D style-B scripted ending. No keys; the player can only look around with the mouse.
     /// Idle on the road facing the low sun → "move forward" fades in and out → the walk starts by itself and keeps
     /// speeding up (walk, jog, run, faster than a human; head-bob and FOV grow with speed) → at the critical speed the
-    /// runner lifts off, rising smoothly while the view tilts up toward the climbing sun and the glare ramps up →
-    /// the glare washes the screen to white → hold → End (Application.Quit in a build; in the editor it stays white
-    /// and logs "[StyleB] End"). Every timing and speed is here.
+    /// runner lifts off and rises slowly → a few metres up, the camera turns round on its own and looks back down the
+    /// road while the world behind breaks apart like glass (cracks spread, cells break off, fall and fade into void;
+    /// the front sweeps toward the runner) → it turns back to the sun and the climb goes on, the view tilting up toward
+    /// the climbing sun while the glare ramps up (the shatter keeps eating the world below) → the glare washes the
+    /// screen to white → hold → End (Application.Quit in a build; in the editor it stays white and logs
+    /// "[StyleB] End"). Every timing and speed is here.
     /// </summary>
     [DefaultExecutionOrder(-50)]
     public class StyleBSequence : MonoBehaviour
     {
-        public enum Phase { Idle, Prompt, Accelerate, Liftoff, Whiteout, End }
+        public enum Phase { Idle, Prompt, Accelerate, Liftoff, Lookback, Climb, Whiteout, End }
 
         [SerializeField] StyleBRunner runner;
         [SerializeField] StyleBAtmosphere atmosphere;
         [SerializeField] StyleBPixelOutput pixel;
+        [SerializeField] StyleBWorld world;
         [Tooltip("The \"move forward\" line (alpha is faded).")]
         [SerializeField] CanvasGroup prompt;
         [Tooltip("Full-screen white image over everything, letterbox included (alpha follows the whiteout).")]
@@ -41,15 +45,47 @@ namespace EMET.StyleB
         [Tooltip("Extra horizontal FOV at the critical speed, degrees.")] public float fovGain = 12f;
         [Tooltip("Glare at the critical speed (grows with speed before the liftoff).")] public float runGlare = 0.2f;
 
-        [Header("4. Liftoff")]
-        public float liftDuration = 10f;
+        [Header("4. Liftoff (includes the look-back and the climb)")]
+        [Tooltip("From leaving the ground to the start of the whiteout, s.")] public float liftDuration = 28f;
         [Tooltip("Height reached at the end of the liftoff, m.")] public float liftHeight = 80f;
+        [Tooltip("Height (0..1 of liftHeight) over the liftoff (x = 0..1 of liftDuration). Default: a gentle ease-in, " +
+                 "~2.4 m when the look-back starts and ~10 m when it ends, then the climb.")]
+        public AnimationCurve liftCurve = DefaultLiftCurve();
         [Tooltip("Speed multiplier reached at the end of the liftoff.")] public float liftSpeedGain = 1.5f;
         [Tooltip("Scripted upward tilt at the end of the liftoff, degrees.")] public float liftPitch = 32f;
         [Tooltip("Sun elevation at the start (low on the horizon) and at the end of the liftoff, degrees.")]
         public float sunElevationStart = 4f, sunElevationEnd = 30f;
         [Tooltip("Mouse-look weight at the end of the liftoff (the scripted tilt wins).")] [Range(0f, 1f)] public float liftLookWeight = 0.12f;
         public float liftFovGain = 6f;
+
+        [Header("4b. Look-back (scripted camera, during the liftoff)")]
+        [Tooltip("Seconds after leaving the ground when the camera starts turning round.")] public float lookbackDelay = 3.5f;
+        [Tooltip("Turn round, s.")] public float lookbackTurn = 2.2f;
+        [Tooltip("Hold the view back down the road while the world shatters, s.")] public float lookbackHold = 5f;
+        [Tooltip("Turn back to the sun, s.")] public float lookbackReturn = 2.2f;
+        [Tooltip("Yaw of the look-back, degrees.")] public float lookbackYaw = 180f;
+        [Tooltip("Pitch while looking back, degrees (negative = down the road).")] public float lookbackPitch = -16f;
+        [Tooltip("Forward speed while looking back, m/s: the runner eases down to it from the critical speed by the end of the " +
+                 "turn (a slow, floating rise; the collapse can catch up), then surges toward the sun. = criticalSpeed to keep the speed.")]
+        public float lookbackSpeed = 14f;
+        [Tooltip("Mouse-look weight during the look-back (0 = off).")] [Range(0f, 1f)] public float lookbackLookWeight = 0f;
+
+        [Header("4c. Shatter (the world behind breaks like glass)")]
+        [Tooltip("Seconds after leaving the ground when the shatter front appears behind the runner.")] public float shatterDelay = 2.5f;
+        [Tooltip("Front distance behind the runner when it appears, m. It closes in fast, then slows (ease-out) toward the hold gap.")] public float shatterStartGap = 170f;
+        [Tooltip("Front distance behind the runner when the camera turns back (end of the hold), m.")] public float shatterHoldGap = 12f;
+        [Tooltip("Front distance at the start of the whiteout, m (negative = it has passed under the runner and eats the world ahead).")]
+        public float shatterFinalGap = 0f;
+        [Tooltip("While the shatter runs, the world is drawn this far behind the runner, m.")] public float shatterBehindRange = 420f;
+        [Tooltip("Voronoi cell size, m.")] public float shatterCellSize = 4.5f;
+        [Tooltip("Cracks spread this far ahead of the front, m (≈ 2 s of front travel during the look-back).")] public float crackWidth = 40f;
+        [Tooltip("A broken cell drops, tilts and fades over this many metres of front travel (≈ 2 s during the look-back).")] public float fallLength = 32f;
+        [Tooltip("Random extra delay before each cell breaks, metres of front travel (cells go one by one).")] public float breakJitter = 16f;
+        [Tooltip("Lag of the front at the sides, m per m of |x|.")] public float frontCurve = 0.12f;
+        [Tooltip("Wobble of the front line, m.")] public float frontWobble = 10f;
+        [Tooltip("Drop of a cell by the time it has faded, m.")] public float fallDepth = 22f;
+        [Tooltip("Largest tilt of a falling cell, degrees.")] public float maxTilt = 55f;
+        [Tooltip("Seconds for the sky below the horizon to turn to void once the shatter starts.")] public float voidFadeIn = 1f;
 
         [Header("5. Whiteout")]
         [Tooltip("Glare ramps up and washes to white over this long, s.")] public float whiteoutFade = 3f;
@@ -68,7 +104,12 @@ namespace EMET.StyleB
         public float WalkStart => idleDuration + promptFadeIn + promptHold;
         public float PromptEnd => WalkStart + promptFadeOut;
         public float LiftStart => WalkStart + accelDuration;
-        public float WhiteoutStart => LiftStart + liftDuration;
+        public float ShatterStart => LiftStart + shatterDelay;
+        public float LookbackStart => LiftStart + lookbackDelay;
+        public float LookbackHoldStart => LookbackStart + lookbackTurn;
+        public float LookbackReturnStart => LookbackHoldStart + lookbackHold;
+        public float LookbackEnd => LookbackReturnStart + lookbackReturn;
+        public float WhiteoutStart => LiftStart + Mathf.Max(liftDuration, lookbackDelay + lookbackTurn + lookbackHold + lookbackReturn + 1f);
         public float EndTime => WhiteoutStart + whiteoutFade + whiteHold;
 
         bool paused, ended;
@@ -76,6 +117,16 @@ namespace EMET.StyleB
         public static AnimationCurve DefaultSpeedCurve() => new AnimationCurve(
             new Keyframe(0f, 1.3f), new Keyframe(0.2f, 3f), new Keyframe(0.42f, 6.5f),
             new Keyframe(0.62f, 10f), new Keyframe(0.8f, 18f), new Keyframe(1f, 40f));
+
+        /// <summary>Gentle ease-in: 0.03 (2.4 m) at 0.125, 0.12 at 0.46, 0.45 at 0.72, 1 at the end.</summary>
+        public static AnimationCurve DefaultLiftCurve()
+        {
+            var c = new AnimationCurve(new Keyframe(0f, 0f), new Keyframe(0.125f, 0.03f), new Keyframe(0.46f, 0.12f),
+                new Keyframe(0.72f, 0.45f), new Keyframe(1f, 1f));
+            for (int i = 0; i < c.length; i++) c.SmoothTangents(i, 0f);
+            var k0 = c[0]; k0.inTangent = k0.outTangent = 0f; c.MoveKey(0, k0);
+            return c;
+        }
 
         void Start()
         {
@@ -115,6 +166,8 @@ namespace EMET.StyleB
             if (kb.leftShiftKey.isPressed) dt *= 4f;
         }
 
+        /// <summary>Fast then slowing (the front rushes in, then creeps up on the runner).</summary>
+        static float EaseOut(float u) => 1f - Mathf.Pow(1f - Mathf.Clamp01(u), 2.2f);
         static float Smooth(float a, float b, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, x));
 
         /// <summary>Sets every driven value from <see cref="SequenceTime"/>.</summary>
@@ -124,7 +177,9 @@ namespace EMET.StyleB
             State = t < PromptStart ? Phase.Idle
                   : t < WalkStart ? Phase.Prompt
                   : t < LiftStart ? Phase.Accelerate
-                  : t < WhiteoutStart ? Phase.Liftoff
+                  : t < LookbackStart ? Phase.Liftoff
+                  : t < LookbackEnd ? Phase.Lookback
+                  : t < WhiteoutStart ? Phase.Climb
                   : t < EndTime ? Phase.Whiteout
                   : Phase.End;
 
@@ -145,35 +200,69 @@ namespace EMET.StyleB
                 float u = Mathf.Clamp01((t - WalkStart) / Mathf.Max(0.01f, accelDuration));
                 speed = speedCurve != null && speedCurve.length > 0 ? speedCurve.Evaluate(u) : Mathf.Lerp(1.3f, criticalSpeed, u);
             }
-            // liftoff (u stays at 1 through the whiteout and the end: keep flying on)
-            float l = t >= LiftStart ? Mathf.Clamp01((t - LiftStart) / Mathf.Max(0.01f, liftDuration)) : 0f;
-            float le = l * l * (3 - 2 * l);
-            if (l > 0) speed = criticalSpeed * Mathf.Lerp(1f, liftSpeedGain, le);
+            // liftoff: l = 0..1 of the whole liftoff (stays 1 through the whiteout and the end: keep flying on);
+            // k = 0..1 of the climb toward the sun, from halfway through the turn back to the whiteout
+            bool lifted = t >= LiftStart;
+            float liftLen = WhiteoutStart - LiftStart;
+            float l = lifted ? Mathf.Clamp01((t - LiftStart) / liftLen) : 0f;
+            float k = Smooth(LookbackReturnStart + lookbackReturn * 0.5f, WhiteoutStart, t);
+            float height = lifted ? liftHeight * Mathf.Max(0f, liftCurve != null && liftCurve.length > 0 ? liftCurve.Evaluate(l) : l * l) : 0f;
+            if (lifted)
+            {
+                float slow = Smooth(LiftStart, LookbackHoldStart, t) * (1f - Smooth(LookbackReturnStart, LookbackEnd + 2f, t));
+                speed = Mathf.Lerp(criticalSpeed * Mathf.Lerp(1f, liftSpeedGain, k), lookbackSpeed, slow);
+            }
+
+            // look-back: scripted turn round and back; the mouse is off for the beat
+            float turn = Smooth(LookbackStart, LookbackHoldStart, t) - Smooth(LookbackReturnStart, LookbackEnd, t);
+            float beat = Smooth(LookbackStart - 0.4f, LookbackStart, t) * (1f - Smooth(LookbackEnd, LookbackEnd + 0.8f, t));
 
             float w = t >= WhiteoutStart ? Mathf.Clamp01((t - WhiteoutStart) / Mathf.Max(0.01f, whiteoutFade)) : 0f;
 
             if (runner != null)
             {
                 runner.speed = speed;
-                runner.lift = liftHeight * le;
-                runner.scriptedPitch = liftPitch * le;
-                runner.bobWeight = 1f - Smooth(0f, 0.4f, l);
-                runner.lookWeight = Mathf.Lerp(1f, liftLookWeight, Smooth(0f, 0.5f, l));
+                runner.lift = height;
+                runner.scriptedYaw = lookbackYaw * turn;
+                runner.scriptedPitch = Mathf.Lerp(liftPitch * k, lookbackPitch, turn);
+                runner.bobWeight = 1f - Smooth(LiftStart, LiftStart + 3f, t);
+                runner.lookWeight = Mathf.Lerp(Mathf.Lerp(1f, liftLookWeight, k), lookbackLookWeight, beat);
+            }
+
+            // shatter: the front appears far behind, closes in during the look-back, then passes under the runner
+            bool shatter = t >= ShatterStart;
+            float gap = t < LookbackReturnStart
+                ? Mathf.Lerp(shatterStartGap, shatterHoldGap, EaseOut(Mathf.InverseLerp(ShatterStart, LookbackReturnStart, t)))
+                : Mathf.Lerp(shatterHoldGap, shatterFinalGap, Smooth(LookbackReturnStart, WhiteoutStart, t));
+            if (world != null)
+            {
+                world.shatter = shatter;
+                world.shatterGap = gap;
+                world.behindRange = shatter ? shatterBehindRange : 0f;
+                world.cellSize = shatterCellSize;
+                world.crackWidth = crackWidth;
+                world.fallLength = fallLength;
+                world.breakJitter = breakJitter;
+                world.frontCurve = frontCurve;
+                world.frontWobble = frontWobble;
+                world.fallDepth = fallDepth;
+                world.maxTilt = maxTilt;
             }
 
             float runN = Mathf.Clamp01(speed / Mathf.Max(0.01f, criticalSpeed));
-            float glare = runGlare * runN * runN + (1f - runGlare) * l * l + w;   // 0 → runGlare → 1 → 2
+            float glare = runGlare * runN * runN + (1f - runGlare) * k * k + w;   // 0 → runGlare → 1 → 2
             if (atmosphere != null)
             {
-                atmosphere.sunElevation = Mathf.Lerp(sunElevationStart, sunElevationEnd, le);
+                atmosphere.sunElevation = Mathf.Lerp(sunElevationStart, sunElevationEnd, k);
                 atmosphere.sunAzimuth = 0f;
                 atmosphere.glare = glare;
+                atmosphere.voidAmount = shatter ? Smooth(ShatterStart, ShatterStart + Mathf.Max(0.01f, voidFadeIn), t) : 0f;
                 atmosphere.Apply();
             }
             float white = w * w;
             if (pixel != null)
             {
-                pixel.horizontalFov = baseFov + fovGain * Mathf.SmoothStep(0f, 1f, runN) + liftFovGain * le;
+                pixel.horizontalFov = baseFov + fovGain * Mathf.SmoothStep(0f, 1f, runN) + liftFovGain * k;
                 pixel.glare = glare;
                 pixel.whiteout = t >= EndTime ? 1f : white;
             }

@@ -38,12 +38,29 @@ namespace EMET.EditorTools.StyleB
             // Vertex colours are the EMET 24 asset colours; _BaseColor tints them toward the Blender test materials
             // of style_B.png (road dirt, field ground, wheat, concrete). _SunScale stands in for shadows: with the
             // sun 7° up, the wheat shades the road and the ground and most of the wheat itself.
-            var solid = Mat("SB_Solid", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(1.45f, 1.45f, 1.45f), 0.65f));
-            var twoSided = Mat("SB_TwoSided", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Off, Color.white, 1f));
-            var roadMat = Mat("SB_Road", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(1.19f, 0.82f, 0.55f), 0.15f));
-            var groundMat = Mat("SB_Ground", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(0.61f, 0.58f, 0.89f), 0.3f));
-            var vergeMat = Mat("SB_Verge", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(1.67f, 2.1f, 4.5f), 0.15f));
-            var wheat = Mat("SB_Wheat", "EMET/StyleB/FieldLit", m => { Lit(m, CullMode.Off, new Color(1.5f, 1.75f, 1.9f), 0.3f); m.SetFloat("_WindAmp", 0.06f); });
+            // _ShatterMode (ending glass shatter): 1 = the instance falls with its cell, 2 = big surface: cracks + clip
+            var roadTint = new Color(1.19f, 0.82f, 0.55f);
+            var groundTint = new Color(0.61f, 0.58f, 0.89f);
+            var vergeTint = new Color(1.67f, 2.1f, 4.5f);
+            var solid = Mat("SB_Solid", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, new Color(1.45f, 1.45f, 1.45f), 0.65f, 1));
+            var twoSided = Mat("SB_TwoSided", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Off, Color.white, 1f, 1));
+            var roadMat = Mat("SB_Road", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, roadTint, 0.15f, 2));
+            var groundMat = Mat("SB_Ground", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, groundTint, 0.3f, 2));
+            var vergeMat = Mat("SB_Verge", "EMET/StyleB/FieldLit", m => Lit(m, CullMode.Back, vergeTint, 0.15f, 2));
+            var wheat = Mat("SB_Wheat", "EMET/StyleB/FieldLit", m => { Lit(m, CullMode.Off, new Color(1.5f, 1.75f, 1.9f), 0.3f, 1); m.SetFloat("_WindAmp", 0.06f); });
+            // falling cells of ground/road: albedo = the vertex colour x tint of what lay there (Road_Segment strips by |x|)
+            var roadMeshForShard = MeshOf("Road_Segment");
+            var shard = Mat("SB_Shard", "EMET/StyleB/FieldLit", m =>
+            {
+                Lit(m, CullMode.Off, Color.white, 0.3f, 3);
+                m.SetFloat("_UseVertexColor", 0f);
+                RoadColours(roadMeshForShard, out var dirtC, out var rutC, out var vergeC);
+                m.SetVector("_ShardRoad", Albedo(dirtC, roadTint));
+                m.SetVector("_ShardRut", Albedo(rutC, roadTint));
+                m.SetVector("_ShardVerge", Albedo(vergeC, vergeTint));
+                m.SetVector("_ShardGround", Albedo(GroundVertexColour, groundTint));
+                m.SetVector("_ShardSun", new Vector4(0.15f, 0.3f, 0, 0));
+            });
             var sky = Mat("SB_Sky", "EMET/StyleB/FieldSky", m => m.SetFloat("_SunDisc", 1f));
             var palette = Mat("SB_PalettePresent", "EMET/StyleB/PalettePresent", m => m.SetFloat("_DitherAmount", 22f));
 
@@ -107,12 +124,13 @@ namespace EMET.EditorTools.StyleB
             fit.aspectMode = AspectRatioFitter.AspectMode.FitInParent;
             fit.aspectRatio = 16f / 9f;
 
-            // "move forward": one small, clean line, centred low on the 16:9 frame
+            // "move forward": one clean line in the centre cell of a 3x3 grid over the 16:9 frame, sized relative to the
+            // frame (anchors, no fixed pixels): auto-size fits it to 30% of the frame width, glyph height to match
             var promptGo = new GameObject("Prompt", typeof(RectTransform), typeof(CanvasGroup)) { layer = UILayer };
             promptGo.transform.SetParent(rawGo.transform, false);
             var prt = promptGo.GetComponent<RectTransform>();
-            prt.anchorMin = new Vector2(0, 0.17f); prt.anchorMax = new Vector2(1, 0.17f);
-            prt.sizeDelta = new Vector2(0, 60);
+            prt.anchorMin = new Vector2(0.35f, 1f / 3f); prt.anchorMax = new Vector2(0.65f, 2f / 3f);
+            prt.offsetMin = prt.offsetMax = Vector2.zero;
             var promptGroup = promptGo.GetComponent<CanvasGroup>();
             promptGroup.alpha = 0;
             promptGroup.interactable = promptGroup.blocksRaycasts = false;
@@ -123,7 +141,9 @@ namespace EMET.EditorTools.StyleB
             var text = textGo.GetComponent<TextMeshProUGUI>();
             if (TMP_Settings.defaultFontAsset != null) text.font = TMP_Settings.defaultFontAsset;
             text.text = "move forward";
-            text.fontSize = 26;
+            text.enableAutoSizing = true;
+            text.fontSizeMin = 8;
+            text.fontSizeMax = 600;
             text.characterSpacing = 12;
             text.alignment = TextAlignmentOptions.Center;
             text.color = new Color(1f, 0.97f, 0.92f, 0.92f);
@@ -156,6 +176,7 @@ namespace EMET.EditorTools.StyleB
             Set(world, "wheat", wheat);
             Set(world, "roadMaterial", roadMat);
             Set(world, "groundMaterial", groundMat);
+            Set(world, "shardMaterial", shard);
             // Road_Segment submeshes: road surface + ruts keep SB_Road, the verges (Wheat Dark) get SB_Verge
             var roadMesh = MeshOf("Road_Segment");
             if (roadMesh != null)
@@ -177,6 +198,7 @@ namespace EMET.EditorTools.StyleB
             Set(seq, "runner", runner);
             Set(seq, "atmosphere", atmo);
             Set(seq, "pixel", pixel);
+            Set(seq, "world", world);
             Set(seq, "prompt", promptGroup);
             Set(seq, "whiteOverlay", whiteGroup);
 
@@ -248,8 +270,33 @@ namespace EMET.EditorTools.StyleB
             return Mathf.Abs(c.r - 0x8f) < 6 && Mathf.Abs(c.g - 0x7a) < 6 && Mathf.Abs(c.b - 0x3a) < 6;
         }
 
-        static void Lit(Material m, CullMode cull, Color tint, float sunScale)
+        static readonly Color32 GroundVertexColour = new Color32(0xd8, 0xc2, 0x7a, 0xff);   // Ground_Tile
+
+        /// <summary>sRGB vertex colours of Road_Segment's strips: verge = Wheat Dark (IsVerge), dirt = the brighter of
+        /// the other two submeshes, ruts = the darker.</summary>
+        static void RoadColours(Mesh mesh, out Color dirt, out Color rut, out Color verge)
         {
+            dirt = new Color32(0x9c, 0x7a, 0x52, 0xff); rut = new Color32(0x7a, 0x5a, 0x3a, 0xff); verge = new Color32(0x8f, 0x7a, 0x3a, 0xff);
+            if (mesh == null || mesh.colors32 == null || mesh.colors32.Length == 0) return;
+            var cols = mesh.colors32;
+            var others = new System.Collections.Generic.List<Color>();
+            for (int i = 0; i < mesh.subMeshCount; i++)
+            {
+                var idx = mesh.GetIndices(i);
+                if (idx.Length == 0) continue;
+                if (IsVerge(mesh, i)) verge = cols[idx[0]];
+                else others.Add(cols[idx[0]]);
+            }
+            others.Sort((a, b) => b.grayscale.CompareTo(a.grayscale));
+            if (others.Count > 0) dirt = others[0];
+            if (others.Count > 1) rut = others[1];
+        }
+
+        static Vector4 Albedo(Color srgb, Color tint) { var c = srgb.linear; return new Vector4(c.r * tint.r, c.g * tint.g, c.b * tint.b, 1); }
+
+        static void Lit(Material m, CullMode cull, Color tint, float sunScale, int shatterMode)
+        {
+            m.SetFloat("_ShatterMode", shatterMode);
             m.SetFloat("_Cull", (float)cull);
             m.SetColor("_BaseColor", Color.white);
             m.SetVector("_Tint", (Vector4)tint);   // linear multiplier (a Color property would be sRGB-converted)
