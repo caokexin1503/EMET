@@ -264,46 +264,6 @@ namespace EMET.EditorTools
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 
-        static void BuildField3D(InputActionAsset actions)
-        {
-            var systems = new GameObject("[Systems]");
-            var gate = Child<InputGate>(systems, "InputGate");
-            Set(gate, "actions", actions);
-
-            var lightGo = new GameObject("Sun");
-            var light = lightGo.AddComponent<Light>();
-            light.type = LightType.Directional;
-            lightGo.transform.rotation = Quaternion.Euler(35, -30, 0);
-
-            var runnerGo = new GameObject("Runner");
-            var cam = MakeCamera("FirstPersonCamera", orthographic: false, rendererIndex: 1);
-            cam.transform.SetParent(runnerGo.transform, false);
-            cam.transform.localPosition = new Vector3(0, 1.7f, 0);
-            cam.fieldOfView = 70;
-            cam.farClipPlane = 400;
-            var runner = runnerGo.AddComponent<FieldRunner>();
-            Set(runner, "cam", cam);
-
-            var ground = GameObject.CreatePrimitive(PrimitiveType.Plane);
-            ground.name = "GreyboxGround";
-            ground.transform.localScale = new Vector3(4, 1, 30);
-            ground.transform.position = new Vector3(0, 0, 140);
-
-            var director = Child<FieldDirector>(systems, "FieldDirector");
-            Set(director, "runner", runner);
-            var origin = Child<FloatingOrigin>(systems, "FloatingOrigin");
-            Set(origin, "player", runnerGo.transform);
-            var streamer = Child<ChunkStreamer>(systems, "ChunkStreamer");
-            Set(streamer, "runner", runner);
-            AddFieldOverlays(director);
-            MakeEventSystem();
-
-            RenderSettings.fog = true;
-            RenderSettings.fogMode = FogMode.Linear;
-            RenderSettings.fogStartDistance = 60;
-            RenderSettings.fogEndDistance = 220;
-        }
-
         // ---------------- Helpers ----------------
         static Camera MakeCamera(string name, bool orthographic, int rendererIndex)
         {

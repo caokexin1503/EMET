@@ -15,6 +15,7 @@ namespace EMET
         public static readonly float K = Mathf.Log(100f) / 90f;
 
         [SerializeField] Camera cam;
+        [Tooltip("水平视角（度）：起步 70°，高速 110°。")]
         [SerializeField] float fovMin = 70f, fovMax = 110f;
         [SerializeField] float bobAmplitude = 0.04f;
 
@@ -62,7 +63,7 @@ namespace EMET
             if (cam != null)
             {
                 float t = Mathf.InverseLerp(v0, 300f, Speed);
-                cam.fieldOfView = Mathf.Lerp(fovMin, fovMax, t);
+                cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Lerp(fovMin, fovMax, t), 16f / 9f);
                 bobPhase += step * 1.5f;
                 var lp = cam.transform.localPosition;
                 lp.y = baseHeight + Mathf.Sin(bobPhase) * bobAmplitude * groundedness;

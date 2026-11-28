@@ -22,6 +22,7 @@ namespace EMET
         float nextZ;
         System.Random rng;
 
+        /// <summary>要生成的地块类型（chunkPrefabs 的下标）；-1 = 不再生成。</summary>
         public int CurrentType { get; set; }
 
         void Awake()
@@ -46,7 +47,7 @@ namespace EMET
             if (runner == null || pools.Count == 0) return;
             float z = runner.transform.position.z;
 
-            if (runner.Speed < stopSpawningAboveSpeed)
+            if (runner.Speed < stopSpawningAboveSpeed && CurrentType >= 0)
                 while (nextZ < z + ahead * chunkLength) Spawn();
 
             while (live.Count > 0 && live.First.Value.go.transform.position.z + chunkLength < z - behind * chunkLength)
