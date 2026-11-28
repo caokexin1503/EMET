@@ -335,7 +335,9 @@ no characters, 3/4 view, simple chunky shapes, suitable for image-to-3D
 
 重新生成：`blender -b --factory-startup --python Tools/ArtPipeline/blender/field_assets.py`（会覆盖 `Assets/Art/Models/Field/*.fbx`，`.meta` 不变，引用不断）。
 
-**结局卡 E01**（`Assets/Art/Sprites/Ending/Ending_RobotField.png`，320×180，16 PPU）：Field3D 白屏之后淡入的 2D 静帧——死去的 Adam 露出机器人残骸，躺在金色麦田里，旁边一间小木屋，远处是冷色的未来城市。PixelLab `create_image_pro` 320×180，风格图 S01_Study（只取描边/细节/明暗，不取调色板），参考图 Adam 待机第 1 帧；6 张候选（seed 7101–7106，原图在 `ArtSource/raw/E01_Ending/`，编号对照 `ArtSource/work/Ending/contact.png`），选 seed 7104，原样使用（本身就是 1:1 像素，58 色；吸附 EMET 24 会把金色洗灰，所以不吸附）。场景里是全屏 RawImage，整数倍放大（1920×1080 时 ×6）、黑边留白（`StyleBEndCard`）。
+**结局卡 E01-v2**（`Assets/Art/Sprites/Ending/Ending_RobotField.png`，320×180，16 PPU，2026-11-28 替换 E01）：Field3D 白屏之后淡入的 2D 静帧。**概念**：这片麦田是机器人的墓园——每一个机器人都曾是“船长”，一个个发疯，下一个继承同样的记忆、被时间以同样的方式磨损，最后都埋在这里。Adam 是唯一显眼的一个，姿势取米开朗基罗《创造亚当》：半躺、一肘撑地、一膝抬起，另一只手臂无力地伸向远处冷色的高科技城市，手指几乎碰到却够不到。构图借勃鲁盖尔《伊卡洛斯坠落的风景》：Adam 不在正中，放在左下前景；旁边的小木屋毫不知情、安然如常；城市远在地平线上，低角度的暖金色光，整个画面静止而冷漠。周围无数机器人残骸几乎整个埋在土和麦子里，只露出一只手、一个头顶、一块肩甲、一根天线、一点徽章反光、一个膝关节，向远处递减，存在但不抢 Adam。
+
+制作：PixelLab `create_image_pro` 320×180，风格图 S01_Study（只取描边/细节/明暗），参考图 Adam 待机第 1 帧 + 旧版 E01（seed 7104，只取调色和气氛）；8 张候选 seed 7201–7208（左下/右下 × 残骸稀/密 × 纯文字/加一张手摆的构图草图做第三张参考），原图和草图在 `ArtSource/raw/E01_Ending_v2/`，编号对照 `ArtSource/work/Ending/contact_v2.png`。选 seed 7205（加草图、左下、稀疏）：唯一一张手臂是真正“无力下垂”的伸手而不是指向，残骸以露出的手、头顶、天线为主，层层退远。原样使用（1:1 像素，52 色，不吸附调色板）。旧版 E01（seed 7104，躺倒的 Adam）原图保留在 `ArtSource/raw/E01_Ending/`。场景里是全屏 RawImage，整数倍放大（1920×1080 时 ×6）、黑边留白（`StyleBEndCard`）。
 
 ### 2.8 Steam 商店素材（营销，也算 AI 披露范围）
 
