@@ -1,7 +1,178 @@
-// 台词池：shuffle 序列，当前阶段内不重复。
+// 台词池与幕间。按 mirror_state 分档，shuffle 随机。
+// 幕间 interlude_NN：两封信之间的零散对话，由时间轴按分钟触发（NN = 分钟），保持安静、短。
+// 伏笔台词："我好像很久没吃东西了，但我不饿。""你的……程序——不，你的心。"
 
-// 向左走超过 2 秒时，每阶段第一次触发，冷却 90 秒。
+// ───────── 按 A 往回走 ─────────
+// 向左走超过 2 秒时，每阶段第一次触发，冷却 90 秒。画面同时轻微失真。
+// 阶段二博士还没出现，由主角自己说。
 == pool_dont_look_back ==
-#speaker:doctor
-{~[TODO] Don't look back.|[TODO] Keep facing forward.|[TODO] There's nothing behind us.}
+{
+- phase <= 1:
+    { shuffle:
+        //中 后面只有书架。
+        - There's only the shelves behind me. #speaker:player
+        //中 我好像不该往回走。
+        - I don't think I'm meant to go back. #speaker:player
+        //中 奇怪，往回走的时候，脚步很重。
+        - Strange. My steps feel heavy going back. #speaker:player
+    }
+- mirror_state == 0:
+    { shuffle:
+        //中 孩子，别回头。
+        - Don't look back, my child. #speaker:doctor #mood:gentle
+        //中 前面，孩子。前面。
+        - Ahead, my child. Ahead. #speaker:doctor
+        //中 回头看的人，会变成盐柱。
+        - Those who look back turn to salt. #speaker:doctor
+    }
+- mirror_state == 1:
+    { shuffle:
+        //中 你不该回头。
+        - You shouldn't look back. #speaker:doctor
+        //中 身后的路已经走完了。
+        - The road behind is finished. #speaker:doctor
+        //中 回头没有用，孩子。
+        - Looking back does no good, my child. #speaker:doctor
+    }
+- mirror_state == 2:
+    { shuffle:
+        //中 你不该回头。你知道的。
+        - You shouldn't look back. You know that. #speaker:doctor
+        //中 后面只有他们烧掉的东西。
+        - Behind us is only what they burned. #speaker:doctor
+    }
+- mirror_state == 3:
+    { shuffle:
+        //中 你没有身后。
+        - You have no behind. #speaker:doctor #flicker
+        //中 停下。转过去。
+        - Stop. Turn around. #speaker:doctor
+    }
+- else:
+    { shuffle:
+        //中 你没有身后。从来都没有。
+        - You have no behind. You never did. #speaker:doctor #flicker
+        //中 你身后什么都没有。连你都没有。
+        - There is nothing behind you. Not even you. #speaker:doctor #voice:player
+    }
+}
+-> DONE
+
+// ───────── 长时间不动后再走 ─────────
+// 不动时博士变透明、星空变慢；主角一动就恢复，此时触发一句。
+== pool_idle_return ==
+{
+- phase <= 1:
+    { shuffle:
+        //中 星星刚才是不是慢下来了？
+        - Did the stars slow down just then? #speaker:player #thought
+        //中 我站了多久？
+        - How long was I standing there? #speaker:player #thought
+    }
+- mirror_state == 0:
+    { shuffle:
+        //中 我还在。只要你还在走。
+        - I'm still here. As long as you keep walking. #speaker:doctor #mood:gentle
+        //中 你停了很久，孩子。星星都放慢了等你。
+        - You stopped a long while, my child. The stars slowed down to wait. #speaker:doctor
+    }
+- mirror_state == 1:
+    { shuffle:
+        //中 刚才他差点不见了。
+        - He almost disappeared just now. #speaker:player #thought
+        //中 别停太久。
+        - Don't stop too long. #speaker:doctor
+    }
+- mirror_state == 2:
+    { shuffle:
+        //中 你一停下，我就变薄了。
+        - When you stop, I grow thin. #speaker:doctor
+        //中 你看，你一动，世界就回来了。
+        - You see? You move, and the world comes back. #speaker:doctor
+    }
+- mirror_state == 3:
+    { shuffle:
+        //中 别让我消失。
+        - Don't let me vanish. #speaker:doctor #flicker
+        //中 我刚才去了哪里？
+        - Where did I just go? #speaker:doctor #flicker
+    }
+- else:
+    { shuffle:
+        //中 你不看我的时候，我在哪里？
+        - Where am I when you aren't looking? #speaker:doctor #flicker
+        //中 你不看我的时候，你又在哪里？
+        - And where are you, when no one is looking at you? #speaker:doctor #voice:player
+    }
+}
+-> DONE
+
+// ───────── 幕间（时间轴按分钟触发）─────────
+
+// 0:10 · 温和
+== interlude_10 ==
+//中 博士，你饿吗？
+Doctor, are you hungry? #speaker:player
+//中 我很久没有饿过了。
+I haven't been hungry in a long time. #speaker:doctor #mood:gentle
+//中 我也是。
+Neither have I. #speaker:player
+-> DONE
+
+// 0:20 · 温和
+== interlude_20 ==
+//中 你的……程序——不，你的心。你的心还好吗？
+Your... programme. No. Your heart. How is your heart? #speaker:doctor
+//中 程序？
+Programme? #speaker:player
+//中 老人的口误。别在意。
+An old man's slip. Never mind. #speaker:doctor
+-> DONE
+
+// 0:30 · 主角自语
+== interlude_30 ==
+//中 （心里）我好像很久没吃东西了，但我不饿。
+I don't think I've eaten in a long time. But I'm not hungry. #speaker:player #thought
+-> DONE
+
+// 0:50 · 回避
+== interlude_50 ==
+//中 博士，你小时候是什么样子？
+Doctor, what were you like as a child? #speaker:player
+//中 我不记得了。你呢？
+I don't remember. And you? #speaker:doctor
+//中 我……
+I... #speaker:player #pause:2
+//中 你看，我们都一样。
+You see? We're the same. #speaker:doctor
+-> DONE
+
+// 1:10 · 阴沉
+== interlude_70 ==
+//中 你知道吗，孩子，从前有个拉比，用河边的泥捏了一个人。
+Do you know, my child, there was once a rabbi who shaped a man out of river clay. #speaker:doctor #mood:gloomy
+//中 他在它额头上写了一个字，它就站起来了。
+He wrote one word on its forehead, and it stood up. #speaker:doctor
+//中 后来呢？
+And then? #speaker:player
+//中 后来……我不讲了。这个故事的结局不好。
+Then... no. I won't tell it. It doesn't end well. #speaker:doctor
+-> DONE
+
+// 1:20 · 阴沉
+== interlude_80 ==
+//中 我刚才数了数星星。比上次少了。
+I counted the stars just now. There are fewer than last time. #speaker:player
+//中 是你看得少了。
+You're looking less. #speaker:doctor #flicker
+-> DONE
+
+// 1:30 · 闪烁
+== interlude_90 ==
+//中 （博士的嘴动了，没有声音）
+... #speaker:doctor #flicker #pause:2
+//中 博士，你刚才说什么？
+Doctor, did you say something? #speaker:player
+//中 我说——别停。
+I said: don't stop. #speaker:doctor
 -> DONE

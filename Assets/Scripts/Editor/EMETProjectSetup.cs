@@ -193,6 +193,8 @@ namespace EMET.EditorTools
             Add(1, TimelineEventType.MirrorState, 0, note: "年轻人");
             Add(1, TimelineEventType.ZoomStep, 6);
             Add(1, TimelineEventType.Music, s: "ambient_gentle", f: 4f);
+            Add(1.05f, TimelineEventType.StartDialogue, s: "awake_first_thought");
+            Add(3, TimelineEventType.StartDialogue, s: "awake_alone");
 
             Add(5, TimelineEventType.PhaseChange, (int)GamePhase.Doctor, note: "阶段三：博士出现");
             Add(5, TimelineEventType.DoctorMood, (int)DoctorMood.Gentle);
@@ -200,16 +202,20 @@ namespace EMET.EditorTools
             Add(5, TimelineEventType.DeliverLetter, 1, note: "新家");
             Add(5, TimelineEventType.ZoomStep, 5, note: "第 1 次拉远");
             Add(6, TimelineEventType.PhaseChange, (int)GamePhase.Voyage, note: "阶段四：航行");
+            Add(10, TimelineEventType.StartDialogue, s: "interlude_10");
 
             Add(15, TimelineEventType.DeliverLetter, 2, note: "航速");
+            Add(20, TimelineEventType.StartDialogue, s: "interlude_20");
             Add(25, TimelineEventType.DeliverLetter, 3, note: "科技");
             Add(25, TimelineEventType.MirrorState, 1, note: "中年");
             Add(25, TimelineEventType.ZoomStep, 4, note: "第 2 次拉远");
+            Add(30, TimelineEventType.StartDialogue, s: "interlude_30");
             Add(35, TimelineEventType.DeliverLetter, 4, note: "休眠循环");
             Add(35, TimelineEventType.DoctorMood, (int)DoctorMood.Sermon);
             Add(35, TimelineEventType.Music, s: "ambient_sermon", f: 8f);
             Add(45, TimelineEventType.DeliverLetter, 5, note: "博士身世");
             Add(45, TimelineEventType.ZoomStep, 3, note: "第 3 次拉远");
+            Add(50, TimelineEventType.StartDialogue, s: "interlude_50");
             Add(55, TimelineEventType.DeliverLetter, 6, note: "唯心宇宙");
             Add(55, TimelineEventType.MirrorState, 2, note: "老人");
             Add(55, TimelineEventType.DoctorMood, (int)DoctorMood.Fanatic);
@@ -218,16 +224,23 @@ namespace EMET.EditorTools
             Add(65, TimelineEventType.ZoomStep, 2, note: "第 4 次拉远");
             Add(65, TimelineEventType.DoctorMood, (int)DoctorMood.Gloomy);
             Add(65, TimelineEventType.Music, s: "ambient_gloomy", f: 8f);
+            Add(70, TimelineEventType.StartDialogue, s: "interlude_70");
             Add(75, TimelineEventType.DeliverLetter, 8, note: "意识推进");
             Add(75, TimelineEventType.MirrorState, 3, note: "衰朽");
+            Add(80, TimelineEventType.StartDialogue, s: "interlude_80");
             Add(85, TimelineEventType.DeliverLetter, 9, note: "博士手稿（首次出现 EMET）");
             Add(85, TimelineEventType.MirrorState, 4, note: "衰朽 + 金属骨架闪现");
             Add(85, TimelineEventType.ZoomStep, 1, note: "第 5 次拉远，画框裂缝");
+            Add(90, TimelineEventType.StartDialogue, s: "interlude_90");
 
             Add(95, TimelineEventType.PhaseChange, (int)GamePhase.Doubt, note: "阶段五：疑虑");
             Add(95, TimelineEventType.DeliverLetter, 10, note: "宗教（乱码）");
             Add(95, TimelineEventType.MirrorState, 5, note: "触手");
             Add(95, TimelineEventType.Music, s: "doubt", f: 6f);
+            Add(97, TimelineEventType.StartDialogue, s: "doubt_01");
+            Add(100, TimelineEventType.StartDialogue, s: "doubt_02");
+            Add(103, TimelineEventType.StartDialogue, s: "doubt_03");
+            Add(105.5f, TimelineEventType.StartDialogue, s: "doubt_04");
             Add(108, TimelineEventType.StartDialogue, s: "doubt_final", note: "“只剩下一条了” → AutoWalk 走向玻璃");
 
             cfg.SortByTime();
