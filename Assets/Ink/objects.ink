@@ -33,6 +33,8 @@
         - Time moves faster in the mirror than it does in me. #speaker:player
         //中 至少我还认得他。
         - At least I still recognise him. #speaker:player
+        //中 我记得这张脸年轻的样子。还记得，就说明我还是他吗？
+        - I remember this face when it was young. If I still remember, does that mean I'm still him? #speaker:player
       }
 }
 -> DONE
@@ -143,6 +145,8 @@
     { shuffle:
         //中 日记最后一页："我不怕死。我怕它停下。"
         - The last page of the diary: "I am not afraid to die. I am afraid it will stop." #speaker:player
+        //中 一本相册。照片里的男孩长得像我。可我不记得我有过童年。
+        - A photo album. The boy in the pictures looks like me. But I don't remember having a childhood. #speaker:player
         //中 这本我读过。这本也读过。我读过它们多少遍了？
         - I've read this one. And this one. How many times have I read them? #speaker:player
         //中 墨迹很淡，像被人一遍一遍擦过。

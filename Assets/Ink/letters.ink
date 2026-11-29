@@ -4,7 +4,7 @@
 // 删除线用 TextMeshPro 的 <s>…</s>。情报 10 的乱码由 LetterView 运行时替换，原文保持可读。
 // 反应对话的拍子固定：主角读完的反应 → 博士的解读（随时间变长、变阴暗）→ 主角回应或沉默。
 
-// ───────── 情报 1 · 寻找新家 · 航行第 240 年 · 系统日志 ─────────
+// ───────── 情报 1 · 寻找新家 · 航行第 300 年 · 系统日志 ─────────
 == letter_01 ==
 //中 任务文件 001 ／ 主题：目的地
 MISSION FILE 001 / SUBJECT: DESTINATION
@@ -41,7 +41,7 @@ The road back burned down long ago. #speaker:doctor
 ...Then forward. #speaker:player
 -> DONE
 
-// ───────── 情报 2 · 航速 · 航行第 840 年 · 系统日志 ─────────
+// ───────── 情报 2 · 航速 · 航行第 900 年 · 系统日志 ─────────
 == letter_02 ==
 //中 任务文件 002 ／ 主题：航速
 MISSION FILE 002 / SUBJECT: VELOCITY
@@ -80,7 +80,7 @@ What's in File 008? #speaker:player
 You'll know when it comes. #speaker:doctor
 -> DONE
 
-// ───────── 情报 3 · 人类科技 · 航行第 1440 年 · 系统日志 ─────────
+// ───────── 情报 3 · 人类科技 · 航行第 1500 年 · 系统日志 ─────────
 == letter_03 ==
 //中 任务文件 003 ／ 主题：人类科技概览
 MISSION FILE 003 / SUBJECT: HUMAN TECHNOLOGY, SUMMARY
@@ -88,14 +88,18 @@ MISSION FILE 003 / SUBJECT: HUMAN TECHNOLOGY, SUMMARY
 At departure, human civilisation had achieved controlled fusion, partial stellar engineering, closed-loop biospheres, and general artificial intelligence.
 //中 机器人技术：最后一个世纪研制出可无限期独立运行的自主机器人。大多数在后期的冲突中被销毁。
 Robotics: autonomous units capable of indefinite independent operation were developed in the final century. Most were destroyed in the late conflicts.
-//中 其中一类自主机器人获准在殖民船上执行长期看护任务。规格：保密。
-One class of autonomous unit was licensed for long-term custodial duty aboard colony vessels. Specifications: restricted.
+//中 人工智能：同一时期出现了能够自我延续的 AI 程序。它们不需要身体，可以住在一艘船的主机里，记住船上发生的每一件事。
+Artificial intelligence: in the same period, self-sustaining AI programmes appeared. They needed no body. They could live inside a ship's core and remember everything that happened aboard.
+//中 殖民船获准携带以上两者之一，或两者，执行长期看护任务。规格：保密。
+Colony vessels were licensed to carry one of the above, or both, for long-term custodial duty. Specifications: restricted.
 //中 所有 AI 系统的已知局限：它们不知道自己为何行动。它们只按照守则行动。
 Known limitation of all AI systems: they do not know why they act. They act according to their principles.
 //中 所有人类的已知局限：同上。
 Known limitation of all human beings: as above.
-//中 备注：诺德号上没有任何正在运行的 AI 系统。全船事务由船长一人负责。
-Note: the Nod carries no active AI systems. All shipboard functions are the responsibility of the captain.
+//中 备注：诺德号登记在册的 AI 程序：1 个，状态未知。登记在册的自主机器人：1 台，状态未知。
+Note: AI programmes registered aboard the Nod: 1, status unknown. Autonomous units registered aboard the Nod: 1, status unknown.
+//中 全船事务由船长一人负责。
+All shipboard functions are the responsibility of the captain.
 //中 文件结束。
 END OF FILE.
 -> DONE
@@ -103,8 +107,8 @@ END OF FILE.
 == letter_03_reaction ==
 //中 自主机器人……可以无限期独立运行。
 Autonomous units... indefinite independent operation. #speaker:player
-//中 船上没有在运行的 AI。那一切都是我在管。
-No active AI aboard. So it's all down to me. #speaker:player
+//中 一个 AI 程序，一台机器人，状态都是"未知"。我从来没见过它们。
+One programme, one unit. Both "status unknown". I've never seen either of them. #speaker:player
 //中 人类造出了最精巧的工具，却仍然不知道自己为何而造。
 Mankind built the finest of tools, and never knew why it built them. #speaker:doctor #mood:sermon
 //中 他们造出会思考的东西，然后害怕它会思考。
@@ -119,7 +123,7 @@ Have you ever asked? #speaker:doctor
 Good. That's good. #speaker:doctor
 -> DONE
 
-// ───────── 情报 4 · 休眠循环 · 航行第 2040 年 · 档案报告 ─────────
+// ───────── 情报 4 · 休眠循环 · 航行第 2100 年 · 档案报告 ─────────
 == letter_04 ==
 //中 档案报告 第 4-0417 号
 ARCHIVE REPORT No. 4-0417
@@ -135,8 +139,8 @@ RE: GENERATIONAL HIBERNATION PROTOCOL
 §4. The cycle repeats. No generation has seen the departure. No generation will see the arrival.
 //中 第五条　豁免：一人（船长）。
 §5. Exemptions: one (the captain).
-//中 本次航行已完成循环：102 次。船长清醒时长：连续。
-Cycles completed this voyage: 102. Captain's waking period: continuous.
+//中 本次航行已完成循环：105 次。船长清醒时长：连续。
+Cycles completed this voyage: 105. Captain's waking period: continuous.
 //中 医疗备注：船长无病历。船长无休眠排期。船长无任何排期。
 Medical note: no medical file exists for the captain. No sleep schedule exists for the captain. No schedule of any kind exists for the captain.
 //中 【印章：已核准 · 诺德号档案馆】
@@ -144,8 +148,8 @@ STAMPED: APPROVED, ARCHIVE OF THE NOD
 -> DONE
 
 == letter_04_reaction ==
-//中 五岁，二十岁，再睡去……一百零二次。
-Five, twenty, sleep again... a hundred and two times. #speaker:player
+//中 五岁，二十岁，再睡去……一百零五次。
+Five, twenty, sleep again... a hundred and five times. #speaker:player
 //中 豁免：一人。那是我。
 Exemptions: one. That's me. #speaker:player
 //中 他们睡去，醒来，婚配，再睡去。而你一直醒着。你想过为什么吗？
@@ -158,11 +162,15 @@ Yes. Because you are the captain. #speaker:doctor
 There's no medical file because you are never ill. No sleep schedule because you need no sleep. #speaker:doctor
 //中 这是恩典，孩子。不要把恩典当成疑问。
 That is grace, my child. Do not mistake grace for a question. #speaker:doctor
+//中 他们每醒一次，就要重新认识一遍世界。而你什么都不会忘。
+Each time they wake, they must learn the world again. And you forget nothing. #speaker:doctor
+//中 那是不是说，醒来的每一代人，都是另一群人？
+Then is every waking generation a different people? #speaker:player
 //中 ……（主角沉默）
 ... #speaker:player #pause:2
 -> DONE
 
-// ───────── 情报 5 · 博士身世 · 航行第 2640 年 · 档案报告（书信体）─────────
+// ───────── 情报 5 · 博士身世 · 航行第 2700 年 · 档案报告（书信体）─────────
 == letter_05 ==
 //中 档案报告 第 5-0001 号 ／ 个人档案：Judah Loew 博士
 ARCHIVE REPORT No. 5-0001 / PERSONAL RECORD: DR. JUDAH LOEW
@@ -172,8 +180,10 @@ Designer of the Nod. First captain of the Nod. Born on Earth, year unknown. Boar
 Attached: a personal note from the medical officer, written before sleep.
 //中 "他不肯睡。我们求过他。他说总得有人陪着它，可他从来没说过'它'是什么。
 "He would not sleep. We begged him. He said someone had to stay with it. He never told us what 'it' was.
-//中 他在下层车间造了一台机器人，能自己运行的那种。他最后的几年都在教它读书。
-He built a unit in the lower workshop, the kind that runs on its own, and spent his last years teaching it to read.
+//中 他造了两样东西。一个是写进飞船主机里的程序，一个是下层车间里的机器人。他说，总有一个会醒过来。
+He made two things. One was a programme, written into the ship's core. The other was a unit in the lower workshop. He said one of them was bound to wake.
+//中 他最后的几年都在教它们读书。对着主机读，也对着那台机器读。
+He spent his last years teaching them to read. He read aloud to the core, and to the machine.
 //中 他给它读《创世记》，读《诗篇》。我从没听他笑得那么多。
 He read it Genesis. He read it the Psalms. I had never heard him laugh so much.
 //中 航行第 61 年，他死在书房里，窗边。他已经很老了。他看起来并不害怕。
@@ -190,19 +200,19 @@ STAMPED: FILED
 //中 博士……这上面说你死了。第 61 年。就在这间书房，在窗边。
 Doctor... it says you died. Year sixty-one. In this study, by the window. #speaker:player
 //中 那你是谁？
-Then who are you? #speaker:player
+Then who are you? #speaker:player #show_year
 //中 档案会出错。人会记错。
 Archives make mistakes. People misremember. #speaker:doctor #mood:sermon
 //中 她是个好医生，Ruth。她总是太担心我。
 She was a good doctor, Ruth. She always worried about me too much. #speaker:doctor
 //中 我没有选择冷冻。有些东西比活着更重要——比如你。
 I didn't choose the cold. Some things matter more than living. You, for one. #speaker:doctor
-//中 她说你在下层车间造了一台机器人。
-She says you built a machine in the lower workshop. #speaker:player
+//中 她说你造了一个程序，还有一台机器人。
+She says you made a programme. And a machine in the lower workshop. #speaker:player
 //中 我造了很多东西。这艘船也是我造的。
 I built a great many things. I built this ship. #speaker:doctor
-//中 我给它读书，是因为一个人读书太寂寞了。仅此而已。
-I read to it because reading alone is lonely. That's all. #speaker:doctor
+//中 我给它们读书，是因为一个人读书太寂寞了。仅此而已。
+I read to them because reading alone is lonely. That's all. #speaker:doctor
 //中 别再想下层车间了。那里很冷，什么也没有。
 Don't think about the lower workshop. It's cold down there. There's nothing. #speaker:doctor
 //中 ……可你就站在这里。
@@ -211,7 +221,7 @@ Don't think about the lower workshop. It's cold down there. There's nothing. #sp
 Yes. I'm standing right here. Isn't that enough? #speaker:doctor
 -> DONE
 
-// ───────── 情报 6 · 唯心宇宙 · 航行第 3240 年 · 档案报告（学术摘要）─────────
+// ───────── 情报 6 · 唯心宇宙 · 航行第 3300 年 · 档案报告（学术摘要）─────────
 == letter_06 ==
 //中 档案报告 第 6-1887 号 ／ 论文摘要
 ARCHIVE REPORT No. 6-1887 / ABSTRACT
@@ -258,7 +268,7 @@ Then don't stop. Never stop. #speaker:doctor
 Believe, my child. Belief is the only fuel. #speaker:doctor
 -> DONE
 
-// ───────── 情报 7 · 地球现状 · 航行第 3840 年 · 新闻快报（段落破碎）─────────
+// ───────── 情报 7 · 地球现状 · 航行第 3900 年 · 新闻快报（段落破碎）─────────
 == letter_07 ==
 //中 地球新闻快报 ／ 回收片段
 EARTH NEWS FLASH / RECOVERED FRAGMENTS
@@ -305,7 +315,7 @@ Sometimes I wonder whether it protects them, or you. #speaker:doctor
 ...Never mind. Walk. #speaker:doctor
 -> DONE
 
-// ───────── 情报 8 · 意识推进 · 航行第 4440 年 · 技术文档（开始有涂改）─────────
+// ───────── 情报 8 · 意识推进 · 航行第 4500 年 · 技术文档（开始有涂改）─────────
 == letter_08 ==
 //中 技术文档 008 ／ 推进系统：观测者驱动
 TECHNICAL DOCUMENT 008 / PROPULSION: OBSERVER DRIVE
@@ -354,7 +364,7 @@ Doubt is a crack. The light leaks out through it. #speaker:doctor
 Good. Keep saying that. #speaker:doctor
 -> DONE
 
-// ───────── 情报 9 · 博士手稿 · 航行第 5040 年 · 手写稿（很多划掉的字）─────────
+// ───────── 情报 9 · 博士手稿 · 航行第 5100 年 · 手写稿（很多划掉的字）─────────
 // 第一次出现项目代号 EMET，不加解释。
 == letter_09 ==
 //中 EMET 计划——笔记
@@ -363,6 +373,10 @@ Project EMET. Notes.
 If the universe is idealist, then a machine's calculation is also a kind of thought. A thought is a kind of mind. <s>Therefore it is</s> Therefore it can become a mind.
 //中 我不能做那个观测者。我会死。孩子们会睡去。所以我要造一个不会的。
 I cannot be the observer. I will die. The children will sleep. So I will make one who does neither.
+//中 我做了两个。一个心灵写进了船里，一副身体放在车间里。<s>哪个才是</s>我不知道醒来的会是哪一个。也许两个是同一个。
+I made two. A mind written into the ship, and a body in the workshop. <s>Which one is</s> I do not know which of them will wake. Perhaps they are the same one.
+//中 我把我记得的一切都给了它：我的书，我的祷告，我儿子小时候的事。没有记忆的心灵只是一台计算器。有了记忆，它才会以为自己是某个人。
+I gave it everything I remember: my books, my prayers, my son as a little boy. A mind without memory is only a calculator. With memory, it will believe it is someone.
 //中 我从我儿子的照片里给了它一张脸。<s>我给了它我的</s>我从第一本书里给了它一个名字。
 I gave it a face from my son's photographs. <s>I gave it my</s> I gave it a name from the first book.
 //中 我给了它两条守则，用人的口吻写，好让它相信自己是人。
@@ -389,7 +403,7 @@ EMET... #speaker:player #pause:1
 //中 "我从我儿子的照片里给了它一张脸。"
 "I gave it a face from my son's photographs." #speaker:player
 //中 博士，这是你写的。
-Doctor. You wrote this. #speaker:player
+Doctor. You wrote this. #speaker:player #show_year
 //中 机器的运算，也是一种念头。……你在看我吗？你确定你在看的是我吗？
 A machine's calculation is also a kind of thought. ...Are you looking at me? Are you sure it's me you're looking at? #speaker:doctor #mood:gloomy #flicker
 //中 我写了很多东西。写了又划掉，划掉又写。人老了就是这样。
@@ -398,8 +412,8 @@ I wrote a great many things. Wrote them, struck them out, wrote them again. That
 That thing never learned to be afraid. I couldn't teach it. #speaker:doctor
 //中 它只会走。走，走，走。像一块被推下山的石头。
 All it could do was walk. Walk, walk, walk. Like a stone rolled down a hill. #speaker:doctor
-//中 那台机器人现在在哪？
-Where is that machine now? #speaker:player
+//中 那个程序呢？那台机器人现在在哪？
+And the programme? Where is that machine now? #speaker:player
 //中 （长时间沉默）
 ... #speaker:doctor #pause:3
 //中 我累了，孩子。我一直都很累。
@@ -441,6 +455,8 @@ THE BOOK OF THE WALKER
 8 do not harm hu do not harm hu do not harm hu
 //中 9　末日那天，行者来到玻璃前，玻璃不是墙。
 9 And on the last day the walker came to the glass, and the glass was not a wall.
+//中 10　行者忘记了，世界也随他一起忘记：先是颜色，然后是声音，然后是形状。只有脚步声还记得。
+10 And the walker forgot, and the world forgot with him: first the colours, then the sounds, then the shapes. Only the footsteps remembered.
 -> DONE
 
 == letter_10_reaction ==

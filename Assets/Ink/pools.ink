@@ -135,6 +135,24 @@ An old man's slip. Never mind. #speaker:doctor
 I don't think I've eaten in a long time. But I'm not hungry. #speaker:player #thought
 -> DONE
 
+// 0:40 · 布道 · 寓言一：忒修斯之船（记忆与身份）
+== interlude_40 ==
+//中 孩子，我给你讲个故事。从前有一艘船，航行得太久了，木板一块一块烂掉。
+Let me tell you a story, my child. There was once a ship that sailed so long its planks rotted, one by one. #speaker:doctor #mood:sermon
+//中 船员每换下一块旧木板，就钉上一块新的。很多年以后，船上已经没有一块原来的木头了。
+Each time a plank gave way, the crew nailed in a new one. Many years later, not one piece of the old wood remained. #speaker:doctor
+//中 那它还是原来那艘船吗？
+Was it still the same ship? #speaker:doctor
+//中 ……我不知道。
+...I don't know. #speaker:player
+//中 船员们说是。因为他们记得它。是记忆让它还是它。记忆是唯一不会烂的龙骨。
+The crew said yes. Because they remembered her. Memory kept her the same ship. Memory is the only keel that never rots. #speaker:doctor
+//中 那如果没有人记得了呢？
+And if no one remembers? #speaker:player
+//中 那它就只是一堆漂在水上的木头。
+Then it is only wood, floating on the water. #speaker:doctor
+-> DONE
+
 // 0:50 · 回避
 == interlude_50 ==
 //中 博士，你小时候是什么样子？
@@ -145,6 +163,31 @@ I don't remember. And you? #speaker:doctor
 I... #speaker:player #pause:2
 //中 你看，我们都一样。
 You see? We're the same. #speaker:doctor
+//中 没有童年的人，也算是人吗？
+Is someone with no childhood still a person? #speaker:player #thought
+-> DONE
+
+// 1:00 · 狂热转阴沉 · 寓言二：洞穴里的人（看火、回头）
+// 和"别回头"呼应：洞里的人一回头，火就灭了。
+== interlude_60 ==
+//中 你听过洞穴的故事吗？一群人被锁在洞里，脸朝着墙，一辈子只看见墙上的影子。
+Have you heard the story of the cave? People chained inside it, facing the wall, seeing nothing their whole lives but shadows on the stone. #speaker:doctor #mood:fanatic
+//中 他们身后有一堆火。影子是火光投出来的，可他们以为影子就是全部。
+Behind them burned a fire. The shadows were cast by its light, but they believed the shadows were all there was. #speaker:doctor
+//中 有一个人挣脱了锁链，回过头，看见了火。
+One of them slipped his chains, turned around, and saw the fire. #speaker:doctor
+//中 后来呢？他走出洞，看见了太阳？
+And then? He walked out of the cave and saw the sun? #speaker:player
+//中 旧的故事是这样讲的。可在我们的宇宙里，他一回头，火就灭了。
+That's how the old story goes. But in our universe, the moment he turned around, the fire went out. #speaker:doctor #mood:gloomy
+//中 因为那堆火，只在他们相信影子的时候才烧着。
+Because the fire only ever burned while they believed in the shadows. #speaker:doctor
+//中 墙黑了，洞黑了，所有人都看不见了。是他的怀疑把光放走的。
+The wall went dark. The cave went dark. No one could see anything. It was his doubt that let the light out. #speaker:doctor
+//中 所以你才叫我别回头。
+So that's why you tell me not to look back. #speaker:player
+//中 我从来没说过洞外面没有太阳，孩子。我只是说，我们已经回不去看了。
+I never said there was no sun outside, my child. Only that we can no longer go back and look. #speaker:doctor
 -> DONE
 
 // 1:10 · 阴沉

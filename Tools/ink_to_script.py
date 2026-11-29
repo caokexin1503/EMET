@@ -25,34 +25,37 @@ SECTIONS = [
     ("阶段二 · 苏醒（0:01–0:05）", "主角独自在书房，博士不在。", [
         ("awake_first_thought", "时间轴 0:01:03"),
         ("awake_alone", "时间轴 0:03:00"),
+        ("hint_year", "时间轴 0:03:30 · 左上角提示（{ship_year} = 已游玩秒数 = 飞船年）"),
     ]),
     ("阶段三 · 博士出现（0:05）", None, [
         ("doctor_intro", "时间轴 0:05:00，同时弹出情报 1"),
     ]),
     ("阶段四 · 航行（0:05–1:35）", "每 10 分钟一封信，关闭信件时触发反应对话；两封信之间是幕间对话。", [
-        ("letter_01", "情报 1 · 寻找新家 · 航行第 240 年 · 系统日志"),
+        ("letter_01", "情报 1 · 寻找新家 · 航行第 300 年 · 系统日志"),
         ("letter_01_reaction", "关闭情报 1 时"),
         ("interlude_10", "幕间 · 时间轴 0:10"),
-        ("letter_02", "情报 2 · 航速 · 航行第 840 年 · 系统日志"),
+        ("letter_02", "情报 2 · 航速 · 航行第 900 年 · 系统日志"),
         ("letter_02_reaction", "关闭情报 2 时"),
         ("interlude_20", "幕间 · 时间轴 0:20"),
-        ("letter_03", "情报 3 · 人类科技 · 航行第 1440 年 · 系统日志"),
+        ("letter_03", "情报 3 · 人类科技 · 航行第 1500 年 · 系统日志"),
         ("letter_03_reaction", "关闭情报 3 时"),
         ("interlude_30", "幕间 · 时间轴 0:30"),
-        ("letter_04", "情报 4 · 休眠循环 · 航行第 2040 年 · 档案报告"),
+        ("letter_04", "情报 4 · 休眠循环 · 航行第 2100 年 · 档案报告"),
         ("letter_04_reaction", "关闭情报 4 时"),
-        ("letter_05", "情报 5 · 博士身世 · 航行第 2640 年 · 档案报告（书信体）"),
+        ("interlude_40", "幕间 · 时间轴 0:40 · 寓言一：忒修斯之船"),
+        ("letter_05", "情报 5 · 博士身世 · 航行第 2700 年 · 档案报告（书信体）"),
         ("letter_05_reaction", "关闭情报 5 时"),
         ("interlude_50", "幕间 · 时间轴 0:50"),
-        ("letter_06", "情报 6 · 唯心宇宙 · 航行第 3240 年 · 学术摘要"),
+        ("letter_06", "情报 6 · 唯心宇宙 · 航行第 3300 年 · 学术摘要"),
         ("letter_06_reaction", "关闭情报 6 时"),
-        ("letter_07", "情报 7 · 地球现状 · 航行第 3840 年 · 新闻快报"),
+        ("interlude_60", "幕间 · 时间轴 1:00 · 寓言二：洞穴里的人"),
+        ("letter_07", "情报 7 · 地球现状 · 航行第 3900 年 · 新闻快报"),
         ("letter_07_reaction", "关闭情报 7 时"),
         ("interlude_70", "幕间 · 时间轴 1:10"),
-        ("letter_08", "情报 8 · 意识推进 · 航行第 4440 年 · 技术文档（开始有涂改）"),
+        ("letter_08", "情报 8 · 意识推进 · 航行第 4500 年 · 技术文档（开始有涂改）"),
         ("letter_08_reaction", "关闭情报 8 时"),
         ("interlude_80", "幕间 · 时间轴 1:20"),
-        ("letter_09", "情报 9 · 博士手稿 · 航行第 5040 年 · 手写稿（首次出现 EMET）"),
+        ("letter_09", "情报 9 · 博士手稿 · 航行第 5100 年 · 手写稿（首次出现 EMET）"),
         ("letter_09_reaction", "关闭情报 9 时"),
         ("interlude_90", "幕间 · 时间轴 1:30"),
     ]),
@@ -172,7 +175,7 @@ def main():
         "改台词请改 Ink 文件，再重新导出这份剧本。",
         "",
         "说话人：**我（Adam）** = 主角，**博士** = Dr. Loew。演出标记：`#pause:秒` 额外停顿、`#mood` 博士语气、"
-        "`#flicker` 博士闪烁、`#shake` 气泡抖动、`#thought` 心里话、`#voice:player` 博士用主角的声音、`#doctor_vanish` 博士消失。",
+        "`#flicker` 博士闪烁、`#shake` 气泡抖动、`#thought` 心里话、`#voice:player` 博士用主角的声音、`#doctor_vanish` 博士消失、`#show_year` 左上角闪出年份。",
         "",
     ]
     for title, desc, items in SECTIONS:
@@ -182,7 +185,7 @@ def main():
         for knot, label in items:
             used.add(knot)
             rows = render_knot(knots[knot])
-            is_text = knot.startswith(("letter_", "screen_")) and not knot.endswith("_reaction")
+            is_text = knot.startswith(("letter_", "screen_", "hint_")) and not knot.endswith("_reaction")
             buf += [f"### {label}", "", f"`{knot}`", ""]
             if is_text:
                 buf += ["| 中文 | English |", "|---|---|"]
@@ -203,10 +206,11 @@ def main():
     buf += [
         "## 说明",
         "",
-        "- 时间轴（`TimelineConfig`）已经接上：苏醒两段、七段幕间、疑虑四段。信件反应在关闭信件时自动触发，镜子、书架、玻璃按 E 触发。",
+        "- 左上角一直显示已游玩秒数；0:03:30 弹出年份提示，此后计时旁常驻 YEAR（飞船年 = 已游玩秒数，信件抬头同一个数）。带 `#show_year` 的台词播放时，左上角闪出当前年份。",
+        "- 时间轴（`TimelineConfig`）已经接上：苏醒两段、九段幕间（含两则寓言）、疑虑四段。信件反应在关闭信件时自动触发，镜子、书架、玻璃按 E 触发。",
         "- 还没有程序接入的：`pool_dont_look_back`（按 A 往回走）、`pool_idle_return`（长时间不动后再走）、"
         "`screen_principle` / `screen_principle_field` / `screen_end`（黑屏打字）。文字已经写好，等对应脚本调用 knot。",
-        "- 新的演出 tag（`#flicker` `#thought` `#voice:player` `#doctor_vanish` `#fade`）目前 DialogueRunner 不处理，只是标记，不影响播放。",
+        "- 演出 tag `#flicker` `#thought` `#voice:player` `#doctor_vanish` `#fade` 目前没有表现层处理，只是标记，不影响播放。",
         "- 开场双关 “你不是一个人” 英文用 *You're not a lone man*：听上去是 alone，字面是 “不是一个人（man）”。",
         "",
     ]

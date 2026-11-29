@@ -11,6 +11,14 @@ It cannot be paused or saved.
 Content note: this story deals with suicide.
 -> DONE
 
+// 阶段二 0:03:30：左上角计时下方的提示，之后计时旁常驻 YEAR。飞船年 = 已游玩秒数。
+== hint_year ==
+//中 已经过去 {ship_year} 秒。
+{ship_year} seconds have passed.
+//中 在外面，诺德号已经航行了 {ship_year} 年。
+Out there, the Nod has sailed for {ship_year} years.
+-> DONE
+
 // 阶段一：黑屏，逐字打出守则，光标闪烁，停留两秒后画面亮起。
 == screen_principle ==
 principle:

@@ -195,6 +195,7 @@ namespace EMET.EditorTools
             Add(1, TimelineEventType.Music, s: "ambient_gentle", f: 4f);
             Add(1.05f, TimelineEventType.StartDialogue, s: "awake_first_thought");
             Add(3, TimelineEventType.StartDialogue, s: "awake_alone");
+            Add(3.5f, TimelineEventType.ShowYearHint, note: "左上角提示：过了多少年");
 
             Add(5, TimelineEventType.PhaseChange, (int)GamePhase.Doctor, note: "阶段三：博士出现");
             Add(5, TimelineEventType.DoctorMood, (int)DoctorMood.Gentle);
@@ -211,12 +212,14 @@ namespace EMET.EditorTools
             Add(25, TimelineEventType.ZoomStep, 4, note: "第 2 次拉远");
             Add(30, TimelineEventType.StartDialogue, s: "interlude_30");
             Add(35, TimelineEventType.DeliverLetter, 4, note: "休眠循环");
+            Add(40, TimelineEventType.StartDialogue, s: "interlude_40", note: "寓言：忒修斯之船");
             Add(35, TimelineEventType.DoctorMood, (int)DoctorMood.Sermon);
             Add(35, TimelineEventType.Music, s: "ambient_sermon", f: 8f);
             Add(45, TimelineEventType.DeliverLetter, 5, note: "博士身世");
             Add(45, TimelineEventType.ZoomStep, 3, note: "第 3 次拉远");
             Add(50, TimelineEventType.StartDialogue, s: "interlude_50");
             Add(55, TimelineEventType.DeliverLetter, 6, note: "唯心宇宙");
+            Add(60, TimelineEventType.StartDialogue, s: "interlude_60", note: "寓言：洞穴");
             Add(55, TimelineEventType.MirrorState, 2, note: "老人");
             Add(55, TimelineEventType.DoctorMood, (int)DoctorMood.Fanatic);
             Add(55, TimelineEventType.Music, s: "ambient_fanatic", f: 8f);
@@ -396,6 +399,17 @@ namespace EMET.EditorTools
             var iconRt = letterIcon.rectTransform;
             iconRt.anchorMin = iconRt.anchorMax = new Vector2(0, 1);
             iconRt.anchoredPosition = new Vector2(60, -60);
+            var counter = MakeText(ui.transform, "PlaytimeCounter", "0s", Vector2.zero, 28);
+            counter.alignment = TextAlignmentOptions.Left;
+            var counterRt = counter.rectTransform;
+            counterRt.anchorMin = counterRt.anchorMax = counterRt.pivot = new Vector2(0, 1);
+            counterRt.anchoredPosition = new Vector2(110, -36);
+            var yearHint = MakeText(ui.transform, "YearHint", "", Vector2.zero, 26);
+            yearHint.alignment = TextAlignmentOptions.TopLeft;
+            var hintRt = yearHint.rectTransform;
+            hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = new Vector2(0, 1);
+            hintRt.anchoredPosition = new Vector2(110, -80);
+            hintRt.sizeDelta = new Vector2(900, 160);
             var letterRoot = new GameObject("LetterPanelRoot", typeof(RectTransform));
             letterRoot.transform.SetParent(ui.transform, false);
             Stretch((RectTransform)letterRoot.transform);
@@ -404,6 +418,11 @@ namespace EMET.EditorTools
             Set(dialogue, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
             Set(dialogue, "text", line);
             Set(dialogue, "bubble", bubble.GetComponent<CanvasGroup>());
+
+            var hud = Child<PlaytimeHUD>(systems, "PlaytimeHUD");
+            Set(hud, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
+            Set(hud, "counter", counter);
+            Set(hud, "hint", yearHint);
 
             var letters = Child<LetterSystem>(systems, "LetterSystem");
             Set(letters, "icon", letterIcon.gameObject);

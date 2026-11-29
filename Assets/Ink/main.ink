@@ -11,13 +11,15 @@
 //   #voice:player                          博士用主角的声音说话（阶段五）
 //   #thought                               主角的心里话（气泡样式不同，不出声）
 //   #doctor_vanish                         博士缓缓消失（阶段五）
-// 全局变量由 C# 同步：phase mirror_state letters_read
+//   #show_year                             左上角闪出当前飞船年（主角怀疑博士时）
+// 全局变量由 C# 同步：phase mirror_state letters_read ship_year
 // 台词池、物件独白按 mirror_state 分档（0 年轻 / 1 中年 / 2 老人 / 3 衰朽 / 4 金属骨架闪现 / 5 触手），
 // 因为 Voyage 阶段跨了 90 分钟，mirror_state 比 phase 更细。
 
 VAR phase = 0
 VAR mirror_state = 0
 VAR letters_read = 0
+VAR ship_year = 0   // 飞船年 = 已游玩秒数，PlaytimeHUD 读 hint_year 前写入
 
 INCLUDE screens.ink
 INCLUDE awake.ink

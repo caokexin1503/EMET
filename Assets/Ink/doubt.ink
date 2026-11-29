@@ -9,9 +9,17 @@ Doctor, do you remember the first time we met? #speaker:player
 //中 你在书房醒来。你问"我在哪"，问了两遍。
 You woke in the study. You asked "where am I". Twice. #speaker:doctor #mood:gloomy
 //中 ……你那时候不在。
-...You weren't there then. #speaker:player
+...You weren't there then. #speaker:player #show_year
 //中 我不在吗？
 Wasn't I? #speaker:doctor
+//中 也许……我根本不需要你。你只是我想出来的。
+Maybe... I don't need you at all. Maybe I made you up. #speaker:player #show_year
+//中 其实我不需要你。是你需要我罢了。
+The truth is, I don't need you. You need me. That's all. #speaker:doctor
+//中 你只是怕孤单。怕这么长的寂寞会把你毁掉。
+You're only afraid of being alone. Afraid that this much solitude would destroy you. #speaker:doctor
+//中 六千年，孩子。没有谁能一个人走六千年。所以你给自己留了一个我。
+Six thousand years, my child. No one walks six thousand years alone. So you kept a little of me for yourself. #speaker:doctor
 -> DONE
 
 // 时间轴 1:40
@@ -46,6 +54,12 @@ Because you never would tell me your name. #speaker:doctor
 You know it. #speaker:player
 //中 我知道你知道的一切。
 I know everything you know. #speaker:doctor
+//中 我的记忆是你给的。那它们还算是我的吗？
+My memories were given to me. Are they still mine? #speaker:player
+//中 我的书，Ruth 的担心，我儿子的脸。你是用别人的记忆拼起来的。
+My books. Ruth's worrying. My son's face. You are stitched together out of other people's memories. #speaker:doctor
+//中 可你记着它们，它们就变成了你。记忆不问出处，孩子。它只会让人变成另一个人。
+But you carried them, and so they became you. Memory doesn't ask where it came from, my child. It only makes a man into someone else. #speaker:doctor
 -> DONE
 
 // 时间轴 1:45:30
@@ -66,6 +80,10 @@ Have you ever gone to look? #speaker:doctor
 No. #speaker:player
 //中 那你说呢？
 Then what do you think? #speaker:doctor
+//中 等你连这些都不记得了，世界就会一层一层褪掉。先是颜色，再是声音，然后是形状。
+When you no longer remember even this, the world will come away in layers. First the colours. Then the sounds. Then the shapes. #speaker:doctor
+//中 最后只剩下脚步声。因为你最记得的，就是走。
+In the end there will only be footsteps. Because walking is what you remember best. #speaker:doctor
 -> DONE
 
 // 时间轴 1:48。全剧关键一拍。
@@ -75,7 +93,7 @@ Doctor, who am I? #speaker:player
 //中 你是我最后的愿望。
 You are my last wish. #speaker:doctor #mood:gloomy
 //中 那你是谁？
-Then who are you? #speaker:player
+Then who are you? #speaker:player #show_year
 //中 ……我是你不愿意一个人走下去的那部分你。
 ...I am the part of you that would not walk on alone. #speaker:doctor #voice:player
 //中 可我有记忆。我会老。我会害怕。机器会害怕吗？

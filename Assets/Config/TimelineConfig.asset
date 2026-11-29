@@ -57,6 +57,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: awake_alone
     note: 
+  - time: 210
+    type: 8
+    intParam: 0
+    floatParam: 0
+    stringParam: 
+    note: 
   - time: 300
     type: 1
     intParam: 1
@@ -153,6 +159,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: 
+  - time: 2400
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_40
+    note: 
   - time: 2700
     type: 4
     intParam: 3
@@ -194,6 +206,12 @@ MonoBehaviour:
     intParam: 0
     floatParam: 8
     stringParam: ambient_fanatic
+    note: 
+  - time: 3600
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_60
     note: 
   - time: 3900
     type: 1

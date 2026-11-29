@@ -19,14 +19,26 @@ I'm the captain of the Nod. #speaker:player
 Is anyone else here? Hello? #speaker:player
 -> DONE
 
-// 时间轴 0:03:00。没有人回答之后。
+// 时间轴 0:03:00。没有人回答之后，主角想起船长的职责：带船向前，然后守望。
 == awake_alone ==
 //中 ……没有人回答。
 ...No one's answering. #speaker:player #pause:1
-//中 大家一定都还在睡。那就由我来守着。
-They must all still be asleep. Then I'll keep watch. #speaker:player
-//中 船长就是这样的。最后一个睡，第一个醒。
-That's what captains do. Last to sleep, first to wake. #speaker:player
-//中 可我不记得我是什么时候睡下的。
-Only... I don't remember going to sleep. #speaker:player
+//中 大家一定都还在睡。
+They must all still be asleep. #speaker:player
+//中 那我就是醒着的那一个。我是船长。
+Then I'm the one who's awake. I'm the captain. #speaker:player
+//中 船长要做的事，我记得。我一直都记得。
+I remember what a captain does. I've always remembered. #speaker:player
+//中 带着船往前走。不停下，不回头。
+Take the ship forward. Don't stop. Don't turn back. #speaker:player
+//中 move forward。
+Move forward. #speaker:player #pause:1.5
+//中 然后守着他们。最后一个睡，第一个醒。
+And keep watch over them. Last to sleep, first to wake. #speaker:player
+//中 奇怪。这些我都记得，可我不记得是谁教我的。
+Strange. I remember all of it. I just don't remember who taught me. #speaker:player
+//中 也不记得我是什么时候睡下的。
+Or when I last went to sleep. #speaker:player
+//中 也许记得这些就够了。一个人记得什么，他就是什么。
+Maybe remembering is enough. A man is what he remembers. #speaker:player #thought
 -> DONE
