@@ -24,7 +24,7 @@ namespace EMET
             if (keycapE != null) keycapE.SetActive(!CompletionFlag.IsCompleted);
             if (notice != null) notice.SetActive(false);
             if (noticeText != null)
-                noticeText.text = "This journey takes about two hours.\nIt cannot be paused or saved.";
+                noticeText.text = "This journey takes about two hours.\nIt cannot be paused or saved.\n\nContent note: this story deals with suicide."; // 与 Ink screen_notice 一致
         }
 
         /// <summary>BEGIN 按钮 onClick，或按 E。</summary>

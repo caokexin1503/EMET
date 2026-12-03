@@ -9,7 +9,7 @@ namespace EMET
     [CreateAssetMenu(fileName = "TimelineConfig", menuName = "EMET/Timeline Config")]
     public class TimelineConfig : ScriptableObject
     {
-        [Tooltip("主角苏醒的现实秒数，用于 shipYear = elapsed - wakeTime（1 秒 = 1 年）。")]
+        [Tooltip("主角苏醒的现实秒数：Ship2D 从这一秒开始计时。飞船年 = 已游玩秒数（1 秒 = 1 年）。")]
         public float wakeTime = 60f;
 
         [Tooltip("对话占用时事件最多排队多久（秒），避免整体节奏漂移。")]

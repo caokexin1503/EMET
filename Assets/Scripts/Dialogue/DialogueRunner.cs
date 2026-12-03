@@ -29,6 +29,7 @@ namespace EMET
         public string CurrentSpeaker { get; private set; }
         public static event Action<string> LineStarted;   // speaker
         public static event Action<string> KnotFinished;  // knot
+        public static event Action<string> TagRaised;     // 每行的每个 tag，原样（如 "show_year"、"flicker"）
 
         readonly Queue<string> queue = new Queue<string>();
         Coroutine running;
@@ -90,6 +91,7 @@ namespace EMET
             float extraPause = 0f;
             foreach (var tag in tags)
             {
+                TagRaised?.Invoke(tag.Trim());
                 var kv = tag.Split(':');
                 switch (kv[0].Trim())
                 {
