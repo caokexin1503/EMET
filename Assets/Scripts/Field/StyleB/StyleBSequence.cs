@@ -44,6 +44,8 @@ namespace EMET.StyleB
         [Tooltip("Eyes open: the picture is dark, the edges close in and open up with each breath, s.")] public float wakeTunnel = 7f;
         [Tooltip("Only a faint darkness at the edges is left, then normal, s.")] public float wakeSettle = 3.5f;
         [Tooltip("One breath (in + out), s.")] public float breathPeriod = 3.6f;
+        [Tooltip("Eyes opening at the start of the tunnel: the lid edge rises from the bottom (half open, a small blink, then up), s.")]
+        public float wakeOpen = 1.8f;
 
         [Header("1. Idle")]
         [Tooltip("Standing still after waking, before the text, s.")] public float idleDuration = 1.5f;
@@ -209,21 +211,22 @@ namespace EMET.StyleB
             if (wake == null) return;
             float b = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Mathf.Max(0f, t - wakeBlack) / Mathf.Max(0.5f, breathPeriod));
             float lidEnd = wakeBlack + wakeLid, tunnelEnd = lidEnd + wakeTunnel, end = WakeEnd;
-            if (t < wakeBlack) { wake.Apply(1f, 0f, 1f, 1f); return; }
+            if (t < wakeBlack) { wake.Apply(1f, 0f, 1f, 1f, 0f, t); return; }
             if (t < lidEnd)
             {
                 float u = Smooth(wakeBlack, lidEnd, t);
-                wake.Apply(1f, u * Mathf.Lerp(0.55f, 1f, b), 1f, 1f);
+                wake.Apply(1f, u * Mathf.Lerp(0.55f, 1f, b), 1f, 1f, 0f, t);
                 return;
             }
             if (t < tunnelEnd)
             {
-                // the eyelids part over the first 1.2 s (glow fades out), the picture is dark and narrow, breathing
-                float open = Smooth(lidEnd, lidEnd + 1.2f, t);
+                // the eyelids part from the bottom up (half open, a small blink, then all the way), revealing the dark,
+                // narrow picture, which breathes
+                float open = EyeOpen((t - lidEnd) / Mathf.Max(0.1f, wakeOpen));
                 float u = Smooth(lidEnd, tunnelEnd, t);
                 float darkness = Mathf.Lerp(0.65f, 0.3f, u) - 0.12f * b;
                 float tunnel = Mathf.Lerp(1f, 0.6f, u) - 0.22f * b;
-                wake.Apply(1f - open, 1f, darkness, tunnel);
+                wake.Apply(open < 1f ? 1f : 0f, Mathf.Lerp(0.55f, 1f, b), darkness, tunnel, open, t);
                 return;
             }
             if (t < end)
@@ -232,10 +235,21 @@ namespace EMET.StyleB
                 float k = 1f - u;
                 // edges shrink to a faint rim over the first 60 %, then the rim fades away
                 float rim = Mathf.Lerp(0.6f, 0.12f, Mathf.Clamp01(u / 0.6f)) * Mathf.Clamp01((1f - u) / 0.4f);
-                wake.Apply(0f, 0f, Mathf.Lerp(0.3f, 0f, u) - 0.06f * b * k, rim - 0.12f * b * k);
+                wake.Apply(0f, 0f, Mathf.Lerp(0.3f, 0f, u) - 0.06f * b * k, rim - 0.12f * b * k, 1f, t);
                 return;
             }
-            wake.Apply(0f, 0f, 0f, 0f);
+            wake.Apply(0f, 0f, 0f, 0f, 1f, t);
+        }
+
+        /// <summary>Eyelid opening over x = 0..1: up to half open, a small blink down, then fully open.</summary>
+        static float EyeOpen(float x)
+        {
+            if (x <= 0f) return 0f;
+            if (x >= 1f) return 1f;
+            float E(float a) { a = Mathf.Clamp01(a); return a * a * (3f - 2f * a); }
+            if (x < 0.35f) return 0.45f * E(x / 0.35f);
+            if (x < 0.5f) return Mathf.Lerp(0.45f, 0.3f, E((x - 0.35f) / 0.15f));
+            return Mathf.Lerp(0.3f, 1f, E((x - 0.5f) / 0.5f));
         }
 
         /// <summary>Sets every driven value from <see cref="SequenceTime"/>.</summary>
