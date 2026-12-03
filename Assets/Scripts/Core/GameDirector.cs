@@ -14,6 +14,8 @@ namespace EMET
         public static GameDirector Instance { get; private set; }
 
         [SerializeField] TimelineConfig config;
+        [Tooltip("一帧最多计入多少现实秒。电脑休眠再唤醒时会有一帧几小时的间隔：按总纲推荐，从休眠前继续，不跳过剧情。")]
+        [SerializeField] float maxFrameGap = 1f;
 
         // ---- 广播给子系统的事件（子系统只订阅，不互相调用）----
         public static event Action<GamePhase> PhaseChanged;
@@ -69,7 +71,7 @@ namespace EMET
         {
             if (!running || config == null) return;
 
-            float dt = Time.unscaledDeltaTime;
+            float dt = Mathf.Min(Time.unscaledDeltaTime, maxFrameGap);
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
             dt *= timeMultiplier;
 #endif

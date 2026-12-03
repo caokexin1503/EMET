@@ -4,13 +4,18 @@ using System.Collections.Generic;
 using Ink.Runtime;
 using TMPro;
 using UnityEngine;
+using UnityEngine.UI;
 
 namespace EMET
 {
     /// <summary>
     /// 播放 Ink knot。打字机约 30 字/秒，句号和省略号后自动停顿；
     /// 不需按键翻页：每句停留 1.5 秒 + 每字 0.05 秒后淡出。E 不被对话占用。
-    /// Ink tag：#speaker:doctor #mood:sermon #pause:1.5 #shake
+    /// 气泡跟随说话人头顶，但渲染在 UI 层，不随拉远变小；主角和博士两种样式。
+    /// Ink tag（见 main.ink）：
+    ///   #speaker:player|doctor  #mood:gentle|sermon|fanatic|gloomy  #pause:1.5  #shake
+    ///   #flicker  #voice:player（博士用主角的样式说话）  #thought（主角心里话：斜体、括号、偏暗）
+    ///   #doctor_vanish  #show_year —— 后几个由 DoctorFollower / PlaytimeHUD 监听 TagRaised 处理。
     /// </summary>
     public class DialogueRunner : MonoBehaviour
     {
@@ -25,31 +30,70 @@ namespace EMET
         [SerializeField] float punctuationPause = 0.35f;
         [SerializeField] float fadeTime = 0.4f;
 
+        [Header("气泡跟随（可空：不设就固定在屏幕上方）")]
+        [SerializeField] Camera worldCamera;
+        [SerializeField] RectTransform uiCanvas;
+        [SerializeField] Transform playerHead;
+        [SerializeField] Transform doctorHead;
+        [SerializeField] Image bubbleBackground;
+        [SerializeField] float bubbleLift = 40f;      // 头顶再往上多少参考像素
+        [SerializeField] float screenMargin = 60f;
+
+        [Header("样式")]
+        [SerializeField] Color playerColor = new Color32(0xF4, 0xF1, 0xE6, 0xFF);   // Paper White
+        [SerializeField] Color doctorColor = new Color32(0xE8, 0xC1, 0x7A, 0xFF);   // 暖琥珀
+        [SerializeField] Color thoughtColor = new Color32(0x9A, 0x9A, 0x96, 0xFF);  // Dust
+        [SerializeField] Color playerBubble = new Color(0.05f, 0.05f, 0.09f, 0.82f);
+        [SerializeField] Color doctorBubble = new Color(0.12f, 0.08f, 0.04f, 0.82f);
+
+        [Header("博士立绘（可空）：温和 / 布道 / 狂热 / 阴沉")]
+        [SerializeField] Image portrait;
+        [SerializeField] Sprite[] moodPortraits = new Sprite[4];
+
         public Story Story { get; private set; }
         public string CurrentSpeaker { get; private set; }
+        public bool IsPlaying => running != null;
         public static event Action<string> LineStarted;   // speaker
         public static event Action<string> KnotFinished;  // knot
         public static event Action<string> TagRaised;     // 每行的每个 tag，原样（如 "show_year"、"flicker"）
+        public static event Action CharTyped;
 
         readonly Queue<string> queue = new Queue<string>();
         Coroutine running;
+        Transform follow;
+        float shakeUntil;
+        DoctorMood portraitMood;
 
         void Awake()
         {
             Instance = this;
             if (inkJson != null) Story = new Story(inkJson.text);
             if (bubble != null) bubble.alpha = 0f;
+            if (portrait != null) portrait.enabled = false;
         }
 
         void OnEnable()
         {
             GameDirector.DialogueRequested += Play;
-            GameDirector.PhaseChanged += p => SetVar("phase", (int)p);
-            GameDirector.MirrorStateChanged += s => SetVar("mirror_state", s);
+            GameDirector.PhaseChanged += OnPhase;
+            GameDirector.MirrorStateChanged += OnMirror;
+            GameDirector.DoctorMoodChanged += OnMood;
         }
 
-        void OnDisable() => GameDirector.DialogueRequested -= Play;
+        void OnDisable()
+        {
+            GameDirector.DialogueRequested -= Play;
+            GameDirector.PhaseChanged -= OnPhase;
+            GameDirector.MirrorStateChanged -= OnMirror;
+            GameDirector.DoctorMoodChanged -= OnMood;
+            GameDirector.DialogueBusy = false;
+        }
+
         void OnDestroy() { if (Instance == this) Instance = null; }
+
+        void OnPhase(GamePhase p) => SetVar("phase", (int)p);
+        void OnMirror(int s) => SetVar("mirror_state", s);
+        void OnMood(DoctorMood m) => portraitMood = m;
 
         public void SetVar(string name, int value)
         {
@@ -67,6 +111,14 @@ namespace EMET
             if (running == null) running = StartCoroutine(RunQueue());
         }
 
+        /// <summary>台词池用：有对话在播或在排队就不插嘴，直接放弃。返回是否播放了。</summary>
+        public bool PlayIfIdle(string knot)
+        {
+            if (running != null || queue.Count > 0 || GameDirector.DialogueBusy) return false;
+            Play(knot);
+            return true;
+        }
+
         IEnumerator RunQueue()
         {
             GameDirector.DialogueBusy = true;
@@ -78,7 +130,7 @@ namespace EMET
                 while (Story.canContinue)
                 {
                     string line = Story.Continue().Trim();
-                    yield return PlayLine(line, Story.currentTags);
+                    yield return PlayLine(line, new List<string>(Story.currentTags));
                 }
                 KnotFinished?.Invoke(knot);
             }
@@ -89,30 +141,44 @@ namespace EMET
         IEnumerator PlayLine(string line, List<string> tags)
         {
             float extraPause = 0f;
-            foreach (var tag in tags)
+            bool thought = false, playerVoice = false, shake = false;
+            foreach (var raw in tags)
             {
-                TagRaised?.Invoke(tag.Trim());
+                string tag = raw.Trim();
+                TagRaised?.Invoke(tag);
                 var kv = tag.Split(':');
-                switch (kv[0].Trim())
+                string key = kv[0].Trim(), val = kv.Length > 1 ? kv[1].Trim() : null;
+                switch (key)
                 {
-                    case "speaker": CurrentSpeaker = kv.Length > 1 ? kv[1].Trim() : null; break;
-                    case "pause": if (kv.Length > 1) float.TryParse(kv[1], out extraPause); break;
-                    // "mood" / "shake" 由表现层监听 LineStarted 后读取 Story.currentTags 处理。
+                    case "speaker": CurrentSpeaker = val; break;
+                    case "pause": if (val != null) float.TryParse(val, System.Globalization.NumberStyles.Float, System.Globalization.CultureInfo.InvariantCulture, out extraPause); break;
+                    case "thought": thought = true; break;
+                    case "voice": playerVoice = val == "player"; break;
+                    case "shake": shake = true; break;
+                    case "mood": if (TryMood(val, out var m)) portraitMood = m; break;
                 }
             }
+            // "..." 这样的沉默行也显示：气泡里只有省略号，比空白更像停顿
             if (string.IsNullOrEmpty(line)) { yield return new WaitForSecondsRealtime(extraPause); yield break; }
 
             LineStarted?.Invoke(CurrentSpeaker);
-            text.text = line;
+            bool doctor = CurrentSpeaker == "doctor";
+            follow = doctor ? doctorHead : playerHead;
+            ApplyStyle(doctor, thought, playerVoice);
+            if (shake) shakeUntil = Time.unscaledTime + 0.6f;
+
+            text.text = thought ? $"<i>({line})</i>" : line;
             text.maxVisibleCharacters = 0;
             text.ForceMeshUpdate();
             int total = text.textInfo.characterCount;
+            FitBackground();
             if (bubble != null) bubble.alpha = 1f;
 
             for (int i = 1; i <= total; i++)
             {
                 text.maxVisibleCharacters = i;
                 char c = text.textInfo.characterInfo[i - 1].character;
+                if (!char.IsWhiteSpace(c)) CharTyped?.Invoke();
                 float wait = 1f / charsPerSecond;
                 if (c == '.' || c == '。' || c == '…' || c == '?' || c == '!') wait += punctuationPause;
                 yield return new WaitForSecondsRealtime(wait);
@@ -125,6 +191,77 @@ namespace EMET
                 yield return null;
             }
             if (bubble != null) bubble.alpha = 0f;
+            if (portrait != null) portrait.enabled = false;
+        }
+
+        void ApplyStyle(bool doctor, bool thought, bool playerVoice)
+        {
+            bool lookLikePlayer = !doctor || playerVoice;
+            if (text != null)
+            {
+                text.color = thought ? thoughtColor : lookLikePlayer ? playerColor : doctorColor;
+                text.fontStyle = FontStyles.Normal;
+            }
+            if (bubbleBackground != null)
+            {
+                var c = lookLikePlayer ? playerBubble : doctorBubble;
+                if (thought) c.a *= 0.4f;
+                bubbleBackground.color = c;
+            }
+            if (portrait != null)
+            {
+                // 博士用主角的声音说话时，立绘不出现：那句话不是他的
+                var sprite = moodPortraits != null && moodPortraits.Length > (int)portraitMood ? moodPortraits[(int)portraitMood] : null;
+                portrait.enabled = doctor && !playerVoice && sprite != null;
+                if (portrait.enabled) portrait.sprite = sprite;
+            }
+        }
+
+        /// <summary>气泡底板按整句排版后的大小撑开（打字过程中不再变，避免底板跟着字一抖一抖）。</summary>
+        void FitBackground()
+        {
+            if (bubbleBackground == null || text == null) return;
+            float maxW = text.rectTransform.rect.width;
+            Vector2 pref = text.GetPreferredValues(text.text, maxW, 0f);
+            var size = new Vector2(Mathf.Min(pref.x, maxW) + 48f, pref.y + 30f);
+            size = new Vector2(Mathf.Ceil(size.x / 6f) * 6f, Mathf.Ceil(size.y / 6f) * 6f);
+            bubbleBackground.rectTransform.sizeDelta = size;
+            bubbleHalfHeight = size.y / 2f;
+            bubbleHalfWidth = size.x / 2f;
+        }
+
+        float bubbleHalfHeight = 40f, bubbleHalfWidth = 300f;
+
+        static bool TryMood(string s, out DoctorMood m)
+        {
+            switch (s)
+            {
+                case "gentle": m = DoctorMood.Gentle; return true;
+                case "sermon": m = DoctorMood.Sermon; return true;
+                case "fanatic": m = DoctorMood.Fanatic; return true;
+                case "gloomy": m = DoctorMood.Gloomy; return true;
+            }
+            m = DoctorMood.Gentle;
+            return false;
+        }
+
+        /// <summary>气泡跟随说话人头顶（世界坐标 → 屏幕上的 UI 坐标），对齐 6 参考像素的网格，并留在屏幕内。</summary>
+        void LateUpdate()
+        {
+            if (bubble == null || bubble.alpha <= 0f) return;
+            var rt = (RectTransform)bubble.transform;
+            Vector2 pos = rt.anchoredPosition;
+            if (follow != null && worldCamera != null && uiCanvas != null)
+            {
+                Vector3 vp = worldCamera.WorldToViewportPoint(follow.position);
+                var size = uiCanvas.rect.size;
+                float halfW = bubbleHalfWidth;
+                pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y + bubbleLift + bubbleHalfHeight);
+                pos.x = Mathf.Clamp(pos.x, -size.x / 2f + halfW + screenMargin, size.x / 2f - halfW - screenMargin);
+                pos.y = Mathf.Clamp(pos.y, -size.y / 2f + 200f, size.y / 2f - 140f);
+            }
+            if (Time.unscaledTime < shakeUntil) pos += new Vector2(UnityEngine.Random.Range(-1, 2), UnityEngine.Random.Range(-1, 2)) * 6f;
+            rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
         }
     }
 }

@@ -21,10 +21,22 @@ namespace EMET
         [Header("可走范围（随缩放档位由 PixelZoomController 设置）")]
         public float minX = -8f;
         public float maxX = 8f;
+        /// <summary>失控走向玻璃时由 GlassWall 设置：之后的拉远不再把右边界收回到玻璃前。</summary>
+        public float? maxXOverride;
+        float MaxX => maxXOverride ?? maxX;
 
         /// <summary>向左连续行走的时长，驱动“按 A 的反应”失真。</summary>
         public float LeftHoldTime { get; private set; }
         public int Facing { get; private set; } = 1;
+        /// <summary>当前速度 / 正常速度（0–1），脚步声用。</summary>
+        public float Speed01 => Mathf.Abs(velocity) / Mathf.Max(0.01f, speed);
+
+        static readonly int ReadingHash = Animator.StringToHash("reading");
+
+        void OnEnable() { LetterSystem.Opened += OnLetterOpened; LetterSystem.Closed += OnLetterClosed; }
+        void OnDisable() { LetterSystem.Opened -= OnLetterOpened; LetterSystem.Closed -= OnLetterClosed; }
+        void OnLetterOpened(int n) { if (animator != null) animator.SetBool(ReadingHash, true); }
+        void OnLetterClosed(int n) { if (animator != null) animator.SetBool(ReadingHash, false); }
 
         Rigidbody2D body;
         float velocity, accelRef, logicalX;
@@ -41,7 +53,7 @@ namespace EMET
         /// <summary>直接把主角放到 x（调试、测试、过场用）。</summary>
         public void Teleport(float x)
         {
-            logicalX = Mathf.Clamp(x, minX, maxX);
+            logicalX = Mathf.Clamp(x, minX, MaxX);
             velocity = 0f;
             var p = new Vector2(Mathf.Round(logicalX * PixelsPerUnit) / PixelsPerUnit, transform.position.y);
             transform.position = p;
@@ -69,7 +81,7 @@ namespace EMET
             if (input != 0f) Facing = input > 0 ? 1 : -1;
 
             velocity = Mathf.SmoothDamp(velocity, input * maxSpeed, ref accelRef, accelTime, Mathf.Infinity, Time.fixedDeltaTime);
-            logicalX = Mathf.Clamp(logicalX + velocity * Time.fixedDeltaTime, minX, maxX);
+            logicalX = Mathf.Clamp(logicalX + velocity * Time.fixedDeltaTime, minX, MaxX);
 
             // 渲染前对齐像素网格，防止行走时亮边抖动。
             float snapped = Mathf.Round(logicalX * PixelsPerUnit) / PixelsPerUnit;

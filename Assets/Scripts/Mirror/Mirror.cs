@@ -1,3 +1,4 @@
+using System;
 using UnityEngine;
 
 namespace EMET
@@ -16,6 +17,8 @@ namespace EMET
         [SerializeField] Transform player;
 
         public int State { get; private set; }
+        public static event Action<int> Opened;   // 镜子状态
+        public static event Action Closed;
 
         public Transform PromptAnchor => promptAnchor != null ? promptAnchor : transform;
         public bool CanInteract => true;
@@ -28,8 +31,9 @@ namespace EMET
         public void Interact()
         {
             if (closeup == null) return;
-            if (closeup.IsOpen) { closeup.Close(); return; }
+            if (closeup.IsOpen) { Close(); return; }
             closeup.Open(State);
+            Opened?.Invoke(State);
             DialogueRunner.Instance?.Play($"mirror_{State}");
         }
 
@@ -37,7 +41,13 @@ namespace EMET
         {
             if (closeup == null || !closeup.IsOpen) return;
             bool walkedAway = player != null && Mathf.Abs(player.position.x - PromptAnchor.position.x) > autoCloseDistance;
-            if (walkedAway || InputGate.State == InputGateState.AutoWalk) closeup.Close();
+            if (walkedAway || InputGate.State == InputGateState.AutoWalk) Close();
+        }
+
+        void Close()
+        {
+            closeup.Close();
+            Closed?.Invoke();
         }
     }
 }

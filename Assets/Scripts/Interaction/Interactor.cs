@@ -14,6 +14,10 @@ namespace EMET
         [Tooltip("世界相机（渲染到 RenderTexture）。设了它和 uiCanvas，[E] 会跟在交互物上方。")]
         [SerializeField] Camera worldCamera;
         [SerializeField] RectTransform uiCanvas;
+        [Tooltip("主角的 Animator：按 E 互动时播一次 Interact（伸手）。")]
+        [SerializeField] Animator animator;
+
+        static readonly int InteractHash = Animator.StringToHash("interact");
 
         readonly List<IInteractable> inRange = new List<IInteractable>();
 
@@ -43,7 +47,9 @@ namespace EMET
             if (gate == null || !gate.InteractPressed) return;
 
             if (letters != null && letters.HandleInteract()) return; // 信件优先级最高
-            Current?.Interact();
+            if (Current == null) return;
+            Current.Interact();
+            if (animator != null) animator.SetTrigger(InteractHash);
         }
 
         /// <summary>世界相机画满整个屏幕（RenderTexture 拉伸），所以视口坐标直接对应 UI 画布坐标。</summary>

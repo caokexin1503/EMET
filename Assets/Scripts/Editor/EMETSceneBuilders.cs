@@ -1,5 +1,6 @@
 using System.IO;
 using System.Linq;
+using TMPro;
 using EMET.UI;
 using Unity.Cinemachine;
 using UnityEditor;
@@ -77,6 +78,7 @@ namespace EMET.EditorTools
             Set(flow, "noticeText", noticeText);
             Set(flow, "noticeContinue", cont);
             Set(flow, "principle", principle);
+            Set(flow, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
             MakeEventSystem();
         }
 
@@ -110,6 +112,7 @@ namespace EMET.EditorTools
             var pc = player.AddComponent<PlayerController2D>();
             Set(pc, "animator", player.GetComponent<Animator>());
             Set(pc, "spriteRenderer", player.GetComponent<SpriteRenderer>());
+            var playerHead = Anchor(player.transform, "Head", frameH);
 
             // 博士 Loew，第 5 分钟才出现
             var doctor = Character(world.transform, "Loew", "Loew_Idle", EMETArtImport.LoewController, new Vector2(-5.5f, 0f));
@@ -120,6 +123,15 @@ namespace EMET.EditorTools
             Set(df, "player", pc);
             Set(df, "spriteRenderer", dsr);
             Set(df, "animator", doctor.GetComponent<Animator>());
+            // 按 E 和博士说话：触发区 + Kinematic 刚体（他每帧都在动）
+            var drb = doctor.AddComponent<Rigidbody2D>();
+            drb.bodyType = RigidbodyType2D.Kinematic;
+            var dbox = doctor.AddComponent<BoxCollider2D>();
+            dbox.isTrigger = true;
+            float doctorH = dsr.sprite != null ? dsr.sprite.bounds.size.y : 2f;
+            dbox.size = new Vector2(1f, doctorH); dbox.offset = new Vector2(0, doctorH / 2f);
+            var doctorHead = Anchor(doctor.transform, "Head", doctorH);
+            Set(df, "promptAnchor", Anchor(doctor.transform, "PromptAnchor", doctorH + 0.25f));
 
             // 交互物：位置按 S01 像素
             var mirrorGo = Trigger(world.transform, "Mirror", RoomBuilder.World(158, 0), new Vector2(2.5f, 4f));
@@ -128,6 +140,12 @@ namespace EMET.EditorTools
             Set(mirror, "player", player.transform);
             var shelfGo = Trigger(world.transform, "Bookshelf", RoomBuilder.World(60, 0), new Vector2(6f, 4f));
             Set(shelfGo.AddComponent<InkInteractable>(), "promptAnchor", shelfGo.transform.Find("PromptAnchor"));
+            // 拉远后左边露出更多书架：每一档能走到的范围里都有书可以翻（同一个 bookshelf knot，按阶段换内容）
+            foreach (var sx in new[] { -60, -200, -360, -540, -720 })
+            {
+                var more = Trigger(world.transform, $"Bookshelf_{-sx}", RoomBuilder.World(sx, 0), new Vector2(4f, 4f));
+                Set(more.AddComponent<InkInteractable>(), "promptAnchor", more.transform.Find("PromptAnchor"));
+            }
 
             float glassX = RoomBuilder.World(300, 0).x;
             var glassGo = Trigger(world.transform, "Glass", new Vector2(glassX - 0.75f, 0), new Vector2(2f, 4f));
@@ -142,6 +160,8 @@ namespace EMET.EditorTools
             SetArray(glass, "crackFrames", Enumerable.Range(0, 6)
                 .Select(i => (Object)Sprite($"Assets/Art/VFX/GlassShatter/GlassCrack_{i:00}.png")).ToArray());
             Set(glass, "crackRenderer", crack);
+            SetArray(glass, "shardSprites", Enumerable.Range(0, 4)
+                .Select(i => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/VFX/GlassShatter/Shard_{i}.png")).Where(x => x != null).ToArray());
 
             // 各档 Confiner 边界：6x 正好框住 S01，1x 正好是整张 1920×1080 画布；纵向不留余量（镜头只横向跟随）
             var bounds = new GameObject("ConfinerBounds");
@@ -192,6 +212,7 @@ namespace EMET.EditorTools
             raw.transform.SetParent(screen.transform, false);
             Stretch(raw.rectTransform);
             raw.raycastTarget = false;
+            FrameCrack(screen.transform, systems);
 
             var zoom = new GameObject("PixelZoom").AddComponent<PixelZoomController>();
             zoom.transform.SetParent(systems.transform);
@@ -217,8 +238,18 @@ namespace EMET.EditorTools
 
             var bubble = new GameObject("DialogueBubble", typeof(RectTransform), typeof(CanvasGroup));
             bubble.transform.SetParent(ui.transform, false);
-            var line = MakeText(bubble.transform, "Line", "", new Vector2(0, 320), 34);
-            line.rectTransform.sizeDelta = new Vector2(1400, 200);
+            ((RectTransform)bubble.transform).anchoredPosition = new Vector2(0, 320);
+            var bubbleBg = UiImage(bubble.transform, "Background", null, new Vector2(600, 90), Vector2.zero);
+            bubbleBg.color = new Color(0.05f, 0.05f, 0.09f, 0.82f);
+            var line = MakeText(bubble.transform, "Line", "", Vector2.zero, 34);
+            line.rectTransform.sizeDelta = new Vector2(900, 200);
+            line.textWrappingMode = TextWrappingModes.Normal;
+            // 博士立绘贴在气泡底板左边（底板随句子变宽，立绘跟着走）
+            var portrait = UiImage(bubbleBg.transform, "Portrait", null, new Vector2(64 * 3, 64 * 3), Vector2.zero);
+            portrait.rectTransform.anchorMin = portrait.rectTransform.anchorMax = new Vector2(0, 0.5f);
+            portrait.rectTransform.pivot = new Vector2(1, 0.5f);
+            portrait.rectTransform.anchoredPosition = new Vector2(-12, 0);
+            portrait.preserveAspect = true;
 
             // 左上角信件图标（16×16 → ×6）
             var envelope = UiImage(ui.transform, "LetterIcon", Sprite(UiDir + "UI_Envelope_00.png"), new Vector2(96, 96), Vector2.zero);
@@ -232,11 +263,27 @@ namespace EMET.EditorTools
             count.rectTransform.anchoredPosition = new Vector2(48, -48);
             count.gameObject.SetActive(false);
             Set(icon, "count", count);
+            envelope.gameObject.AddComponent<CanvasGroup>();
             envelope.gameObject.SetActive(false);
+
+            // 左上角计时（1 秒 = 1 飞船年）与“过了多少年”提示
+            var counter = MakeText(ui.transform, "PlaytimeCounter", "0s", Vector2.zero, 28);
+            counter.alignment = TMPro.TextAlignmentOptions.Left;
+            var counterRt = counter.rectTransform;
+            counterRt.anchorMin = counterRt.anchorMax = counterRt.pivot = new Vector2(0, 1);
+            counterRt.anchoredPosition = new Vector2(150, -40);
+            var yearHint = MakeText(ui.transform, "YearHint", "", Vector2.zero, 26);
+            yearHint.alignment = TMPro.TextAlignmentOptions.TopLeft;
+            var hintRt = yearHint.rectTransform;
+            hintRt.anchorMin = hintRt.anchorMax = hintRt.pivot = new Vector2(0, 1);
+            hintRt.anchoredPosition = new Vector2(150, -84);
+            hintRt.sizeDelta = new Vector2(900, 160);
 
             var letterRoot = new GameObject("LetterPanelRoot", typeof(RectTransform));
             letterRoot.transform.SetParent(ui.transform, false);
             Stretch((RectTransform)letterRoot.transform);
+            var letterPanels = new Object[4];
+            for (int i = 0; i < 4; i++) letterPanels[i] = LetterPanel(letterRoot.transform, (LetterStyle)i);
 
             var closeup = MirrorPanel(ui.transform);
             Set(mirror, "closeup", closeup);
@@ -245,16 +292,189 @@ namespace EMET.EditorTools
             Set(dialogue, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
             Set(dialogue, "text", line);
             Set(dialogue, "bubble", bubble.GetComponent<CanvasGroup>());
+            Set(dialogue, "worldCamera", cam);
+            Set(dialogue, "uiCanvas", ui.GetComponent<RectTransform>());
+            Set(dialogue, "playerHead", playerHead);
+            Set(dialogue, "doctorHead", doctorHead);
+            Set(dialogue, "bubbleBackground", bubbleBg);
+            Set(dialogue, "portrait", portrait);
+            SetArray(dialogue, "moodPortraits", new[] { "Smile", "Neutral", "Worried", "Grave" }
+                .Select(n => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Sprites/Characters/Portraits/Portrait_Loew_{n}.png")).ToArray());
+
+            var hud = Child<PlaytimeHUD>(systems, "PlaytimeHUD");
+            Set(hud, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
+            Set(hud, "counter", counter);
+            Set(hud, "hint", yearHint);
+
+            var ambient = Child<AmbientLines>(systems, "AmbientLines");
+            Set(ambient, "player", pc);
+
+            var audio = Child<AudioDirector>(systems, "AudioDirector");
+            Set(audio, "player", pc);
+            WireAudio(audio);
 
             var letters = Child<LetterSystem>(systems, "LetterSystem");
             Set(letters, "icon", envelope.gameObject);
-            Set(letters, "panelRoot", letterRoot.transform);
+            SetArray(letters, "stylePanels", letterPanels);
+            Set(letters, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
 
             var interactor = player.AddComponent<Interactor>();
             Set(interactor, "letters", letters);
             Set(interactor, "prompt", prompt.gameObject);
             Set(interactor, "worldCamera", cam);
             Set(interactor, "uiCanvas", ui.GetComponent<RectTransform>());
+            Set(interactor, "animator", player.GetComponent<Animator>());
+        }
+
+        static Transform Anchor(Transform parent, string name, float y)
+        {
+            var t = new GameObject(name).transform;
+            t.SetParent(parent, false);
+            t.localPosition = new Vector3(0, y, 0);
+            return t;
+        }
+
+        // ================= 信件面板：4 种样式 =================
+        static readonly Color32 ArchiveInk = new Color32(0x2B, 0x21, 0x18, 0xFF);
+        static readonly Color32 ManuscriptInk = new Color32(0x1F, 0x2A, 0x44, 0xFF);
+        static readonly Color32 CorruptInk = new Color32(0x3A, 0x10, 0x10, 0xFF);
+
+        /// <summary>
+        /// 全屏信件：暗幕 + 纸面（1320×960）+ 抬头 / 正文 / “[E]”提示。纸张底纹按 ×6 平铺（1 美术像素 = 6 参考像素）。
+        /// PLACEHOLDER：手写稿和乱码还没有手写字体，暂用 TMP 默认字体的斜体。
+        /// </summary>
+        static LetterView LetterPanel(Transform parent, LetterStyle style)
+        {
+            var root = new GameObject($"Letter_{style}", typeof(RectTransform));
+            root.transform.SetParent(parent, false);
+            Stretch((RectTransform)root.transform);
+            var dim = root.AddComponent<Image>();
+            dim.color = new Color(0, 0, 0, 0.88f);
+            dim.raycastTarget = false;
+
+            Sprite paperSprite = style switch
+            {
+                LetterStyle.ArchiveReport => Sprite("Assets/Art/Sprites/UI/Letters/Paper_Archival.png"),
+                LetterStyle.Manuscript => Sprite("Assets/Art/Sprites/UI/Letters/Paper_Letter.png"),
+                LetterStyle.Corrupted => Sprite("Assets/Art/Sprites/UI/Letters/Paper_Letter.png"),
+                _ => null,
+            };
+            var paper = UiImage(root.transform, "Paper", paperSprite, new Vector2(1320, 960), Vector2.zero);
+            if (paperSprite != null)
+            {
+                paper.type = Image.Type.Tiled;
+                paper.pixelsPerUnitMultiplier = 100f / (RoomBuilder.PPU * ArtPx);
+                paper.color = style == LetterStyle.Corrupted ? new Color(0.78f, 0.74f, 0.72f) : Color.white;
+            }
+            else paper.color = new Color32(0x05, 0x0A, 0x07, 0xFF);   // 系统日志：黑底
+
+            Color ink = style switch
+            {
+                LetterStyle.SystemLog => (Color)TerminalGreen,
+                LetterStyle.ArchiveReport => (Color)ArchiveInk,
+                LetterStyle.Manuscript => (Color)ManuscriptInk,
+                _ => (Color)CorruptInk,
+            };
+
+            var header = MakeText(paper.transform, "Header", "", Vector2.zero, 26);
+            var hrt = header.rectTransform;
+            hrt.anchorMin = new Vector2(0, 1); hrt.anchorMax = new Vector2(1, 1); hrt.pivot = new Vector2(0.5f, 1);
+            hrt.offsetMin = new Vector2(80, -100); hrt.offsetMax = new Vector2(-80, -40);
+            header.alignment = TMPro.TextAlignmentOptions.TopLeft;
+            header.color = style == LetterStyle.SystemLog ? (Color)Dust : ink;
+
+            var body = MakeText(paper.transform, "Body", "", Vector2.zero, 30);
+            var brt = body.rectTransform;
+            brt.anchorMin = Vector2.zero; brt.anchorMax = Vector2.one;
+            brt.offsetMin = new Vector2(80, 90); brt.offsetMax = new Vector2(-80, -120);
+            body.alignment = TMPro.TextAlignmentOptions.TopLeft;
+            body.textWrappingMode = TextWrappingModes.Normal;
+            body.enableAutoSizing = true;
+            body.fontSizeMin = 18; body.fontSizeMax = 32;
+            body.paragraphSpacing = 14;
+            body.color = ink;
+
+            var footer = MakeText(paper.transform, "Footer", "[E]", Vector2.zero, 24);
+            var frt = footer.rectTransform;
+            frt.anchorMin = frt.anchorMax = frt.pivot = new Vector2(1, 0);
+            frt.anchoredPosition = new Vector2(-60, 30);
+            frt.sizeDelta = new Vector2(200, 50);
+            footer.alignment = TMPro.TextAlignmentOptions.BottomRight;
+            footer.color = style == LetterStyle.SystemLog ? (Color)Dust : ink;
+
+            if (style == LetterStyle.ArchiveReport)
+            {
+                var seal = UiImage(paper.transform, "Seal", Sprite(UiDir + "UI_Stamp_Seal.png"), new Vector2(32 * ArtPx, 32 * ArtPx), Vector2.zero);
+                var srt = seal.rectTransform;
+                srt.anchorMin = srt.anchorMax = new Vector2(1, 0);
+                srt.anchoredPosition = new Vector2(-220, 150);
+                srt.localRotation = Quaternion.Euler(0, 0, -12f);
+                seal.color = new Color(1, 1, 1, 0.8f);
+            }
+
+            var view = root.AddComponent<LetterView>();
+            SetInt(view, "style", (int)style);
+            Set(view, "header", header);
+            Set(view, "body", body);
+            Set(view, "footer", footer);
+            SetFloat(view, "charsPerSecond", style == LetterStyle.SystemLog ? 90f : 0f);
+            SetFloat(view, "corruptRatio", style == LetterStyle.Corrupted ? 0.06f : 0f);
+            SetFloat(view, "jitter", style == LetterStyle.Corrupted ? 6f : 0f);
+            SetFloat(view, "tiltPerLetter", style == LetterStyle.Manuscript ? 0.5f : 0f);
+            root.SetActive(false);
+            return view;
+        }
+
+        /// <summary>画框裂缝：铺满屏幕，在世界画面上、UI 下面。遮罩染成虚空色，亮边叠在上面。</summary>
+        static void FrameCrack(Transform screen, GameObject systems)
+        {
+            var mask = UiImage(screen, "FrameCrack_Mask", null, Vector2.zero, Vector2.zero);
+            Stretch(mask.rectTransform);
+            var edge = UiImage(screen, "FrameCrack_Edge", null, Vector2.zero, Vector2.zero);
+            Stretch(edge.rectTransform);
+            var overlay = Child<FrameCrackOverlay>(systems, "FrameCrack");
+            Set(overlay, "mask", mask);
+            Set(overlay, "edge", edge);
+            SetArray(overlay, "maskStages", Enumerable.Range(0, 3).Select(i => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/VFX/FrameCrack/FrameCrack_mask_{i}.png")).ToArray());
+            SetArray(overlay, "edgeStages", Enumerable.Range(0, 3).Select(i => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/VFX/FrameCrack/FrameCrack_edge_{i}.png")).ToArray());
+        }
+
+        /// <summary>有正式音频就接上（Assets/Audio/...），没有就留空，运行时用合成占位音。</summary>
+        static void WireAudio(AudioDirector audio)
+        {
+            AudioClip Clip(string pathNoExt)
+            {
+                foreach (var ext in new[] { ".wav", ".ogg", ".mp3", ".aif" })
+                {
+                    var c = AssetDatabase.LoadAssetAtPath<AudioClip>(pathNoExt + ext);
+                    if (c != null) return c;
+                }
+                return null;
+            }
+            var so = new SerializedObject(audio);
+            var music = so.FindProperty("music");
+            var tracks = new[] { "ambient_gentle", "ambient_sermon", "ambient_fanatic", "ambient_gloomy", "doubt" };
+            music.arraySize = tracks.Length;
+            for (int i = 0; i < tracks.Length; i++)
+            {
+                var el = music.GetArrayElementAtIndex(i);
+                el.FindPropertyRelative("name").stringValue = tracks[i];
+                el.FindPropertyRelative("clip").objectReferenceValue = Clip("Assets/Audio/Music/" + tracks[i]);
+            }
+            void One(string field, string path) => so.FindProperty(field).objectReferenceValue = Clip(path);
+            One("shipHum", "Assets/Audio/Ambience/ship_hum");
+            One("letterChime", "Assets/Audio/UI/letter_chime");
+            One("swallowedClick", "Assets/Audio/UI/click");
+            One("typeTick", "Assets/Audio/UI/type");
+            One("glassCrack", "Assets/Audio/SFX/glass_crack");
+            One("glassShatter", "Assets/Audio/SFX/glass_shatter");
+            One("doctorVanish", "Assets/Audio/SFX/doctor_vanish");
+            One("breathing", "Assets/Audio/SFX/breathing");
+            var steps = Enumerable.Range(1, 6).Select(i => Clip($"Assets/Audio/Footsteps/wood_{i:00}")).Where(c => c != null).ToArray();
+            var sp = so.FindProperty("footstepsWood");
+            sp.arraySize = steps.Length;
+            for (int i = 0; i < steps.Length; i++) sp.GetArrayElementAtIndex(i).objectReferenceValue = steps[i];
+            so.ApplyModifiedPropertiesWithoutUndo();
         }
 
         /// <summary>镜子特写：外框 272×360、画面 240×320 放在外框 (16,24)，整体 ×3 = 816×1080。</summary>

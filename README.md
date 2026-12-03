@@ -30,7 +30,7 @@ Unity 6.3 LTS (6000.3.29f1) · URP · Windows / macOS (Steam)
 ```
 Assets/
   Scripts/      EMET.Runtime 程序集
-    Core/         GameDirector（主时钟）、GamePhase、Observation（观测值）、CompletionFlag、SceneLoader、BootFlow
+    Core/         GameDirector（主时钟）、GamePhase、Observation（观测值）、CompletionFlag、SceneLoader
     Timeline/     TimelineConfig（ScriptableObject）、TimelineEvent
     Input/        InputGate（Full / NoA / AutoWalk / WOnly / Driven / None）
     Player/ Doctor/ Interaction/ Dialogue/ Letters/ Mirror/ CameraSystem/
@@ -49,6 +49,8 @@ Assets/
 `Field3D` 开头复用同一个守则组件（`do not harm humans` 褪去），结尾 `EndSequence` 打出 `mov`、光标闪 3 次后写通关标记回到标题。
 
 所有“终端”文字用自绘的 5×7 等宽像素字 **EMET Mono**（`PixelText` 组件，1 字像素 = 1 美术像素，原创字模无授权问题）。改字形：编辑 `Tools/PixelFont/glyphs.py`，运行 `python3 Tools/PixelFont/gen.py` 重新生成 `PixelFontData.cs` 和预览图。对话气泡和信件暂时仍用 TMP 默认字体。
+
+2D 段功能清单、占位素材和待定事项见 [`Docs/2D_Status.md`](Docs/2D_Status.md)。
 
 ## 美术接入
 

@@ -30,6 +30,8 @@ namespace EMET.UI
         [SerializeField, TextArea(3, 6)] string notice =
             "This journey takes about two hours.\nIt cannot be paused or saved.\n\nContent warning:\nthis story deals with suicide.";
         [SerializeField] float noticeMinSeconds = 3f;
+        [Tooltip("main.json：提示屏文字以 Ink knot screen_notice 为准，上面的 notice 只是没接 Ink 时的后备。")]
+        [SerializeField] TextAsset inkJson;
 
         [Header("守则")]
         [SerializeField] PrincipleSequence principle;
@@ -64,10 +66,30 @@ namespace EMET.UI
             }
             if (titleGroup != null) titleGroup.alpha = 1f;
             if (noticeGroup != null) { noticeGroup.alpha = 0f; noticeGroup.gameObject.SetActive(false); }
+            notice = NoticeFromInk(inkJson) ?? notice;
             if (noticeText != null) noticeText.Text = notice;
             if (principle != null) principle.gameObject.SetActive(false);
             if (principle != null && typeSound != null) principle.CharTyped += _ => typeSound.Play();
             if (begin != null) begin.Clicked.AddListener(Begin);
+        }
+
+        /// <summary>读 Ink knot screen_notice；“Content …”一行前空一行。</summary>
+        public static string NoticeFromInk(TextAsset json)
+        {
+            if (json == null) return null;
+            var story = new Ink.Runtime.Story(json.text);
+            if (!story.mainContentContainer.namedContent.ContainsKey("screen_notice")) return null;
+            story.ChoosePathString("screen_notice");
+            var lines = story.ContinueMaximally().Trim().Split('\n');
+            var sb = new System.Text.StringBuilder();
+            for (int i = 0; i < lines.Length; i++)
+            {
+                string l = lines[i].Trim();
+                if (l.Length == 0) continue;
+                if (sb.Length > 0) sb.Append(l.StartsWith("Content") ? "\n\n" : "\n");
+                sb.Append(l);
+            }
+            return sb.Length > 0 ? sb.ToString() : null;
         }
 
         void Update()

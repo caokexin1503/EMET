@@ -81,8 +81,9 @@ SECTIONS = [
         ("mirror_5", "镜子 · 状态 5 触手（1:35–1:48）"),
         ("bookshelf", "书架（左，过去和记忆）"),
         ("glass_gaze", "玻璃（右，宇宙和未来）"),
+        ("doctor_talk", "博士（按 E 搭话，主角开口、博士回答）"),
     ]),
-    ("台词池", "需要程序接入触发（见文末说明）。", [
+    ("台词池", "由 AmbientLines 触发，只在没有别的对话时插一句。", [
         ("pool_dont_look_back", "按 A 往回走超过 2 秒，每阶段第一次，冷却 90 秒"),
         ("pool_idle_return", "长时间不动后再次移动"),
     ]),
@@ -207,10 +208,10 @@ def main():
         "## 说明",
         "",
         "- 左上角一直显示已游玩秒数；0:03:30 弹出年份提示，此后计时旁常驻 YEAR（飞船年 = 已游玩秒数，信件抬头同一个数）。带 `#show_year` 的台词播放时，左上角闪出当前年份。",
-        "- 时间轴（`TimelineConfig`）已经接上：苏醒两段、九段幕间（含两则寓言）、疑虑四段。信件反应在关闭信件时自动触发，镜子、书架、玻璃按 E 触发。",
-        "- 还没有程序接入的：`pool_dont_look_back`（按 A 往回走）、`pool_idle_return`（长时间不动后再走）、"
-        "`screen_principle` / `screen_principle_field` / `screen_end`（黑屏打字）。文字已经写好，等对应脚本调用 knot。",
-        "- 演出 tag `#flicker` `#thought` `#voice:player` `#doctor_vanish` `#fade` 目前没有表现层处理，只是标记，不影响播放。",
+        "- 时间轴（`TimelineConfig`）已经接上：苏醒两段、九段幕间（含两则寓言）、疑虑四段。信件反应在关闭信件时自动触发，镜子、书架、玻璃、博士按 E 触发。",
+        "- 台词池：`pool_dont_look_back`（向左走超过 2 秒，每阶段第一次必定触发，之后冷却 90 秒）、`pool_idle_return`（不动超过 20 秒后再动）。提示屏读 `screen_notice`。",
+        "- `screen_principle` / `screen_principle_field` / `screen_end` 的文字和代码里的守则、mov 一致，黑屏打字仍由 PrincipleSequence / EndSequence 播放。",
+        "- 演出 tag：`#thought` 斜体加括号、偏暗；`#voice:player` 博士的话用主角的气泡样式、不出立绘；`#flicker` 博士闪一阵；`#doctor_vanish` 博士按像素块溶解；`#shake` 气泡抖动；`#mood` 换博士立绘。`#fade` 属于 3D 段。",
         "- 开场双关 “你不是一个人” 英文用 *You're not a lone man*：听上去是 alone，字面是 “不是一个人（man）”。",
         "",
     ]
