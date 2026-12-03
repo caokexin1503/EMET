@@ -11,6 +11,8 @@ namespace EMET
         public const string Boot = "Boot";
         public const string Ship2D = "Ship2D";
         public const string Field3D = "Field3D";
+        /// <summary>走进玻璃之后的 3D 段（PhilC 2026-12-03 选定：像素黄昏麦田 + 腾空 + 结尾画）。</summary>
+        public const string Field3DStyleB = "Field3D_StyleB";
 
         static SceneLoader instance;
         Image fade;

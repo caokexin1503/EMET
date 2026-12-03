@@ -277,6 +277,9 @@ namespace EMET.EditorTools
                 }
                 scenes.Add(new EditorBuildSettingsScene(path, true));
             }
+            // 走进玻璃之后的 3D 段（EMET > Build Field3D StyleB Test 生成）
+            const string styleB = "Assets/Scenes/Field3D_StyleB.unity";
+            if (File.Exists(styleB)) scenes.Add(new EditorBuildSettingsScene(styleB, true));
             EditorBuildSettings.scenes = scenes.ToArray();
         }
 

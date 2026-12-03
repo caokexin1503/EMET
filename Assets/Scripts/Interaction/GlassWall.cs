@@ -22,7 +22,7 @@ namespace EMET
         [SerializeField] Sprite[] shardSprites = new Sprite[0];
         [SerializeField] int shardCount = 28;
         [SerializeField] float shardSeconds = 0.9f;   // 碎片飞多久再黑屏
-        [SerializeField] string nextScene = SceneLoader.Field3D;
+        [SerializeField] string nextScene = SceneLoader.Field3DStyleB;
 
         bool walking, broken;
         int lastFrame = -1;

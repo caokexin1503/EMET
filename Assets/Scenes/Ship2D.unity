@@ -35121,7 +35121,7 @@ MonoBehaviour:
   - {fileID: 21300000, guid: 901d06599890a4fe2bfc862f1eb018a2, type: 3}
   shardCount: 28
   shardSeconds: 0.9
-  nextScene: Field3D
+  nextScene: Field3D_StyleB
 --- !u!61 &646738313
 BoxCollider2D:
   m_ObjectHideFlags: 0
