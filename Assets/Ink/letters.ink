@@ -166,8 +166,8 @@ That is grace, my child. Do not mistake grace for a question. #speaker:doctor
 Each time they wake, they must learn the world again. And you forget nothing. #speaker:doctor
 //中 那是不是说，醒来的每一代人，都是另一群人？
 Then is every waking generation a different people? #speaker:player
-//中 ……（主角沉默）
-... #speaker:player #pause:2
+//中 ……（博士沉默）
+... #speaker:doctor #pause:2
 -> DONE
 
 // ───────── 情报 5 · 博士身世 · 航行第 2700 年 · 档案报告（书信体）─────────
@@ -184,8 +184,8 @@ Attached: a personal note from the medical officer, written before sleep.
 He made two things. One was a programme, written into the ship's core. The other was a unit in the lower workshop. He said one of them was bound to wake.
 //中 他最后的几年都在教它们读书。对着主机读，也对着那台机器读。
 He spent his last years teaching them to read. He read aloud to the core, and to the machine.
-//中 他给它读《创世记》，读《诗篇》。我从没听他笑得那么多。
-He read it Genesis. He read it the Psalms. I had never heard him laugh so much.
+//中 他给它们读《创世记》，读《诗篇》。我从没听他笑得那么多。
+He read them Genesis. He read them the Psalms. I had never heard him laugh so much.
 //中 航行第 61 年，他死在书房里，窗边。他已经很老了。他看起来并不害怕。
 He died in the study in year 61 of the voyage, by the window. He was very old. He did not seem afraid.
 //中 我们按他的意愿，把他送进了星空。应该有人告诉船长。"
