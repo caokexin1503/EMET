@@ -150,6 +150,33 @@ namespace EMET.EditorTools.StyleB
             text.color = new Color(1f, 0.97f, 0.92f, 0.92f);
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            // Waking up: eyelid colour, darkness, dithered vignette — over the frame, under the text
+            var wakeGo = new GameObject("Wake", typeof(RectTransform), typeof(StyleBWake)) { layer = UILayer };
+            wakeGo.transform.SetParent(rawGo.transform, false);
+            wakeGo.transform.SetSiblingIndex(0);
+            StretchRect(wakeGo.GetComponent<RectTransform>());
+            Image WakeLayer(string name)
+            {
+                var g = new GameObject(name, typeof(RectTransform), typeof(Image)) { layer = UILayer };
+                g.transform.SetParent(wakeGo.transform, false);
+                StretchRect(g.GetComponent<RectTransform>());
+                var img = g.GetComponent<Image>();
+                img.color = Color.black;
+                img.raycastTarget = false;
+                return img;
+            }
+            var wakeVigGo = new GameObject("Vignette", typeof(RectTransform), typeof(RawImage)) { layer = UILayer };
+            wakeVigGo.transform.SetParent(wakeGo.transform, false);
+            StretchRect(wakeVigGo.GetComponent<RectTransform>());
+            wakeVigGo.GetComponent<RawImage>().raycastTarget = false;
+            var wakeDark = WakeLayer("Dark");
+            wakeVigGo.transform.SetAsLastSibling();
+            var wakeLid = WakeLayer("Lid");
+            var wake = wakeGo.GetComponent<StyleBWake>();
+            Set(wake, "lid", wakeLid);
+            Set(wake, "dark", wakeDark);
+            Set(wake, "vignette", wakeVigGo.GetComponent<RawImage>());
+
             // "principle:" comes first, in the same centred spot (PhilC 2026-12-03)
             var principleGo = Object.Instantiate(promptGo, rawGo.transform, false);
             principleGo.name = "Principle";
@@ -225,6 +252,7 @@ namespace EMET.EditorTools.StyleB
             Set(seq, "atmosphere", atmo);
             Set(seq, "pixel", pixel);
             Set(seq, "world", world);
+            Set(seq, "wake", wake);
             Set(seq, "principlePrompt", principleGroup);
             Set(seq, "prompt", promptGroup);
             Set(seq, "whiteOverlay", whiteGroup);
@@ -356,6 +384,11 @@ namespace EMET.EditorTools.StyleB
             p.arraySize = values.Length;
             for (int i = 0; i < values.Length; i++) p.GetArrayElementAtIndex(i).objectReferenceValue = values[i];
             so.ApplyModifiedPropertiesWithoutUndo();
+        }
+    
+        static void StretchRect(RectTransform r)
+        {
+            r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
         }
     }
 }

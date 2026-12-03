@@ -35,8 +35,18 @@ namespace EMET.StyleB
         [Tooltip("The 2D end card (black letterbox + the 320x180 image), over the white overlay (alpha = cross-fade).")]
         [SerializeField] CanvasGroup endCard;
 
+        [Tooltip("Waking-up overlay (black → eyelid glow → breathing tunnel vision → normal).")]
+        [SerializeField] StyleBWake wake;
+
+        [Header("0. Wake (PhilC 2026-12-03)")]
+        [Tooltip("Pure black, s.")] public float wakeBlack = 1.5f;
+        [Tooltip("Light through closed eyelids: black warms to a dim red glow that breathes, s.")] public float wakeLid = 3.5f;
+        [Tooltip("Eyes open: the picture is dark, the edges close in and open up with each breath, s.")] public float wakeTunnel = 7f;
+        [Tooltip("Only a faint darkness at the edges is left, then normal, s.")] public float wakeSettle = 3.5f;
+        [Tooltip("One breath (in + out), s.")] public float breathPeriod = 3.6f;
+
         [Header("1. Idle")]
-        [Tooltip("Standing still before the text, s.")] public float idleDuration = 4f;
+        [Tooltip("Standing still after waking, before the text, s.")] public float idleDuration = 1.5f;
 
         [Header("2. Prompt (\"principle:\", then \"move forward\")")]
         [Tooltip("How long \"principle:\" stays fully visible before it fades out, s.")] public float principleHold = 1.4f;
@@ -117,9 +127,10 @@ namespace EMET.StyleB
         public float SequenceTime { get; private set; }
         public float Speed => runner != null ? runner.speed : 0f;
 
-        public float PromptStart => idleDuration;
+        public float WakeEnd => wakeBlack + wakeLid + wakeTunnel + wakeSettle;
+        public float PromptStart => WakeEnd + idleDuration;
         /// <summary>"principle:" has faded out; "move forward" starts fading in.</summary>
-        public float PrincipleEnd => idleDuration + promptFadeIn + principleHold + promptFadeOut;
+        public float PrincipleEnd => PromptStart + promptFadeIn + principleHold + promptFadeOut;
         public float WalkStart => PrincipleEnd + promptFadeIn + promptHold;
         public float PromptEnd => WalkStart + promptFadeOut;
         public float LiftStart => WalkStart + accelDuration;
@@ -190,6 +201,43 @@ namespace EMET.StyleB
         static float EaseOut(float u) => 1f - Mathf.Pow(1f - Mathf.Clamp01(u), 2.2f);
         static float Smooth(float a, float b, float x) => Mathf.SmoothStep(0f, 1f, Mathf.InverseLerp(a, b, x));
 
+        /// <summary>
+        /// Waking up. Breath b = 0 (out) .. 1 (in): breathing in pushes the dark edge back and lifts the darkness a little.
+        /// </summary>
+        void ApplyWake(float t)
+        {
+            if (wake == null) return;
+            float b = 0.5f - 0.5f * Mathf.Cos(2f * Mathf.PI * Mathf.Max(0f, t - wakeBlack) / Mathf.Max(0.5f, breathPeriod));
+            float lidEnd = wakeBlack + wakeLid, tunnelEnd = lidEnd + wakeTunnel, end = WakeEnd;
+            if (t < wakeBlack) { wake.Apply(1f, 0f, 1f, 1f); return; }
+            if (t < lidEnd)
+            {
+                float u = Smooth(wakeBlack, lidEnd, t);
+                wake.Apply(1f, u * Mathf.Lerp(0.55f, 1f, b), 1f, 1f);
+                return;
+            }
+            if (t < tunnelEnd)
+            {
+                // the eyelids part over the first 1.2 s (glow fades out), the picture is dark and narrow, breathing
+                float open = Smooth(lidEnd, lidEnd + 1.2f, t);
+                float u = Smooth(lidEnd, tunnelEnd, t);
+                float darkness = Mathf.Lerp(0.65f, 0.3f, u) - 0.12f * b;
+                float tunnel = Mathf.Lerp(1f, 0.6f, u) - 0.22f * b;
+                wake.Apply(1f - open, 1f, darkness, tunnel);
+                return;
+            }
+            if (t < end)
+            {
+                float u = Smooth(tunnelEnd, end, t);
+                float k = 1f - u;
+                // edges shrink to a faint rim over the first 60 %, then the rim fades away
+                float rim = Mathf.Lerp(0.6f, 0.12f, Mathf.Clamp01(u / 0.6f)) * Mathf.Clamp01((1f - u) / 0.4f);
+                wake.Apply(0f, 0f, Mathf.Lerp(0.3f, 0f, u) - 0.06f * b * k, rim - 0.12f * b * k);
+                return;
+            }
+            wake.Apply(0f, 0f, 0f, 0f);
+        }
+
         /// <summary>Sets every driven value from <see cref="SequenceTime"/>.</summary>
         void Apply()
         {
@@ -203,6 +251,8 @@ namespace EMET.StyleB
                   : t < CardStart ? Phase.Whiteout
                   : t < EndTime ? Phase.EndCard
                   : Phase.End;
+
+            ApplyWake(t);
 
             // prompt alpha: "principle:" fades in, holds, fades out; then "move forward" fades in, holds, and the walk
             // starts as it fades out. Both lines sit in the same centred spot.

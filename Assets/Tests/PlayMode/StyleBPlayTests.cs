@@ -133,6 +133,8 @@ namespace EMET.Tests
             Assert.LessOrEqual(maxNudgeYaw, seq.lookbackYawRange + 0.01f, "look-back yaw nudge stays within the limit");
             Assert.LessOrEqual(maxNudgePitch, seq.lookbackPitchRange + 0.01f, "look-back pitch nudge stays within the limit");
             Assert.Less(maxReturnLook, 0.5f, "turn back is scripted (mouse let go by its end)");
+            Assert.IsNotNull(Object.FindFirstObjectByType<StyleBWake>(), "waking-up overlay in the scene");
+            Assert.GreaterOrEqual(seq.PromptStart, seq.WakeEnd, "text only after the eyes are open");
             Assert.IsFalse(seq.showEndCard, "the game ends on the white (no 2D end card)");
             Assert.IsFalse(cardSeen, "no end card phase");
             Assert.AreEqual(0f, Object.FindFirstObjectByType<StyleBEndCard>().GetComponent<CanvasGroup>().alpha, 1e-4f, "end card stays hidden");
