@@ -72,6 +72,8 @@ namespace EMET
 
         IEnumerator Shatter()
         {
+            // E 一定要先淡完（UNIT: MET），再碎：主角 3 秒内就走到玻璃时也一样
+            while (EmetFade.Alpha > 0f) yield return null;
             Shattered?.Invoke();
             if (crackRenderer != null) crackRenderer.enabled = false;
             if (player != null) player.GetComponent<SpriteRenderer>().enabled = false;   // 他穿过玻璃，走进星空

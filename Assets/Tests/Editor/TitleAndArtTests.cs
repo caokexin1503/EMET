@@ -35,7 +35,7 @@ namespace EMET.Tests
         [Test]
         public void CharacterSheetsAreSlicedIntoSquareFrames()
         {
-            foreach (var (sheet, n, size) in new[] { ("Adam_Walk", 8, 36), ("Adam_Idle", 4, 36), ("Loew_Walk", 8, 32), ("Loew_Talk", 4, 32) })
+            foreach (var (sheet, n, size) in new[] { ("Adam_Walk", 8, 80), ("Adam_Idle", 4, 80), ("Loew_Walk", 8, 72), ("Loew_Talk", 4, 72) })
             {
                 var path = $"Assets/Art/Sprites/Characters/{sheet}_Sheet.png";
                 var sprites = AssetDatabase.LoadAllAssetsAtPath(path).OfType<Sprite>().ToArray();
