@@ -45,6 +45,24 @@ MonoBehaviour:
     floatParam: 4
     stringParam: ambient_gentle
     note: 
+  - time: 63
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: awake_first_thought
+    note: 
+  - time: 180
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: awake_alone
+    note: 
+  - time: 210
+    type: 8
+    intParam: 0
+    floatParam: 0
+    stringParam: 
+    note: 
   - time: 300
     type: 1
     intParam: 1
@@ -81,12 +99,24 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: "\u9636\u6BB5\u56DB\uFF1A\u822A\u884C"
+  - time: 600
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_10
+    note: 
   - time: 900
     type: 1
     intParam: 2
     floatParam: 0
     stringParam: 
     note: "\u822A\u901F"
+  - time: 1200
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_20
+    note: 
   - time: 1500
     type: 1
     intParam: 3
@@ -105,6 +135,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: "\u7B2C 2 \u6B21\u62C9\u8FDC"
+  - time: 1800
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_30
+    note: 
   - time: 2100
     type: 7
     intParam: 0
@@ -123,6 +159,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: 
+  - time: 2400
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_40
+    note: 
   - time: 2700
     type: 4
     intParam: 3
@@ -135,6 +177,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: "\u535A\u58EB\u8EAB\u4E16"
+  - time: 3000
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_50
+    note: 
   - time: 3300
     type: 1
     intParam: 6
@@ -158,6 +206,12 @@ MonoBehaviour:
     intParam: 0
     floatParam: 8
     stringParam: ambient_fanatic
+    note: 
+  - time: 3600
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_60
     note: 
   - time: 3900
     type: 1
@@ -183,6 +237,12 @@ MonoBehaviour:
     floatParam: 8
     stringParam: ambient_gloomy
     note: 
+  - time: 4200
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_70
+    note: 
   - time: 4500
     type: 3
     intParam: 3
@@ -195,6 +255,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: "\u610F\u8BC6\u63A8\u8FDB"
+  - time: 4800
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_80
+    note: 
   - time: 5100
     type: 1
     intParam: 9
@@ -213,6 +279,12 @@ MonoBehaviour:
     floatParam: 0
     stringParam: 
     note: "\u7B2C 5 \u6B21\u62C9\u8FDC\uFF0C\u753B\u6846\u88C2\u7F1D"
+  - time: 5400
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: interlude_90
+    note: 
   - time: 5700
     type: 0
     intParam: 4
@@ -236,6 +308,30 @@ MonoBehaviour:
     intParam: 0
     floatParam: 6
     stringParam: doubt
+    note: 
+  - time: 5820
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doubt_01
+    note: 
+  - time: 6000
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doubt_02
+    note: 
+  - time: 6180
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doubt_03
+    note: 
+  - time: 6330
+    type: 2
+    intParam: 0
+    floatParam: 0
+    stringParam: doubt_04
     note: 
   - time: 6480
     type: 2

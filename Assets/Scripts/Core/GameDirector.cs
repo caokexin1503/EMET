@@ -24,12 +24,14 @@ namespace EMET
         public static event Action<DoctorMood> DoctorMoodChanged;
         public static event Action<InputGateState> InputGateRequested;
         public static event Action<string, float> MusicRequested;
+        public static event Action YearHintRequested;
 
         /// <summary>对话系统在播放时置为 true；期间到点的事件排队。</summary>
         public static bool DialogueBusy { get; set; }
 
         public float Elapsed { get; private set; }
-        public float ShipYear => Mathf.Max(0f, Elapsed - (config != null ? config.wakeTime : 0f));
+        /// <summary>飞船年 = 已游玩秒数（左上角计时与信件抬头一致）。</summary>
+        public float ShipYear => Mathf.Max(0f, Elapsed);
         public GamePhase Phase { get; private set; } = GamePhase.Boot;
         public TimelineConfig Config => config;
         public int NextEventIndex => nextIndex;
@@ -111,6 +113,7 @@ namespace EMET
                 case TimelineEventType.DoctorMood: DoctorMoodChanged?.Invoke((DoctorMood)e.intParam); break;
                 case TimelineEventType.InputGate: InputGateRequested?.Invoke((InputGateState)e.intParam); break;
                 case TimelineEventType.Music: MusicRequested?.Invoke(e.stringParam, e.floatParam); break;
+                case TimelineEventType.ShowYearHint: YearHintRequested?.Invoke(); break;
             }
         }
 
@@ -133,7 +136,7 @@ namespace EMET
             while (nextIndex < config.events.Count && config.events[nextIndex].time < t)
             {
                 var e = config.events[nextIndex++];
-                if (e.type != TimelineEventType.DeliverLetter && e.type != TimelineEventType.StartDialogue)
+                if (e.type != TimelineEventType.DeliverLetter && e.type != TimelineEventType.StartDialogue && e.type != TimelineEventType.ShowYearHint)
                     latest[e.type] = e;
             }
             foreach (var e in latest.Values) Dispatch(e);
