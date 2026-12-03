@@ -26,7 +26,9 @@ namespace EMET.StyleB
         [SerializeField] StyleBAtmosphere atmosphere;
         [SerializeField] StyleBPixelOutput pixel;
         [SerializeField] StyleBWorld world;
-        [Tooltip("The \"move forward\" line (alpha is faded).")]
+        [Tooltip("The \"principle:\" line, shown first, centred (alpha is faded).")]
+        [SerializeField] CanvasGroup principlePrompt;
+        [Tooltip("The \"move forward\" line, shown after \"principle:\", centred (alpha is faded).")]
         [SerializeField] CanvasGroup prompt;
         [Tooltip("Full-screen white image over everything, letterbox included (alpha follows the whiteout).")]
         [SerializeField] CanvasGroup whiteOverlay;
@@ -36,7 +38,8 @@ namespace EMET.StyleB
         [Header("1. Idle")]
         [Tooltip("Standing still before the text, s.")] public float idleDuration = 4f;
 
-        [Header("2. Prompt (\"move forward\")")]
+        [Header("2. Prompt (\"principle:\", then \"move forward\")")]
+        [Tooltip("How long \"principle:\" stays fully visible before it fades out, s.")] public float principleHold = 1.4f;
         public float promptFadeIn = 0.8f;
         public float promptHold = 1.4f;
         [Tooltip("The walk starts when the text starts fading out.")] public float promptFadeOut = 0.8f;
@@ -100,6 +103,8 @@ namespace EMET.StyleB
         [Tooltip("Hold the white before the end card, s.")] public float whiteHold = 2f;
 
         [Header("6. End card (2D pixel-art still)")]
+        [Tooltip("Off (PhilC 2026-12-03): the game ends on the white. On: cross-fade into the 2D end card before End.")]
+        public bool showEndCard = false;
         [Tooltip("Cross-fade from white into the end card, s.")] public float cardFadeIn = 2.5f;
         [Tooltip("Hold the end card before End, s.")] public float cardHold = 6f;
 
@@ -113,7 +118,9 @@ namespace EMET.StyleB
         public float Speed => runner != null ? runner.speed : 0f;
 
         public float PromptStart => idleDuration;
-        public float WalkStart => idleDuration + promptFadeIn + promptHold;
+        /// <summary>"principle:" has faded out; "move forward" starts fading in.</summary>
+        public float PrincipleEnd => idleDuration + promptFadeIn + principleHold + promptFadeOut;
+        public float WalkStart => PrincipleEnd + promptFadeIn + promptHold;
         public float PromptEnd => WalkStart + promptFadeOut;
         public float LiftStart => WalkStart + accelDuration;
         public float ShatterStart => LiftStart + shatterDelay;
@@ -123,7 +130,7 @@ namespace EMET.StyleB
         public float LookbackEnd => LookbackReturnStart + lookbackReturn;
         public float WhiteoutStart => LiftStart + Mathf.Max(liftDuration, lookbackDelay + lookbackTurn + lookbackHold + lookbackReturn + 1f);
         public float CardStart => WhiteoutStart + whiteoutFade + whiteHold;
-        public float EndTime => CardStart + cardFadeIn + cardHold;
+        public float EndTime => showEndCard ? CardStart + cardFadeIn + cardHold : CardStart;
 
         bool paused, ended;
 
@@ -197,11 +204,21 @@ namespace EMET.StyleB
                   : t < EndTime ? Phase.EndCard
                   : Phase.End;
 
-            // prompt alpha
-            float a = 0;
-            if (t >= PromptStart && t < PromptEnd)
+            // prompt alpha: "principle:" fades in, holds, fades out; then "move forward" fades in, holds, and the walk
+            // starts as it fades out. Both lines sit in the same centred spot.
+            float pa = 0;
+            if (t >= PromptStart && t < PrincipleEnd)
             {
-                if (t < PromptStart + promptFadeIn) a = Smooth(PromptStart, PromptStart + promptFadeIn, t);
+                float holdEnd = PrincipleEnd - promptFadeOut;
+                if (t < PromptStart + promptFadeIn) pa = Smooth(PromptStart, PromptStart + promptFadeIn, t);
+                else if (t < holdEnd) pa = 1;
+                else pa = 1 - Smooth(holdEnd, PrincipleEnd, t);
+            }
+            if (principlePrompt != null) principlePrompt.alpha = pa;
+            float a = 0;
+            if (t >= PrincipleEnd && t < PromptEnd)
+            {
+                if (t < PrincipleEnd + promptFadeIn) a = Smooth(PrincipleEnd, PrincipleEnd + promptFadeIn, t);
                 else if (t < WalkStart) a = 1;
                 else a = 1 - Smooth(WalkStart, PromptEnd, t);
             }
@@ -286,7 +303,7 @@ namespace EMET.StyleB
                 pixel.whiteout = t >= EndTime ? 1f : white;
             }
             if (whiteOverlay != null) whiteOverlay.alpha = t >= EndTime ? 1f : Smooth(0.6f, 1f, w);
-            if (endCard != null) endCard.alpha = t >= EndTime ? 1f : Smooth(CardStart, CardStart + Mathf.Max(0.01f, cardFadeIn), t);
+            if (endCard != null) endCard.alpha = !showEndCard ? 0f : t >= EndTime ? 1f : Smooth(CardStart, CardStart + Mathf.Max(0.01f, cardFadeIn), t);
 
             if (State == Phase.End && !ended)
             {

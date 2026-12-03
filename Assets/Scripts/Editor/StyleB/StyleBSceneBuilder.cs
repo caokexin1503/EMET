@@ -150,6 +150,11 @@ namespace EMET.EditorTools.StyleB
             text.color = new Color(1f, 0.97f, 0.92f, 0.92f);
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.NoWrap;
+            // "principle:" comes first, in the same centred spot (PhilC 2026-12-03)
+            var principleGo = Object.Instantiate(promptGo, rawGo.transform, false);
+            principleGo.name = "Principle";
+            principleGo.GetComponentInChildren<TextMeshProUGUI>().text = "principle:";
+            var principleGroup = principleGo.GetComponent<CanvasGroup>();
 
             // full-screen white for the end (covers the letterbox too)
             var whiteGo = new GameObject("WhiteOverlay", typeof(RectTransform), typeof(Image), typeof(CanvasGroup)) { layer = UILayer };
@@ -220,6 +225,7 @@ namespace EMET.EditorTools.StyleB
             Set(seq, "atmosphere", atmo);
             Set(seq, "pixel", pixel);
             Set(seq, "world", world);
+            Set(seq, "principlePrompt", principleGroup);
             Set(seq, "prompt", promptGroup);
             Set(seq, "whiteOverlay", whiteGroup);
             Set(seq, "endCard", cardGroup);

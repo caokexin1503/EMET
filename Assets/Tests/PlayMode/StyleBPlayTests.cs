@@ -124,7 +124,7 @@ namespace EMET.Tests
             {
                 StyleBSequence.Phase.Idle, StyleBSequence.Phase.Prompt, StyleBSequence.Phase.Accelerate,
                 StyleBSequence.Phase.Liftoff, StyleBSequence.Phase.Lookback, StyleBSequence.Phase.Climb,
-                StyleBSequence.Phase.Whiteout, StyleBSequence.Phase.EndCard, StyleBSequence.Phase.End,
+                StyleBSequence.Phase.Whiteout, StyleBSequence.Phase.End,
             }, seen);
             Assert.Greater(seq.liftDuration, 24f, "slow liftoff");
             Assert.Less(liftAtLookback, 6f, "only a few metres up when the look-back starts");
@@ -133,8 +133,10 @@ namespace EMET.Tests
             Assert.LessOrEqual(maxNudgeYaw, seq.lookbackYawRange + 0.01f, "look-back yaw nudge stays within the limit");
             Assert.LessOrEqual(maxNudgePitch, seq.lookbackPitchRange + 0.01f, "look-back pitch nudge stays within the limit");
             Assert.Less(maxReturnLook, 0.5f, "turn back is scripted (mouse let go by its end)");
-            Assert.IsTrue(cardSeen, "end card phase shown");
-            Assert.AreEqual(1f, Object.FindFirstObjectByType<StyleBEndCard>().GetComponent<CanvasGroup>().alpha, 1e-4f, "end card fully shown at End");
+            Assert.IsFalse(seq.showEndCard, "the game ends on the white (no 2D end card)");
+            Assert.IsFalse(cardSeen, "no end card phase");
+            Assert.AreEqual(0f, Object.FindFirstObjectByType<StyleBEndCard>().GetComponent<CanvasGroup>().alpha, 1e-4f, "end card stays hidden");
+            Assert.Greater(seq.WalkStart, seq.PrincipleEnd, "\"principle:\" comes before \"move forward\"");
             Assert.Greater(maxShards, 100, "shatter draws falling cells");
             Assert.IsTrue(world.shatter, "shatter still running at the end");
             Assert.GreaterOrEqual(maxSpeed, seq.criticalSpeed, "faster than a human before liftoff");
