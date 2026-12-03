@@ -150,7 +150,7 @@ namespace EMET.EditorTools.StyleB
             text.color = new Color(1f, 0.97f, 0.92f, 0.92f);
             text.raycastTarget = false;
             text.textWrappingMode = TextWrappingModes.NoWrap;
-            // Waking up: eyelid colour, darkness, dithered vignette — over the frame, under the text
+            // Waking up: eyelid glow toward the sun, darkness, smooth black vignette — over the frame, under the text
             var wakeGo = new GameObject("Wake", typeof(RectTransform), typeof(StyleBWake)) { layer = UILayer };
             wakeGo.transform.SetParent(rawGo.transform, false);
             wakeGo.transform.SetSiblingIndex(0);
@@ -171,9 +171,14 @@ namespace EMET.EditorTools.StyleB
             wakeVigGo.GetComponent<RawImage>().raycastTarget = false;
             var wakeDark = WakeLayer("Dark");
             wakeVigGo.transform.SetAsLastSibling();
-            var wakeLid = WakeLayer("Lid");
+            var wakeLidGo = new GameObject("Lid", typeof(RectTransform), typeof(RawImage)) { layer = UILayer };
+            wakeLidGo.transform.SetParent(wakeGo.transform, false);
+            StretchRect(wakeLidGo.GetComponent<RectTransform>());
+            wakeLidGo.GetComponent<RawImage>().raycastTarget = false;
             var wake = wakeGo.GetComponent<StyleBWake>();
-            Set(wake, "lid", wakeLid);
+            Set(wake, "lid", wakeLidGo.GetComponent<RawImage>());
+            Set(wake, "view", cam);
+            Set(wake, "atmosphere", atmo);
             Set(wake, "dark", wakeDark);
             Set(wake, "vignette", wakeVigGo.GetComponent<RawImage>());
 
