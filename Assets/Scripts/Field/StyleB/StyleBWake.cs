@@ -14,8 +14,8 @@ namespace EMET.StyleB
     /// toward the screen border and back, never scaling the layer.
     ///
     /// Third pass (PhilC feedback): the vignette edge is irregular (slowly drifting lumps, not a clean oval), the sun
-    /// glow a little irregular too, and the eyes open with a blink: the eyelid layer is cut by a curved lid edge that
-    /// rises from the bottom of the screen to the top, revealing the dark, vignetted picture beneath.
+    /// glow a little irregular too. Fourth pass: the red fades to black first, then the black simply opens from the bottom
+    /// of the screen to the top (no eyelid shape, no blink), revealing the dark, vignetted picture beneath.
     /// </summary>
     public class StyleBWake : MonoBehaviour
     {
@@ -34,7 +34,7 @@ namespace EMET.StyleB
         [Tooltip("How irregular the sun glow is (0 = round).")] public float lidWobble = 0.18f;
         [Tooltip("How irregular the vignette edge is, in edge-radius units.")] public float vignetteWobble = 0.22f;
         [Tooltip("How fast the irregular shapes drift.")] public float wobbleSpeed = 0.18f;
-        [Tooltip("Curve of the eyelid edge while opening (higher in the middle).")] public float lidCurve = 0.35f;
+        [Tooltip("Soft width of the opening edge, fraction of the screen height.")] public float openSoft = 0.06f;
 
         const int LidW = 160, LidH = 90, VigW = 192, VigH = 108;
         Texture2D lidTex, vigTex;
@@ -116,8 +116,8 @@ namespace EMET.StyleB
                 && (sun - lastSun).sqrMagnitude < 1e-6f) return;
             lastGlow = glow; lastSun = sun; lastOpen = open; lastTimeLid = tt;
             float aspect = (float)LidW / LidH;
-            // eyelid edge: open = 0 below the bottom, 1 above the top; curved so the middle leads
-            float edgeBase = Mathf.Lerp(-0.05f, 1.05f + lidCurve, open);
+            // opening: plain black, uncovered from the bottom of the screen up (a straight soft edge, no eyelid shape)
+            float edgeY = Mathf.Lerp(-openSoft, 1f + openSoft, open);
             for (int y = 0; y < LidH; y++)
             for (int x = 0; x < LidW; x++)
             {
@@ -128,16 +128,7 @@ namespace EMET.StyleB
                 float core = Mathf.Exp(-(d * d) / (lidCore * lidCore));
                 float spread = Mathf.Exp(-(d * d) / (lidSpread * lidSpread));
                 var c = (lidWarm * spread + (lidHot - lidWarm) * core) * glow;
-                float a = 1f;
-                if (open > 0f)
-                {
-                    float cx = u * 2f - 1f;
-                    float edge = edgeBase - lidCurve * cx * cx;           // lid edge height at this column
-                    float below = (edge - v) / 0.035f;                     // > 0: uncovered
-                    a = 1f - Mathf.Clamp01(below);
-                    float rim = Mathf.Clamp01(1f - Mathf.Abs(v - edge) / 0.08f); // the lid's edge is darker
-                    c *= 1f - 0.8f * rim;
-                }
+                float a = open > 0f ? Mathf.Clamp01((v - edgeY) / openSoft + 0.5f) : 1f;
                 lidPx[y * LidW + x] = new Color(c.r, c.g, c.b, a);
             }
             lidTex.SetPixels32(lidPx);
