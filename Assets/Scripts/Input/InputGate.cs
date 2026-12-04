@@ -4,20 +4,20 @@ using UnityEngine.InputSystem;
 
 namespace EMET
 {
-    /// <summary>门控状态（技术总纲·输入门控与两次失控）。</summary>
+    /// <summary>Gate states (Technical Design · input gating and the two losses of control).</summary>
     public enum InputGateState
     {
-        Full = 0,      // A D E 有效（阶段二至五前半）
-        NoA = 1,       // 不能向左
-        AutoWalk = 2,  // 阶段五走向玻璃：A D E 无效，但仍播放“咔嗒”
-        WOnly = 3,     // 阶段六前半：按住 W 才走
-        Driven = 4,    // 阶段六中段：松开 W 速度不降
-        None = 5,      // 全部无效
+        Full = 0,      // A D E active (Phase 2 through the first half of Phase 5)
+        NoA = 1,       // cannot go left
+        AutoWalk = 2,  // Phase 5 walk to the glass: A D E inactive, but the "click" still plays
+        WOnly = 3,     // first half of Phase 6: walk only while W is held
+        Driven = 4,    // middle of Phase 6: releasing W does not slow down
+        None = 5,      // nothing active
     }
 
     /// <summary>
-    /// 唯一的输入入口。玩家按了键但没有反应，本身就是要传达的体验，
-    /// 所以被门控吞掉的按键仍会触发 SwallowedPress（用于播放“咔嗒”声）。
+    /// The single input entry point. Pressing a key and getting no response is itself part of the intended experience,
+    /// so presses swallowed by the gate still fire SwallowedPress (used to play the "click").
     /// </summary>
     [DefaultExecutionOrder(-90)]
     public class InputGate : MonoBehaviour
@@ -73,7 +73,7 @@ namespace EMET
         public bool InteractPressed =>
             (State == InputGateState.Full || State == InputGateState.NoA) && interact.WasPressedThisFrame();
         public bool Forward => (State == InputGateState.WOnly || State == InputGateState.Driven) && forward.IsPressed();
-        /// <summary>Esc 不受门控：只弹“退出？”确认，游戏继续。</summary>
+        /// <summary>Esc ignores the gate: it only shows the "Quit?" confirmation and the game keeps running.</summary>
         public bool QuitPressed => quit.WasPressedThisFrame();
     }
 }

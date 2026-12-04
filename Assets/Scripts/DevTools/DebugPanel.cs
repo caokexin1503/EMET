@@ -6,8 +6,8 @@ using UnityEngine.SceneManagement;
 namespace EMET
 {
     /// <summary>
-    /// 开发版调试面板（F1 开关）：时间倍率、跳转事件、加载 Field3D、显示状态、清除通关标记。
-    /// 正式版整个文件被编译掉。
+    /// Dev-build debug panel (F1 toggles; F fast-forwards 1 minute, hold for continuous): time multiplier, jump to event, load Field3D, show state, clear the completion flag.
+    /// The whole file is compiled out of release builds.
     /// </summary>
     public class DebugPanel : MonoBehaviour
     {
@@ -27,7 +27,20 @@ namespace EMET
         void Update()
         {
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) visible = !visible;
+            // For testing (PhilC 2026-12-03/04): F fast-forwards 1 minute; holding F = repeated F taps (every 0.25 s after 0.4 s)
+            var kb = Keyboard.current;
+            if (kb == null || GameDirector.Instance == null) { fHeld = -1f; return; }
+            if (kb.fKey.wasPressedThisFrame) { GameDirector.Instance.DebugAdvance(60f); fHeld = 0f; nextRepeat = RepeatDelay; }
+            else if (kb.fKey.isPressed && fHeld >= 0f)
+            {
+                fHeld += Time.unscaledDeltaTime;
+                while (fHeld >= nextRepeat) { GameDirector.Instance.DebugAdvance(60f); nextRepeat += RepeatEvery; }
+            }
+            else fHeld = -1f;
         }
+
+        const float RepeatDelay = 0.4f, RepeatEvery = 0.25f;
+        float fHeld = -1f, nextRepeat;
 
         void OnGUI()
         {
@@ -38,10 +51,10 @@ namespace EMET
 
             if (gd != null)
             {
-                GUILayout.Label($"现实时间 {TimelineEvent.FormatTime(gd.Elapsed)}   飞船年 {gd.ShipYear:F0}");
-                GUILayout.Label($"阶段 {gd.Phase}   门控 {InputGate.State}   观测值 {Observation.Value:F2}");
+                GUILayout.Label($"Real time {TimelineEvent.FormatTime(gd.Elapsed)}   Ship year {gd.ShipYear:F0}");
+                GUILayout.Label($"Phase {gd.Phase}   Gate {InputGate.State}   Observation {Observation.Value:F2}");
                 var zoom = FindFirstObjectByType<PixelZoomController>();
-                if (zoom != null) GUILayout.Label($"缩放 {zoom.Zoom}x");
+                if (zoom != null) GUILayout.Label($"Zoom {zoom.ZoomValue:F2}x");
 
                 GUILayout.BeginHorizontal();
                 foreach (var m in Multipliers)
@@ -64,8 +77,8 @@ namespace EMET
             if (fd != null)
             {
                 var runner = FindFirstObjectByType<FieldRunner>();
-                GUILayout.Label($"3D {fd.Elapsed:F1}s  {fd.Segment}  门控 {InputGate.State}");
-                if (runner != null) GUILayout.Label($"速度 {runner.Speed:F1} m/s  距离 {runner.Distance:F0} m");
+                GUILayout.Label($"3D {fd.Elapsed:F1}s  {fd.Segment}  Gate {InputGate.State}");
+                if (runner != null) GUILayout.Label($"Speed {runner.Speed:F1} m/s  Distance {runner.Distance:F0} m");
                 GUILayout.BeginHorizontal();
                 foreach (var m in Multipliers)
                     if (GUILayout.Button($"×{m}")) fd.timeMultiplier = m;
@@ -74,9 +87,9 @@ namespace EMET
 
             GUILayout.Space(8);
             GUILayout.BeginHorizontal();
-            GUILayout.Label("Field3D 起始秒", GUILayout.Width(100));
+            GUILayout.Label("Field3D start (s)", GUILayout.Width(100));
             fieldStart = GUILayout.TextField(fieldStart);
-            if (GUILayout.Button("加载 Field3D"))
+            if (GUILayout.Button("Load Field3D"))
             {
                 float.TryParse(fieldStart, out var s);
                 SceneManager.sceneLoaded += JumpField;
@@ -85,7 +98,7 @@ namespace EMET
             }
             GUILayout.EndHorizontal();
 
-            if (GUILayout.Button($"清除通关标记（当前 {(CompletionFlag.IsCompleted ? "已通关" : "未通关")}）"))
+            if (GUILayout.Button($"Clear completion flag (now {(CompletionFlag.IsCompleted ? "completed" : "not completed")})"))
                 CompletionFlag.Clear();
 
             GUILayout.EndArea();

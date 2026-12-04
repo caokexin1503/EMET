@@ -1,0 +1,80 @@
+// Final Field3D step: at 480×270, map colors to EMET 24 (sRGB 0–255 space, weighted distance w = √(0.30, 0.59, 0.11)),
+// adding a 4×4 Bayer offset first ((v/16 − 0.5) × 22, aligned to the 480×270 pixel grid).
+// Called by FieldPixelOutput via Graphics.Blit, always after all post-processing.
+Shader "Hidden/EMET/PaletteDither"
+{
+    Properties
+    {
+        _MainTex ("Source", 2D) = "white" {}
+        _DitherAmount ("Dither (0-255 units)", Float) = 22
+    }
+    SubShader
+    {
+        ZTest Always Cull Off ZWrite Off
+
+        Pass
+        {
+            CGPROGRAM
+            #pragma vertex vert_img
+            #pragma fragment frag
+            #include "UnityCG.cginc"
+
+            sampler2D _MainTex;
+            float4 _MainTex_TexelSize;
+            float _DitherAmount;
+
+            static const float3 Palette[24] =
+            {
+                float3(7, 6, 13), float3(20, 19, 42), float3(38, 43, 74), float3(62, 74, 114),
+                float3(111, 134, 176), float3(201, 214, 234), float3(244, 241, 230), float3(42, 27, 23),
+                float3(77, 47, 36), float3(122, 74, 50), float3(176, 120, 72), float3(227, 180, 106),
+                float3(138, 90, 74), float3(201, 144, 122), float3(232, 194, 168), float3(58, 45, 63),
+                float3(107, 80, 112), float3(143, 122, 58), float3(216, 194, 122), float3(91, 93, 99),
+                float3(154, 154, 150), float3(79, 209, 139), float3(200, 50, 75), float3(178, 58, 138)
+            };
+
+            static const float Bayer[16] = { 0, 8, 2, 10, 12, 4, 14, 6, 3, 11, 1, 9, 15, 7, 13, 5 };
+
+            float3 LinToSrgb(float3 c)
+            {
+                c = saturate(c);
+                return c <= 0.0031308 ? c * 12.92 : 1.055 * pow(c, 1.0 / 2.4) - 0.055;
+            }
+
+            float3 SrgbToLin(float3 c)
+            {
+                return c <= 0.04045 ? c / 12.92 : pow((c + 0.055) / 1.055, 2.4);
+            }
+
+            fixed4 frag(v2f_img i) : SV_Target
+            {
+                float3 lin = tex2D(_MainTex, i.uv).rgb;
+            #ifdef UNITY_COLORSPACE_GAMMA
+                float3 srgb = saturate(lin) * 255.0;
+            #else
+                float3 srgb = LinToSrgb(lin) * 255.0;
+            #endif
+                int2 px = int2(floor(i.uv * _MainTex_TexelSize.zw)) & 3;
+                float b = Bayer[px.y * 4 + px.x] / 16.0 - 0.5;
+                srgb += b * _DitherAmount;
+
+                const float3 w = float3(0.5477226, 0.7681146, 0.3316625);   // √0.30, √0.59, √0.11
+                float best = 1e9;
+                float3 pick = Palette[0];
+                [unroll] for (int k = 0; k < 24; k++)
+                {
+                    float3 d = (srgb - Palette[k]) * w;
+                    float dd = dot(d, d);
+                    if (dd < best) { best = dd; pick = Palette[k]; }
+                }
+                float3 outSrgb = pick / 255.0;
+            #ifdef UNITY_COLORSPACE_GAMMA
+                return fixed4(outSrgb, 1);
+            #else
+                return fixed4(SrgbToLin(outSrgb), 1);
+            #endif
+            }
+            ENDCG
+        }
+    }
+}

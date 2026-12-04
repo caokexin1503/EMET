@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace EMET
 {
-    /// <summary>唯一写入磁盘的状态：已通关。不是存档，不记录任何进度。</summary>
+    /// <summary>The only state written to disk: game completed. Not a save; no progress is recorded.</summary>
     public static class CompletionFlag
     {
         const string Key = "emet_completed";

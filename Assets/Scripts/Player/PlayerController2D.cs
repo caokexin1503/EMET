@@ -3,8 +3,8 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 主角：只在 x 轴移动，Kinematic Rigidbody2D + MovePosition。
-    /// 约 2 单位/秒，0.1 秒加速；位置对齐像素网格；左右边界随缩放档位放宽。
+    /// The protagonist: moves on the x axis only, Kinematic Rigidbody2D + MovePosition.
+    /// About 2 units/s with 0.1 s acceleration; position snapped to the pixel grid; left/right bounds widen with the zoom level.
     /// </summary>
     [RequireComponent(typeof(Rigidbody2D))]
     public class PlayerController2D : MonoBehaviour
@@ -15,14 +15,28 @@ namespace EMET
         [SerializeField] float accelTime = 0.1f;
         [SerializeField, Range(0f, 1f)] float autoWalkSpeedFactor = 0.4f;
         [SerializeField] Animator animator;
+        [Tooltip("The sprite sheet faces right (east); flipX when walking left.")]
+        [SerializeField] SpriteRenderer spriteRenderer;
 
-        [Header("可走范围（随缩放档位由 PixelZoomController 设置）")]
+        [Header("Walkable range (set per zoom level by PixelZoomController)")]
         public float minX = -8f;
         public float maxX = 8f;
+        /// <summary>Set by GlassWall during the out-of-control walk to the glass: later zoom-outs no longer pull the right bound back to the glass.</summary>
+        public float? maxXOverride;
+        float MaxX => maxXOverride ?? maxX;
 
-        /// <summary>向左连续行走的时长，驱动“按 A 的反应”失真。</summary>
+        /// <summary>How long the protagonist has walked left continuously; drives the "reaction to A" distortion.</summary>
         public float LeftHoldTime { get; private set; }
         public int Facing { get; private set; } = 1;
+        /// <summary>Current speed / normal speed (0–1), for footsteps.</summary>
+        public float Speed01 => Mathf.Abs(velocity) / Mathf.Max(0.01f, speed);
+
+        static readonly int ReadingHash = Animator.StringToHash("reading");
+
+        void OnEnable() { LetterSystem.Opened += OnLetterOpened; LetterSystem.Closed += OnLetterClosed; }
+        void OnDisable() { LetterSystem.Opened -= OnLetterOpened; LetterSystem.Closed -= OnLetterClosed; }
+        void OnLetterOpened(int n) { if (animator != null) animator.SetBool(ReadingHash, true); }
+        void OnLetterClosed(int n) { if (animator != null) animator.SetBool(ReadingHash, false); }
 
         Rigidbody2D body;
         float velocity, accelRef, logicalX;
@@ -34,6 +48,23 @@ namespace EMET
             body.bodyType = RigidbodyType2D.Kinematic;
             body.interpolation = RigidbodyInterpolation2D.None;
             logicalX = body.position.x;
+        }
+
+        /// <summary>Turn to face x (for cutscenes such as the mirror).</summary>
+        public void FaceTowards(float x)
+        {
+            Facing = x >= transform.position.x ? 1 : -1;
+            if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0;
+        }
+
+        /// <summary>Put the protagonist at x directly (debug, tests, cutscenes).</summary>
+        public void Teleport(float x)
+        {
+            logicalX = Mathf.Clamp(x, minX, MaxX);
+            velocity = 0f;
+            var p = new Vector2(Mathf.Round(logicalX * PixelsPerUnit) / PixelsPerUnit, transform.position.y);
+            transform.position = p;
+            if (body != null) body.position = p;
         }
 
         void FixedUpdate()
@@ -57,13 +88,14 @@ namespace EMET
             if (input != 0f) Facing = input > 0 ? 1 : -1;
 
             velocity = Mathf.SmoothDamp(velocity, input * maxSpeed, ref accelRef, accelTime, Mathf.Infinity, Time.fixedDeltaTime);
-            logicalX = Mathf.Clamp(logicalX + velocity * Time.fixedDeltaTime, minX, maxX);
+            logicalX = Mathf.Clamp(logicalX + velocity * Time.fixedDeltaTime, minX, MaxX);
 
-            // 渲染前对齐像素网格，防止行走时亮边抖动。
+            // Snap to the pixel grid before rendering, so bright edges don't shimmer while walking.
             float snapped = Mathf.Round(logicalX * PixelsPerUnit) / PixelsPerUnit;
             body.MovePosition(new Vector2(snapped, body.position.y));
 
             if (animator != null) animator.SetFloat(SpeedHash, Mathf.Abs(velocity) / speed);
+            if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0;
         }
     }
 }

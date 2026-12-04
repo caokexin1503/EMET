@@ -4,13 +4,20 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 挂在主角身上。进入触发区时显示 [E]，多个重叠取最近的；有未读信件时信件优先。
+    /// Attached to the protagonist. Shows [E] when inside a trigger, picking the nearest of several overlaps; unread letters take priority.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class Interactor : MonoBehaviour
     {
         [SerializeField] LetterSystem letters;
-        [SerializeField] GameObject prompt; // 头顶 [E] 提示（UI 层）
+        [SerializeField] GameObject prompt; // [E] prompt above the head (UI layer)
+        [Tooltip("World camera (renders into a RenderTexture). With this and uiCanvas set, [E] follows above the interactable.")]
+        [SerializeField] Camera worldCamera;
+        [SerializeField] RectTransform uiCanvas;
+        [Tooltip("The protagonist's Animator: plays Interact (reach) once when interacting with E.")]
+        [SerializeField] Animator animator;
+
+        static readonly int InteractHash = Animator.StringToHash("interact");
 
         readonly List<IInteractable> inRange = new List<IInteractable>();
 
@@ -29,13 +36,32 @@ namespace EMET
         void Update()
         {
             Current = Nearest();
-            if (prompt != null) prompt.SetActive(Current != null && InputGate.State == InputGateState.Full);
+            bool show = Current != null && InputGate.State == InputGateState.Full;
+            if (prompt != null)
+            {
+                prompt.SetActive(show);
+                if (show) PlacePrompt(Current.PromptAnchor.position);
+            }
 
             var gate = InputGate.Instance;
             if (gate == null || !gate.InteractPressed) return;
 
-            if (letters != null && letters.HandleInteract()) return; // 信件优先级最高
-            Current?.Interact();
+            if (letters != null && letters.HandleInteract()) return; // letters have the highest priority
+            if (Current == null) return;
+            Current.Interact();
+            if (animator != null) animator.SetTrigger(InteractHash);
+        }
+
+        /// <summary>The world camera fills the whole screen (RenderTexture stretched), so viewport coordinates map directly to UI canvas coordinates.</summary>
+        void PlacePrompt(Vector3 world)
+        {
+            if (worldCamera == null || uiCanvas == null) return;
+            Vector3 vp = worldCamera.WorldToViewportPoint(world);
+            var size = uiCanvas.rect.size;
+            var rt = (RectTransform)prompt.transform;
+            // Snap to the 6 reference-pixel (= 1 art pixel) grid so the prompt doesn't jitter at sub-pixel positions while following
+            Vector2 pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
+            rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
         }
 
         IInteractable Nearest()

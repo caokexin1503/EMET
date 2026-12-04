@@ -5,17 +5,21 @@ using UnityEngine.UI;
 
 namespace EMET
 {
-    /// <summary>黑屏异步切场景：Boot / Ship2D / Field3D。</summary>
+    /// <summary>Async scene switch behind a black screen: Boot / Ship2D / Field3D.</summary>
     public class SceneLoader : MonoBehaviour
     {
         public const string Boot = "Boot";
         public const string Ship2D = "Ship2D";
         public const string Field3D = "Field3D";
+        /// <summary>The 3D section after walking into the glass (chosen by PhilC 2026-12-03: pixel-dusk wheat field + lift-off + ending image).</summary>
+        public const string Field3DStyleB = "Field3D_StyleB";
 
         static SceneLoader instance;
         Image fade;
 
-        public static void Load(string scene, float fadeOut = 1f, float hold = 0.5f, float fadeIn = 1f)
+        /// <param name="blackBeforeLoad">How long to hold (real seconds) after fading to full black and before loading. 2D → 3D uses it for 10 s of black:
+        /// the 3D scene starts its own opening as soon as it loads, so the black hold has to come before loading.</param>
+        public static void Load(string scene, float fadeOut = 1f, float hold = 0.5f, float fadeIn = 1f, float blackBeforeLoad = 0f)
         {
             if (instance == null)
             {
@@ -25,7 +29,7 @@ namespace EMET
                 instance.BuildOverlay();
             }
             instance.StopAllCoroutines();
-            instance.StartCoroutine(instance.Run(scene, fadeOut, hold, fadeIn));
+            instance.StartCoroutine(instance.Run(scene, fadeOut, hold, fadeIn, blackBeforeLoad));
         }
 
         void BuildOverlay()
@@ -43,9 +47,10 @@ namespace EMET
             fade = img;
         }
 
-        IEnumerator Run(string scene, float fadeOut, float hold, float fadeIn)
+        IEnumerator Run(string scene, float fadeOut, float hold, float fadeIn, float blackBeforeLoad)
         {
             yield return Fade(1f, fadeOut);
+            if (blackBeforeLoad > 0f) yield return new WaitForSecondsRealtime(blackBeforeLoad);
             var op = SceneManager.LoadSceneAsync(scene);
             while (!op.isDone) yield return null;
             yield return new WaitForSecondsRealtime(hold);

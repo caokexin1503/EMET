@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace EMET
 {
-    /// <summary>E 交互：书架书本、镜子、玻璃、博士（对话）、信件。</summary>
+    /// <summary>E interaction: bookshelf books, mirror, glass, doctor (dialogue), letters.</summary>
     public interface IInteractable
     {
         Transform PromptAnchor { get; }

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 第一人称直线奔跑。不能转向、不能回头；鼠标忽略。
-    /// 指数加速 v(t) = v0·e^(k·t)，v0 = 3 m/s，k = ln(100)/90 ≈ 0.051；上限 2000 m/s。
-    /// WOnly：只有按住 W 才累计加速时间；Driven：松开不降速；None：脚本继续累计。
+    /// First-person running in a straight line. No turning, no looking back; the mouse is ignored.
+    /// Exponential acceleration v(t) = v0·e^(k·t), v0 = 3 m/s, k = ln(100)/90 ≈ 0.051; capped at 2000 m/s.
+    /// WOnly: acceleration time only accumulates while W is held; Driven: releasing does not slow down; None: the script keeps accumulating.
     /// </summary>
     public class FieldRunner : MonoBehaviour
     {
@@ -15,13 +15,14 @@ namespace EMET
         public static readonly float K = Mathf.Log(100f) / 90f;
 
         [SerializeField] Camera cam;
+        [Tooltip("Horizontal field of view (degrees): 70° at the start, 110° at high speed.")]
         [SerializeField] float fovMin = 70f, fovMax = 110f;
         [SerializeField] float bobAmplitude = 0.04f;
 
         public float AccelTime { get; private set; }
         public float Speed { get; private set; }
         public float Distance { get; private set; }
-        [Range(0f, 1f)] public float groundedness = 1f; // 腾空时由外部缓动到 0
+        [Range(0f, 1f)] public float groundedness = 1f; // eased to 0 externally during lift-off
 
         float bobPhase, baseHeight;
 
@@ -62,7 +63,7 @@ namespace EMET
             if (cam != null)
             {
                 float t = Mathf.InverseLerp(v0, 300f, Speed);
-                cam.fieldOfView = Mathf.Lerp(fovMin, fovMax, t);
+                cam.fieldOfView = Camera.HorizontalToVerticalFieldOfView(Mathf.Lerp(fovMin, fovMax, t), 16f / 9f);
                 bobPhase += step * 1.5f;
                 var lp = cam.transform.localPosition;
                 lp.y = baseHeight + Mathf.Sin(bobPhase) * bobAmplitude * groundedness;
