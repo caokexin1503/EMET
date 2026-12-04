@@ -138,6 +138,19 @@ namespace EMET.EditorTools
             var mirror = mirrorGo.AddComponent<Mirror>();
             Set(mirror, "promptAnchor", mirrorGo.transform.Find("PromptAnchor"));
             Set(mirror, "player", player.transform);
+            // 镜子里的倒影：裁在镜面（S01 x 143–171、y 74–133）里，盖在 S01 上面
+            var glassMin = RoomBuilder.World(143, 134);
+            var glassMax = RoomBuilder.World(172, 74);
+            var glassRect = Rect.MinMaxRect(glassMin.x, glassMin.y, glassMax.x, glassMax.y);
+            var reflGo = new GameObject("MirrorReflection", typeof(SpriteRenderer));
+            reflGo.transform.SetParent(world.transform, false);
+            var reflSr = reflGo.GetComponent<SpriteRenderer>();
+            reflSr.sortingLayerName = "RoomWall";
+            reflSr.sortingOrder = 1;
+            var refl = reflGo.AddComponent<MirrorReflection>();
+            Set(refl, "source", player.GetComponent<SpriteRenderer>());
+            SetRect(refl, "glass", glassRect);
+            SetRect(mirror, "glass", glassRect);
             var shelfGo = Trigger(world.transform, "Bookshelf", RoomBuilder.World(60, 0), new Vector2(6f, 4f));
             Set(shelfGo.AddComponent<InkInteractable>(), "promptAnchor", shelfGo.transform.Find("PromptAnchor"));
             // 拉远后左边露出更多书架：每一档能走到的范围里都有书可以翻（同一个 bookshelf knot，按阶段换内容）
@@ -224,6 +237,7 @@ namespace EMET.EditorTools
             SetArray(zoom, "confinerBounds", colliders);
             SetFloats(zoom, "walkHalfWidth", walk);
             SetFloat(zoom, "rightLimit", glassX - 0.5f);
+            Set(mirror, "screen", zoom);
             Set(glass, "screen", zoom);
 
             var fx = Child<PixelFXController>(systems, "PixelFX");
@@ -493,6 +507,7 @@ namespace EMET.EditorTools
             var c = root.AddComponent<MirrorCloseup>();
             Set(c, "group", root.GetComponent<CanvasGroup>());
             Set(c, "face", face);
+            Set(c, "mosaicShader", AssetDatabase.LoadAssetAtPath<Shader>("Assets/Art/Shaders/UIMosaic.shader"));
             Set(c, "emetOverlay", emet);
             Set(c, "glitchTarget", face.rectTransform);
             SetArray(c, "open", Enumerable.Range(0, 4).Select(i => (Object)Sprite($"{MirrorDir}Mirror_M0{i}.png")).ToArray());
@@ -655,6 +670,13 @@ namespace EMET.EditorTools
         }
 
         static void SetFloat(Object target, string field, float v) { var so = new SerializedObject(target); var p = so.FindProperty(field); if (p == null) { Debug.LogError($"[Setup] {target.GetType().Name}.{field} not found"); return; } p.floatValue = v; so.ApplyModifiedPropertiesWithoutUndo(); }
+        static void SetRect(Object o, string field, Rect value)
+        {
+            var so = new SerializedObject(o);
+            so.FindProperty(field).rectValue = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void SetEnum(Object o, string field, int value)
         {
             var so = new SerializedObject(o);

@@ -1,4 +1,5 @@
 using System.Collections;
+using System.Collections.Generic;
 using UnityEngine;
 using UnityEngine.UI;
 
@@ -11,6 +12,11 @@ namespace EMET
     ///   4 衰朽 + 金属骨架：画面同 M03；每次打开随机 0.5–2 秒后插入一帧 M04（约 80 毫秒）+ 行错位 glitch，最多一次。
     ///   5 触手：M05 触手 6 帧循环（每帧 0.14 秒），额头 EMET 叠加层缓慢呼吸式明暗。
     /// 全部用现实时间，世界不暂停。
+    ///
+    /// PhilC 2026-12-04：
+    ///   - 变异先不要：showMutations 关着时，状态 4、5 都和 3（衰朽）一样，只眨眼。代码和美术都留着，打开就回来。
+    ///   - 打开时“对焦”：脸先是粗马赛克（focusBlock 个纹理像素一格），focusSeconds 内一级一级变清楚；关上时反过来。
+    ///   - 呼吸：每 3–4 秒上下动 1 美术像素；镜面上一道很淡的斜向反光慢慢划过，几颗灰尘慢慢飘。
     /// </summary>
     public class MirrorCloseup : MonoBehaviour
     {
@@ -35,19 +41,133 @@ namespace EMET
         [SerializeField, Range(0f, 1f)] float emetMinAlpha = 0.25f;
         [SerializeField] float fadeTime = 0.25f;
 
+        [Header("变异（先关掉）")]
+        [Tooltip("关：状态 4、5 都显示衰朽的脸（同状态 3），不闪骨架、不长触手、额头不出 EMET。")]
+        [SerializeField] bool showMutations = false;
+        /// <summary>当前是否显示变异（声音等其它系统也看这个）。</summary>
+        public static bool MutationsOn { get; private set; }
+
+        [Header("对焦 / 呼吸 / 反光")]
+        [SerializeField] Shader mosaicShader;          // EMET/UIMosaic
+        [SerializeField] int focusBlock = 8;
+        [SerializeField] float focusSeconds = 0.4f;
+        [SerializeField] float unfocusSeconds = 0.3f;
+        [SerializeField] float breathPeriod = 3.6f;
+        [SerializeField] float glintPeriod = 9f;
+        [SerializeField] int dustCount = 5;
+        const int Scale = 3;                            // 特写 3 倍放大：1 美术像素 = 3 参考像素
+
         public bool IsOpen { get; private set; }
+        /// <summary>对焦动画进行中（0 = 清楚）。</summary>
+        public float CurrentBlock { get; private set; } = 1f;
         int state;
         Coroutine loop;
+        Material mosaic;
+        Vector2 faceRest;
+        RectTransform glint;
+        readonly List<(RectTransform rt, Vector2 pos, Vector2 vel)> dust = new List<(RectTransform, Vector2, Vector2)>();
+        float openedAt;
 
         void Awake()
         {
             // 场景里默认是隐藏的；第一次 Open() 激活时才走到这里。
             if (group != null) { group.alpha = 0f; group.blocksRaycasts = false; }
+            MutationsOn = showMutations;
+            if (face != null)
+            {
+                faceRest = face.rectTransform.anchoredPosition;
+                if (mosaicShader != null) mosaic = new Material(mosaicShader) { name = "MirrorMosaic" };
+                if (face.GetComponent<RectMask2D>() == null) face.gameObject.AddComponent<RectMask2D>();
+                BuildGlass();
+            }
+        }
+
+        /// <summary>镜面上的东西：一道斜向反光（两条平行的淡白带）和几颗灰尘（1 美术像素）。</summary>
+        void BuildGlass()
+        {
+            var g = new GameObject("Glint", typeof(RectTransform));
+            glint = (RectTransform)g.transform;
+            glint.SetParent(face.transform, false);
+            glint.localRotation = Quaternion.Euler(0, 0, -35f);
+            foreach (var (w, x, a) in new[] { (8 * Scale, 0f, 0.07f), (3 * Scale, 14f * Scale, 0.05f) })
+            {
+                var band = new GameObject("Band", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                band.transform.SetParent(glint, false);
+                band.rectTransform.sizeDelta = new Vector2(w, 1600);
+                band.rectTransform.anchoredPosition = new Vector2(x, 0);
+                band.color = new Color(1f, 1f, 1f, a);
+                band.raycastTarget = false;
+            }
+            var size = face.rectTransform.sizeDelta;
+            var rng = new System.Random(3);
+            for (int i = 0; i < dustCount; i++)
+            {
+                var d = new GameObject("Dust", typeof(RectTransform), typeof(Image)).GetComponent<Image>();
+                d.transform.SetParent(face.transform, false);
+                d.rectTransform.sizeDelta = new Vector2(Scale, Scale);
+                d.color = new Color(0.79f, 0.84f, 0.92f, 0.35f);   // Pale Star
+                d.raycastTarget = false;
+                var pos = new Vector2((float)(rng.NextDouble() - 0.5) * size.x, (float)(rng.NextDouble() - 0.5) * size.y);
+                var vel = new Vector2((float)(rng.NextDouble() - 0.5) * 6f, -3f - (float)rng.NextDouble() * 5f);
+                dust.Add((d.rectTransform, pos, vel));
+            }
+        }
+
+        void Update()
+        {
+            if (face == null || !IsOpen && (group == null || group.alpha <= 0f)) return;
+            float t = Time.unscaledTime - openedAt;
+            // 呼吸：每 breathPeriod 秒，吸气时上移 1 美术像素
+            float up = Mathf.Sin(t / breathPeriod * Mathf.PI * 2f) > 0.35f ? Scale : 0f;
+            face.rectTransform.anchoredPosition = faceRest + new Vector2(0, up);
+            // 反光：从左下慢慢划到右上，整像素移动，每 glintPeriod 秒一次
+            if (glint != null)
+            {
+                var size = face.rectTransform.sizeDelta;
+                float u = Mathf.Repeat(t / glintPeriod + 0.15f, 1f);
+                float x = Mathf.Lerp(-size.x * 0.9f, size.x * 0.9f, u);
+                glint.anchoredPosition = new Vector2(Mathf.Round(x / Scale) * Scale, 0);
+            }
+            // 灰尘：慢慢飘，出了镜面从另一边回来
+            var half = face.rectTransform.sizeDelta / 2f;
+            for (int i = 0; i < dust.Count; i++)
+            {
+                var (rt, p0, v) = dust[i];
+                var p = p0 + v * t;
+                p.x = Mathf.Repeat(p.x + half.x, half.x * 2f) - half.x;
+                p.y = Mathf.Repeat(p.y + half.y, half.y * 2f) - half.y;
+                rt.anchoredPosition = new Vector2(Mathf.Round(p.x / Scale) * Scale, Mathf.Round(p.y / Scale) * Scale);
+            }
+        }
+
+        /// <summary>马赛克：block 个纹理像素一格；1 = 原样（换回默认材质）。</summary>
+        void SetBlock(float block)
+        {
+            CurrentBlock = block;
+            if (face == null || mosaic == null) return;
+            if (block <= 1f) { face.material = null; return; }
+            mosaic.SetFloat("_Block", block);
+            face.material = mosaic;
+        }
+
+        IEnumerator Focus(float from, float to, float seconds)
+        {
+            // 一级一级（整数格）变化，像对焦
+            for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
+            {
+                float k = t / seconds;
+                SetBlock(Mathf.Max(1f, Mathf.Round(Mathf.Lerp(from, to, k * k * (3f - 2f * k)))));
+                yield return null;
+            }
+            SetBlock(to);
         }
 
         public void Open(int mirrorState)
         {
             state = Mathf.Clamp(mirrorState, 0, 5);
+            MutationsOn = showMutations;
+            if (!showMutations && state > 3) state = 3;   // 变异先不要：4、5 都显示衰朽的脸
+            openedAt = Time.unscaledTime;
             IsOpen = true;
             gameObject.SetActive(true);
             if (loop != null) StopCoroutine(loop);
@@ -63,7 +183,10 @@ namespace EMET
 
         IEnumerator FadeOutAndHide()
         {
+            StartCoroutine(Focus(1f, focusBlock, unfocusSeconds));
+            yield return Wait(unfocusSeconds * 0.4f);
             yield return Fade(0f);
+            SetBlock(1f);
             if (!IsOpen) gameObject.SetActive(false);
         }
 
@@ -83,7 +206,9 @@ namespace EMET
         {
             if (emetOverlay != null) emetOverlay.gameObject.SetActive(state == 5);
             SetFace(state == 5 ? tentacles[0] : open[Mathf.Min(state, 3)]);
+            SetBlock(focusBlock);
             StartCoroutine(Fade(1f));
+            StartCoroutine(Focus(focusBlock, 1f, focusSeconds));
 
             if (state == 5) { yield return Tentacles(); yield break; }
             if (state == 4) StartCoroutine(FlashSkeletonOnce());

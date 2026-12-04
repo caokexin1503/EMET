@@ -136,7 +136,7 @@ namespace EMET
 
         void OnMirrorOpened(int state)
         {
-            if (state != 5) return;
+            if (state != 5 || !MirrorCloseup.MutationsOn) return;   // 触手先不要，呼吸声跟着关
             breath.clip = breathing != null ? breathing : Placeholder("breath", SynthBreath);
             breath.volume = sfxVolume * 0.5f;
             breath.Play();

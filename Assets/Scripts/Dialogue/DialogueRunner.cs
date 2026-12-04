@@ -63,9 +63,16 @@ namespace EMET
         float shakeUntil;
         float popStart = -99f;
 
+        /// <summary>
+        /// 不跟人物、固定在屏幕某处（UI 参考像素，相对屏幕中心）；null = 跟着说话人。
+        /// 照镜子特写打开时，独白放在镜子旁边，不被特写挡住。
+        /// </summary>
+        public Vector2? ScreenAnchor { get; set; }
+
         void Awake()
         {
             Instance = this;
+            if (bubble != null) bubble.transform.SetAsLastSibling();   // 盖在信件、镜子特写上面
             if (inkJson != null) Story = new Story(inkJson.text);
             if (bubble != null) bubble.alpha = 0f;
         }
@@ -241,7 +248,14 @@ namespace EMET
             var rt = (RectTransform)bubble.transform;
             Vector2 pos = rt.anchoredPosition;
             float headX = pos.x;
-            if (follow != null && worldCamera != null && uiCanvas != null)
+            if (bubbleTail != null) bubbleTail.gameObject.SetActive(ScreenAnchor == null);
+            if (ScreenAnchor is Vector2 fixedPos)
+            {
+                pos = fixedPos;
+                if (uiCanvas != null) pos.x = Mathf.Min(pos.x, uiCanvas.rect.width / 2f - bubbleHalfWidth - screenMargin);
+                headX = pos.x;
+            }
+            else if (follow != null && worldCamera != null && uiCanvas != null)
             {
                 Vector3 vp = worldCamera.WorldToViewportPoint(follow.position);
                 var size = uiCanvas.rect.size;

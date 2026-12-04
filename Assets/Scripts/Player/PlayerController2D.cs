@@ -50,6 +50,13 @@ namespace EMET
             logicalX = body.position.x;
         }
 
+        /// <summary>转身面向 x（照镜子等过场用）。</summary>
+        public void FaceTowards(float x)
+        {
+            Facing = x >= transform.position.x ? 1 : -1;
+            if (spriteRenderer != null) spriteRenderer.flipX = Facing < 0;
+        }
+
         /// <summary>直接把主角放到 x（调试、测试、过场用）。</summary>
         public void Teleport(float x)
         {

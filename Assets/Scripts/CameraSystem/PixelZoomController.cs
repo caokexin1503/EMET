@@ -137,6 +137,30 @@ namespace EMET
         void OnDestroy() { if (rt != null) rt.Release(); }
 
         /// <summary>
+        /// 把世界画面放大 scale 倍，让世界点 focus 落到屏幕 UI 坐标 target（参考分辨率 1920×1080、原点在屏幕中心）。
+        /// scale = 1 复原。照镜子时镜头推近镜面用。
+        /// </summary>
+        public void SetPush(Vector3 focusWorld, float scale, Vector2 target)
+        {
+            if (output == null || worldCamera == null) return;
+            var rt = output.rectTransform;
+            if (scale <= 1.0001f) { rt.localScale = Vector3.one; rt.anchoredPosition = Vector2.zero; return; }
+            var canvasSize = ((RectTransform)output.canvas.transform).rect.size;
+            Vector3 vp = worldCamera.WorldToViewportPoint(focusWorld);
+            var p = new Vector2((vp.x - 0.5f) * canvasSize.x, (vp.y - 0.5f) * canvasSize.y);
+            rt.localScale = new Vector3(scale, scale, 1f);
+            rt.anchoredPosition = target - p * scale;
+        }
+
+        /// <summary>世界里的一段高度（单位）现在在屏幕上有多高（参考像素）。</summary>
+        public float ScreenHeightOf(float worldHeight)
+        {
+            if (output == null || worldCamera == null) return worldHeight;
+            var canvasSize = ((RectTransform)output.canvas.transform).rect.size;
+            return worldHeight / (worldCamera.orthographicSize * 2f) * canvasSize.y;
+        }
+
+        /// <summary>
         /// 整个世界画面的亮度（0 = 全黑，1 = 正常）：破窗后熄灯、画面变暗用。
         /// 在世界画面那张画布的最上层盖一块黑（连画框裂缝一起变暗），UI（信件、计时）不受影响。
         /// </summary>

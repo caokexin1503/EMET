@@ -19,6 +19,8 @@ namespace EMET
         [SerializeField] Color voidColor = new Color32(7, 6, 13, 255);
         [SerializeField] float zoomTransitionDelay = 3f;   // 等拉远过渡结束再裂
         [SerializeField] float fadeTime = 1.5f;
+        [Tooltip("PhilC 2026-12-04：后期画面上像触手一样的裂缝先不要。关着时裂缝不出现（代码和美术都留着）。")]
+        [SerializeField] bool show = false;
 
         int stage = -1;
 
@@ -54,6 +56,7 @@ namespace EMET
 
         public void Grow(int s)
         {
+            if (!show) return;
             // 跳过的阶段也补上（调试跳转直接到阶段五时）
             if (s <= stage || maskStages == null || maskStages.Length == 0) return;
             stage = Mathf.Min(s, maskStages.Length - 1);
