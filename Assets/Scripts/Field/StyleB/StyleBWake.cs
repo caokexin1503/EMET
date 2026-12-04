@@ -142,8 +142,8 @@ namespace EMET.StyleB
             lastTunnel = s; lastTimeVig = tt;
             // elliptical distance: 1 at the middle of each edge, ~1.41 in the corners. The outer edge stays at the
             // screen border; the inner (clear) radius comes in as the strength rises, and wanders with the angle.
-            float inner = Mathf.Lerp(1.25f, 0.18f, s);
-            float soft = Mathf.Lerp(0.3f, 0.65f, s);
+            float inner = Mathf.Lerp(1.35f, 0.5f, s);
+            float soft = Mathf.Lerp(0.5f, 1.0f, s);
             for (int y = 0; y < VigH; y++)
             for (int x = 0; x < VigW; x++)
             {
