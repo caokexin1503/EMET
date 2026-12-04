@@ -5,8 +5,8 @@ using UnityEngine.EventSystems;
 namespace EMET.UI
 {
     /// <summary>
-    /// 像素字按钮（BEGIN 等）：常态暗色 "  BEGIN  "，悬停时变亮并加上 "> BEGIN <"，字数不变所以不跳动。
-    /// 需要同一物体上有 Graphic（PixelText 的 RawImage）接收射线。
+    /// Pixel-font button (BEGIN etc.): dim "  BEGIN  " normally, brighter with "> BEGIN <" on hover; the character count stays the same so nothing jumps.
+    /// Needs a Graphic on the same object (PixelText's RawImage) to receive raycasts.
     /// </summary>
     [RequireComponent(typeof(PixelText))]
     public class PixelButton : MonoBehaviour, IPointerEnterHandler, IPointerExitHandler, IPointerClickHandler

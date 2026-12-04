@@ -8,8 +8,8 @@ using UnityEngine;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// 不进 Play 模式，把几个关键画面渲染成 PNG（Screenshots/，不进仓库），用来检查美术接入和排版。
-    /// 菜单 EMET/Capture Screenshots，或批处理 -executeMethod EMET.EditorTools.EMETCapture.Run（不要加 -nographics）。
+    /// Renders a few key screens to PNG without entering Play mode (Screenshots/, not in the repo), to check art integration and layout.
+    /// Menu EMET/Capture Screenshots, or batch mode -executeMethod EMET.EditorTools.EMETCapture.Run (do not add -nographics).
     /// </summary>
     public static class EMETCapture
     {
@@ -20,7 +20,7 @@ namespace EMET.EditorTools
         {
             Directory.CreateDirectory(OutDir);
 
-            // ---- Boot：标题 / 通关后的标题 / 提示屏 / 守则 ----
+            // ---- Boot: title / title after completion / notice screen / principle ----
             EditorSceneManager.OpenScene("Assets/Scenes/Boot.unity");
             var title = Find("Title"); var notice = Find("Notice"); var principle = Find("Principle");
             var keycap = Find("Keycap_E");
@@ -39,7 +39,7 @@ namespace EMET.EditorTools
             pt.VisibleCharacters = -1; pt.Rebuild();
             CaptureUI("05_principle_full");
 
-            // ---- Ship2D：6x 开局、1x 全景、镜子特写 ----
+            // ---- Ship2D: 6x opening, 1x panorama, mirror close-up ----
             EditorSceneManager.OpenScene("Assets/Scenes/Ship2D.unity");
             var cam = GameObject.Find("WorldCamera").GetComponent<Camera>();
             var layers = Object.FindObjectsByType<StarfieldLayer>(FindObjectsSortMode.None);
@@ -55,7 +55,7 @@ namespace EMET.EditorTools
                 foreach (var l in layers) l.transform.position = new Vector3(Mathf.Round(x * 16) / 16, l.transform.position.y, 0);
                 CaptureCamera(cam, px.x, px.y, $"1{z}_ship2d_{z}x", upscaleTo: 1920);
             }
-            // 只看星空（检查玻璃后面那三层）
+            // Starfield only (checks the three layers behind the glass)
             var room = GameObject.Find("Room");
             room.SetActive(false);
             CaptureCamera(cam, 320, 180, "19_starfield_6x", upscaleTo: 1920);
@@ -84,7 +84,7 @@ namespace EMET.EditorTools
             foreach (var t in Object.FindObjectsByType<PixelText>(FindObjectsSortMode.None)) t.Rebuild();
         }
 
-        /// <summary>把一个 Overlay Canvas 临时改成 Camera 模式渲染出来。</summary>
+        /// <summary>Temporarily switch an Overlay Canvas to Camera mode to render it.</summary>
         static void CaptureUI(string name, string canvasName = "UI")
         {
             var canvas = Resources.FindObjectsOfTypeAll<Canvas>().First(c => c.name == canvasName && c.gameObject.scene.IsValid());

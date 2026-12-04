@@ -1,7 +1,7 @@
-// Field3D 风格 B（像素黄昏）的统一材质：平直着色 + 顶点色（sRGB）+ 主光阴影 + 天空环境光 + 深度雾。
-// 雾按《ArtPipeline》2.7.1：m = saturate((d − start) / depth)²，雾量 = max × m；只雾几何体，天空不加雾。
-// 雾色、天空色、环境光强度是全局参数，由 FieldAtmosphere 设置。
-// 麦丛：_WindAmp > 0 时按 UV0（u = 相位，v = 高度）做摆动，Cull Off。
+// Shared material for Field3D style B (Pixel Dusk): flat shading + vertex color (sRGB) + main light shadows + sky ambient + depth fog.
+// Fog per ArtPipeline 2.7.1: m = saturate((d − start) / depth)², fog amount = max × m; geometry only, no fog on the sky.
+// Fog color, sky colors and ambient strength are global parameters set by FieldAtmosphere.
+// Wheat clumps: when _WindAmp > 0, sway using UV0 (u = phase, v = height), Cull Off.
 Shader "EMET/FieldLit"
 {
     Properties
@@ -52,8 +52,8 @@ Shader "EMET/FieldLit"
             #pragma multi_compile_instancing
             #include "Packages/com.unity.render-pipelines.universal/ShaderLibrary/Lighting.hlsl"
 
-            float4 _EMET_FogColor;     // 线性色
-            float4 _EMET_FogParams;    // x 起点 m，y 深度 m，z 最大雾量
+            float4 _EMET_FogColor;     // linear color
+            float4 _EMET_FogParams;    // x start m, y depth m, z max fog amount
             float4 _EMET_SkyHorizon;
             float4 _EMET_SkyZenith;
             float  _EMET_Ambient;

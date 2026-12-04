@@ -1,78 +1,78 @@
-# [E]MET 美术 AI 生成方案
+# [E]MET AI-Assisted Art Pipeline
 
-依据：《[E]MET》技术总纲（项目设置、像素渲染、镜子、Shader、3D 麦田）和《剧情总纲》的“美术资源清单”“AI 生成 + 修正的流程”两节。
-可直接复制的完整提示词见 `Docs/ArtPrompts.md`。
+Based on: the *[E]MET Technical Design Document* (project setup, pixel rendering, mirror, shaders, 3D wheat field) and the "Art asset list" and "AI generation + cleanup workflow" sections of the *Story Outline*.
+Full copy-paste prompts are in `Docs/ArtPrompts.md`.
 
-本文回答一件事：**每一个美术资产用什么生成、按什么规格、生成后怎么修、放到哪里**。
+This document answers one question: **for every art asset, which tool generates it, at what spec, how it is cleaned up afterwards, and where it goes**.
 
-> 工具的价格和授权条款变动很快。本文写于 2026-11-27，标了“需核实”的地方在付费前务必去官网再看一眼当前条款，并把结论填进 `Docs/ArtProvenance.csv`。
-
----
-
-## 0. 一页总结
-
-| 资产大类 | 主要工具 | 备选 | 谁来修 |
-|---|---|---|---|
-| 2D 角色（Adam、Dr. Loew 小人 + 动画） | **PixelLab**（角色一致性、骨骼/文本驱动动画初稿） | Retro Diffusion 网站版 | Aseprite 手修每一帧 |
-| 镜子特写 6 态、博士立绘 | **通用图像模型出参考**（ChatGPT 图像 / Midjourney / Gemini 任选其一）→ **Retro Diffusion** 像素化或 `pixelize.py` | PixelLab | Aseprite 手修 + 手做眨眼/触手帧 |
-| 书房主体、书架/窗框/地砖拼块、落地镜、玻璃墙 | **Retro Diffusion**（像素背景、无缝拼块、调色板约束） | PixelLab 的 tileset 功能 | Aseprite 对齐 16 px 网格 |
-| 信件纸张底纹、印章、信件图标 | Retro Diffusion（纹理）/ 手绘 | — | Aseprite |
-| 星空、裂缝、玻璃碎裂、所有 Shader / 后处理 | **Claude 写代码**（程序生成 + URP HLSL） | — | 你在 Unity 里调参数 |
-| 字体（等宽、手写感） | **不用 AI**：OFL 开源像素字体 | 自己画字模，Claude 转字体 | — |
-| 3D 麦秆、地块、天空、碎块 | **Claude 写 Blender Python** | — | Blender 里看一眼 |
-| 3D 废墟模块 6–10 个 | **Tripo**（图生 3D，低面数）← 用通用图像模型先出概念图 | Meshy；Kenney / Quaternius CC0 素材包 | Blender：减面、顶点色、导出 FBX（Claude 写批处理脚本） |
-| Steam 商店图（胶囊图、截图） | 截图直接用游戏画面；胶囊图用像素资产拼 | 通用图像模型（属于“营销素材”，要披露） | Aseprite / 任意图像软件 |
-
-**要买/装的工具**：Aseprite（Steam 上一次性买断，约 20 美元；仓库已经装了 Unity 的 `com.unity.2d.aseprite` 导入器，`.aseprite` 文件可以直接拖进 Unity 生成精灵和动画片段，这是选 Aseprite 而不是 LibreSprite 的主要理由）、PixelLab 订阅（按月，做角色那一两个月订就行）、Retro Diffusion（网站按积分，或 Aseprite 插件一次性 65 美元）、Tripo（按积分，做废墟时订一个月）。通用图像模型用你已有的任意一个即可。
+> Tool prices and license terms change quickly. This document was written on 2026-11-27. Wherever it says "verify", check the vendor's current terms before paying, and record the result in `Docs/ArtProvenance.csv`.
 
 ---
 
-## 1. 统一规范（先定规范，再生成）
+## 0. One-page summary
 
-技术总纲的风险表里写了“AI 美术风格不统一 → 固定调色板，所有素材量化后人工修整”。下面就是这套规范，所有资产都要过它。
-
-### 1.1 尺寸与像素设置（与 `PixelArtImporter.cs` 一致）
-
-- 像素基准 **320×180**，输出 1920×1080（6x）。
-- **PPU = 16**，Filter = Point，Compression = None，无 mipmap。`Assets/Art/` 下的 PNG 导入时已自动设置（`Assets/Art/Models/` 除外）。
-- 网格单位：**1 Unity 单位 = 16 美术像素**。所有拼块、物件的宽高尽量是 16 的倍数，摆放坐标也对齐 1/16。
-- 1x 档时一屏能看到 **1920×1080 美术像素**，书房只占中间 320×180，其余全部靠拼块和程序星空填满（第 3 节）。
-- 角色是**原生 2 倍尺寸**（2026-11-28 定稿，取代 36/32 px 版）：Adam 画布 80×80、人物 **77 px** 高，Loew 画布 72×72、人物 **70 px** 高，Adam 略高于 Loew；站在 S01 落地镜旁时头顶正好在镜框顶下面一点。画布是正方形（`EMET > Import Art` 按帧高切成正方形帧），脚在最底一行、水平居中，轴心脚底中点。在 1x 档就是屏幕上的 70–77 个物理像素，剪影必须一眼看清：主角和博士的轮廓、颜色明度要明显不同。
-
-### 1.2 调色板：EMET 24
-
-文件：`Tools/ArtPipeline/palettes/emet24.hex`（每行一个色，Retro Diffusion / PixelLab / `pixelize.py` 都能用）和 `emet24.gpl`（Aseprite：Palette → Load Palette）。
-
-| # | 名称 | Hex | 用途 |
+| Asset category | Primary tool | Fallback | Cleanup |
 |---|---|---|---|
-| 1 | Void | `#07060d` | 太空、黑屏、最深阴影 |
-| 2 | Deep Navy | `#14132a` | 夜空、房间暗部 |
-| 3 | Space Blue | `#262b4a` | 远处星云、玻璃反光暗部 |
-| 4 | Steel Blue | `#3e4a72` | 窗框金属、冷色中间调 |
-| 5 | Starlight | `#6f86b0` | 星光、玻璃高光 |
-| 6 | Pale Star | `#c9d6ea` | 亮星、镜面反光 |
-| 7 | Paper White | `#f4f1e6` | 信纸、最亮高光 |
-| 8 | Dark Wood | `#2a1b17` | 书架阴影、地板缝 |
-| 9 | Wood | `#4d2f24` | 书架、地板 |
-| 10 | Warm Wood | `#7a4a32` | 木头受光面 |
-| 11 | Amber | `#b07848` | 台灯光晕、书脊 |
-| 12 | Lamp Gold | `#e3b46a` | 灯光最亮处、黄铜 |
-| 13 | Skin Shadow | `#8a5a4a` | 肤色暗部 |
-| 14 | Skin | `#c9907a` | 肤色 |
-| 15 | Skin Light | `#e8c2a8` | 肤色亮部 |
-| 16 | Robe Dark | `#3a2d3f` | 博士长袍暗部 |
-| 17 | Robe | `#6b5070` | 博士长袍 |
-| 18 | Wheat Dark | `#8f7a3a` | 麦田暗部（3D 顶点色） |
-| 19 | Wheat | `#d8c27a` | 麦田（3D 顶点色） |
-| 20 | Concrete | `#5b5d63` | 废墟、主角制服暗部 |
-| 21 | Dust | `#9a9a96` | 废墟亮部、灰尘 |
-| 22 | Terminal Green | `#4fd18b` | 系统日志字、[E] 提示 |
-| 23 | Seal Red | `#c8324b` | 档案印章、警示 |
-| 24 | Glitch Magenta | `#b23a8a` | 触手、glitch 色偏 |
+| 2D characters (Adam, Dr. Loew sprites + animation) | **PixelLab** (character consistency, skeleton/text-driven animation drafts) | Retro Diffusion web app | Every frame hand-fixed in Aseprite |
+| Six mirror close-up states, doctor portraits | **General image model for reference** (ChatGPT images / Midjourney / Gemini, any one) → pixelized with **Retro Diffusion** or `pixelize.py` | PixelLab | Hand-fixed in Aseprite + hand-made blink/tentacle frames |
+| Main study, bookshelf/window/floor tiles, standing mirror, glass wall | **Retro Diffusion** (pixel backgrounds, seamless tiles, palette constraint) | PixelLab tileset feature | Aligned to the 16 px grid in Aseprite |
+| Letter paper textures, stamps, letter icon | Retro Diffusion (textures) / hand-drawn | — | Aseprite |
+| Starfield, cracks, glass shatter, all shaders / post-processing | **Written as code by Claude** (procedural + URP HLSL) | — | Tuned in Unity |
+| Fonts (monospaced, handwritten feel) | **No AI**: OFL open-source pixel fonts | Hand-drawn glyph sheet, converted to a font by script | — |
+| 3D wheat stalks, ground tiles, sky, debris | **Blender Python written by Claude** | — | Quick check in Blender |
+| 6–10 3D ruin modules | **Tripo** (image-to-3D, low poly), fed concept art from a general image model | Meshy; Kenney / Quaternius CC0 packs | Blender: decimate, vertex colors, FBX export (batch script by Claude) |
+| Steam store art (capsules, screenshots) | Screenshots straight from the game; capsules composed from pixel assets | General image model (counts as "marketing material" and must be disclosed) | Aseprite / any image editor |
 
-思路：冷色（宇宙、未来，在右）对暖色（书房、过去，在左），和“左边书架=记忆，右边玻璃=宇宙”的构图一致。主角穿藏青制服、肤色白皙、眼睛可见；博士穿白色实验袍、白发白胡子（2026-11-28 定稿，取代最初的“灰蓝制服 / 暗紫长袍”设定），在 70–77 px 下靠明度和色相区分。这是初稿，做完垂直切片后可以调，但**改色只改这一份文件**，再对所有资产重跑一次量化。
+**Tools to buy/install**: Aseprite (one-time purchase on Steam, about US$20; the repo already includes Unity's `com.unity.2d.aseprite` importer, so `.aseprite` files can be dropped straight into Unity to generate sprites and animation clips, which is the main reason to choose Aseprite over LibreSprite), a PixelLab subscription (monthly; only needed for the month or two of character work), Retro Diffusion (credits on the website, or a one-time US$65 Aseprite plugin), and Tripo (credits; subscribe for one month while making the ruins). Any general image model you already use is fine.
 
-### 1.3 通用风格提示词（所有 2D 生成都以它开头）
+---
+
+## 1. Shared standards (set the rules first, then generate)
+
+The risk table in the technical design says "inconsistent AI art style → fixed palette, every asset quantized and hand-cleaned". These are those rules, and every asset goes through them.
+
+### 1.1 Sizes and pixel settings (matching `PixelArtImporter.cs`)
+
+- Pixel base resolution **320×180**, output 1920×1080 (6×).
+- **PPU = 16**, Filter = Point, Compression = None, no mipmaps. PNGs under `Assets/Art/` get these settings automatically on import (except `Assets/Art/Models/`).
+- Grid unit: **1 Unity unit = 16 art pixels**. Tile and prop sizes should be multiples of 16 wherever possible, and placement coordinates aligned to 1/16.
+- At the 1× zoom level the screen shows **1920×1080 art pixels**. The study is only the central 320×180; everything else is filled with tiles and the procedural starfield (section 3).
+- Characters are **native 2× size** (locked 2026-11-28, replacing the 36/32 px version): Adam's canvas is 80×80 with the figure **77 px** tall; Loew's canvas is 72×72 with the figure **70 px** tall, so Adam is slightly taller than Loew. Standing next to the S01 standing mirror, the top of his head sits just below the top of the frame. Canvases are square (`EMET > Import Art` slices square frames by frame height), feet on the bottom row, horizontally centered, pivot at the bottom center. At 1× that is 70–77 physical screen pixels, so silhouettes must read at a glance: the protagonist and the doctor must differ clearly in outline and color value.
+
+### 1.2 Palette: EMET 24
+
+Files: `Tools/ArtPipeline/palettes/emet24.hex` (one color per line; works with Retro Diffusion, PixelLab and `pixelize.py`) and `emet24.gpl` (Aseprite: Palette → Load Palette).
+
+| # | Name | Hex | Use |
+|---|---|---|---|
+| 1 | Void | `#07060d` | Space, black screens, deepest shadows |
+| 2 | Deep Navy | `#14132a` | Night sky, room shadows |
+| 3 | Space Blue | `#262b4a` | Distant nebulae, dark glass reflections |
+| 4 | Steel Blue | `#3e4a72` | Window frame metal, cool midtones |
+| 5 | Starlight | `#6f86b0` | Starlight, glass highlights |
+| 6 | Pale Star | `#c9d6ea` | Bright stars, mirror reflections |
+| 7 | Paper White | `#f4f1e6` | Letter paper, brightest highlights |
+| 8 | Dark Wood | `#2a1b17` | Bookshelf shadows, floor gaps |
+| 9 | Wood | `#4d2f24` | Bookshelves, floor |
+| 10 | Warm Wood | `#7a4a32` | Lit wood |
+| 11 | Amber | `#b07848` | Lamp glow, book spines |
+| 12 | Lamp Gold | `#e3b46a` | Brightest lamplight, brass |
+| 13 | Skin Shadow | `#8a5a4a` | Skin shadows |
+| 14 | Skin | `#c9907a` | Skin |
+| 15 | Skin Light | `#e8c2a8` | Skin highlights |
+| 16 | Robe Dark | `#3a2d3f` | Doctor's robe shadows |
+| 17 | Robe | `#6b5070` | Doctor's robe |
+| 18 | Wheat Dark | `#8f7a3a` | Wheat field shadows (3D vertex colors) |
+| 19 | Wheat | `#d8c27a` | Wheat field (3D vertex colors) |
+| 20 | Concrete | `#5b5d63` | Ruins, protagonist's uniform shadows |
+| 21 | Dust | `#9a9a96` | Ruin highlights, dust |
+| 22 | Terminal Green | `#4fd18b` | System log text, [E] prompt |
+| 23 | Seal Red | `#c8324b` | Archive stamps, warnings |
+| 24 | Glitch Magenta | `#b23a8a` | Tentacles, glitch color shifts |
+
+Idea: cool colors (space, the future, on the right) against warm colors (the study, the past, on the left), matching the composition of "bookshelves on the left = memory, glass on the right = the universe". The protagonist wears a navy uniform, has fair skin and visible eyes; the doctor wears a white lab coat with white hair and beard (locked 2026-11-28, replacing the original "grey-blue uniform / dark purple robe" design). At 70–77 px they are told apart by value and hue. This is a first draft and can be adjusted after the vertical slice, but **colors are only ever changed in this one file**, followed by re-quantizing every asset.
+
+### 1.3 Shared style prompt (every 2D generation starts with this)
 
 ```
 pixel art, limited 24-color palette, hard pixel edges, no anti-aliasing, no dithering gradients,
@@ -81,43 +81,43 @@ warm lamp light on the left, cold starlight through a glass wall on the right,
 muted colors, deep navy shadows, soft amber highlights
 ```
 
-负面提示（支持的工具里填）：
+Negative prompt (in tools that support it):
 
 ```
 blurry, anti-aliased edges, gradient shading, 3D render, photorealistic, text, watermark, signature,
 isometric, top-down, high detail noise, jpeg artifacts
 ```
 
-工具里有“调色板/Palette”选项时，一律上传 `emet24.hex`；没有的话生成后用 `pixelize.py` 强制量化。
+Whenever a tool has a palette option, upload `emet24.hex`. Otherwise force-quantize the output with `pixelize.py`.
 
-### 1.4 AI 出图后的固定流程（每个 2D 资产都走）
+### 1.4 Fixed post-generation workflow (every 2D asset)
 
-1. **生成**：按第 2 节的提示词出 4–8 张，挑 1 张，原图存到仓库外（例如本地 `ArtSource/raw/`，不进 Git）。
-2. **还原像素网格**：
+1. **Generate**: produce 4–8 images with the prompts in section 2, pick one, and keep the raw output outside the repo (for example a local `ArtSource/raw/`, not in Git).
+2. **Restore the pixel grid**:
    `python Tools/ArtPipeline/pixelize.py raw.png out.png --size 32x32 --preview 6`
-   脚本按格子取众数色（抗 AI 的杂色边缘）、alpha 二值化、映射到 EMET 24。工具本身输出就是正确尺寸时用 `--palette-only`。
-3. **Aseprite 手修**：修轮廓（1 px 外描边要连续、不能有双像素台阶）、清掉孤立杂点、统一光源方向（左上暖光 / 右侧冷光）、确认 32 px 下剪影可读。
-4. **做动画**：AI 只给标准姿态或动画初稿，帧在 Aseprite 里逐帧改（剧情总纲：“动画要自己做”）。
-5. **保存**：`.aseprite` 源文件直接放进 `Assets/Art/...`（Unity 的 Aseprite Importer 会自动切精灵、生成动画片段，标签名用 `Idle` / `Walk` / `Interact` / `Read`，和 Animator 状态同名）。静态图导出 PNG 也行。
-> **例外：窗玻璃半透明。** 二值 alpha 的唯一例外是窗玻璃（`S01_Study.png` 的玻璃墙格、`Tiles/Window/` 全部窗格瓦片）：背后是程序化星空，所以玻璃里不画星星，只留量化成固定几档的 alpha——整格 Space Blue `#262b4a` 15%、贴窗框 2 px 30%、45° 反光条 Pale Star `#c9d6ea` 30%/45%、角上高光 Paper White `#f4f1e6` 60%。窗框/窗棂、镜子、地板保持完全不透明。导入时必须保留 alpha：`Alpha Is Transparency` 开、不压缩（`PixelArtImporter` 已默认），不要再对这些图跑 `pixelize.py` 的 alpha 二值化。
+   The script takes the most common color in each cell (robust against noisy AI edges), binarizes alpha and maps to EMET 24. Use `--palette-only` when the tool already outputs the correct size.
+3. **Hand-fix in Aseprite**: fix outlines (the 1 px outer outline must be continuous with no double-pixel steps), remove stray pixels, unify the light direction (warm from top left, cool from the right), and confirm the silhouette reads at 32 px.
+4. **Animate**: AI only provides the base pose or an animation draft. Frames are edited one by one in Aseprite (Story Outline: "animation has to be made by hand").
+5. **Save**: put `.aseprite` source files straight into `Assets/Art/...` (Unity's Aseprite Importer slices sprites and generates animation clips automatically; tag names are `Idle` / `Walk` / `Interact` / `Read`, matching the Animator states). Exported PNGs are fine for static images.
+> **Exception: semi-transparent window glass.** The only exception to binary alpha is the window glass (the glass wall cells in `S01_Study.png` and every pane tile in `Tiles/Window/`). The procedural starfield sits behind it, so no stars are painted into the glass; it keeps only a few quantized alpha levels: the whole cell Space Blue `#262b4a` at 15%, 2 px along the frame at 30%, 45° reflection streaks in Pale Star `#c9d6ea` at 30%/45%, and corner highlights in Paper White `#f4f1e6` at 60%. Frames/mullions, the mirror and the floor stay fully opaque. Alpha must be preserved on import: `Alpha Is Transparency` on, no compression (already the `PixelArtImporter` default). Do not run `pixelize.py` alpha binarization on these images again.
 
-6. **记账**：在 `Docs/ArtProvenance.csv` 加一行：资产、工具与版本、日期、提示词、人工修改程度、授权依据。上架填 Steam 问卷和应对版权疑问都靠它。
+6. **Log it**: add a row to `Docs/ArtProvenance.csv`: asset, tool and version, date, prompt, degree of manual editing, and license basis. This is what the Steam questionnaire and any copyright question will rely on.
 
 ---
 
-## 2. 逐项资产清单
+## 2. Asset-by-asset list
 
-列：**ID** · 资产 · 规格 · 生成方式 · 修整 · 存放位置。规格里的帧数取自剧情总纲“美术资源清单”。
+Columns: **ID** · Asset · Spec · Generation · Cleanup · Location. Frame counts come from the Story Outline's art asset list.
 
-### 2.1 角色（2D）
+### 2.1 Characters (2D)
 
-| ID | 资产 | 规格 | 生成 | 修整 | 位置 |
+| ID | Asset | Spec | Generation | Cleanup | Location |
 |---|---|---|---|---|---|
-| C01 | 主角 Adam 小人 | 画布 80×80，人物 77 px 高（比 Loew 略高，头顶在镜框顶下面一点），朝右；藏青制服、白皙肤色、眼睛可见；待机 4、行走 8、互动（伸手）4、Read 4 帧（Read = 回忆动作，手里没有信纸） | **PixelLab**：先生成标准姿态（侧面、朝右），锁定这个角色，再用它的动画功能出 walk / idle 初稿 | Aseprite 逐帧修；行走 8 帧要检查脚底不滑步（速度 2 单位/秒 = 32 px/秒，8 帧循环约 0.5 秒一步）；失控行走复用 Walk 放慢 | `Art/Sprites/Characters/Adam.aseprite` |
-| C02 | 博士 Dr. Loew 小人 | 画布 72×72，人物 70 px 高，朝右；白色实验袍、白发白胡子；待机 4、跟随行走 8、说话手势 4 帧 | PixelLab，用 C01 的定稿作风格参考图，保证比例、描边一致 | 同上；闪烁/透明/消失由 Shader 做，**不画帧** | `Art/Sprites/Characters/Loew.aseprite` |
-| C03 | 博士对话立绘（可选） | **160×160** 胸像 × 4 表情（已做：neutral / smile / worried / grave，共用同一身体） | 通用图像模型出半身肖像参考 → Retro Diffusion 像素化 或 `pixelize.py --size 64x64` | Aseprite；4 张共用同一底图，只改眉眼嘴和光影 | `Art/Sprites/Characters/Portraits/Portrait_Loew_*.png` |
+| C01 | Protagonist Adam sprite | 80×80 canvas, figure 77 px tall (slightly taller than Loew, head just below the top of the mirror frame), facing right; navy uniform, fair skin, visible eyes; Idle 4, Walk 8, Interact (reach) 4, Read 4 frames (Read = a remembering gesture, no paper in hand) | **PixelLab**: generate the base pose (side view, facing right), lock the character, then use its animation feature for walk / idle drafts | Frame-by-frame fixes in Aseprite; check the 8 walk frames for foot sliding (speed 2 units/s = 32 px/s, an 8-frame loop is about 0.5 s per step); the out-of-control walk reuses Walk at a slower speed | `Art/Sprites/Characters/Adam.aseprite` |
+| C02 | Dr. Loew sprite | 72×72 canvas, figure 70 px tall, facing right; white lab coat, white hair and beard; Idle 4, follow Walk 8, Talk gesture 4 frames | PixelLab, using the approved C01 as a style reference to keep proportions and outlines consistent | Same as above; flicker/transparency/vanish are done with shaders, **no frames drawn** | `Art/Sprites/Characters/Loew.aseprite` |
+| C03 | Doctor dialogue portraits (optional) | **160×160** bust × 4 expressions (done: neutral / smile / worried / grave, sharing one body) | General image model bust reference → pixelized with Retro Diffusion or `pixelize.py --size 64x64` | Aseprite; all four share one base, only brows, eyes, mouth and lighting change | `Art/Sprites/Characters/Portraits/Portrait_Loew_*.png` |
 
-**C01 提示词（PixelLab）**
+**C01 prompt (PixelLab)**
 
 ```
 32x32 pixel art character, side view facing right, full body, young man, starship captain,
@@ -125,11 +125,11 @@ simple grey-blue uniform, short dark hair, face almost featureless (no detailed 
 readable silhouette, 1px dark outline, limited palette
 ```
 
-剧情要求“五官模糊、偏剪影”，所以提示词里故意不要细节五官。
+The story calls for "blurred features, close to a silhouette", so the prompt deliberately avoids detailed facial features.
 
-> 2026-11-28 定稿与上面的初版提示词不同：Adam 为 80×80 画布（人物 77 px，底图 `raw/C01_Adam_big/…s5102-4`），Loew 为 72×72 画布（人物 70 px，底图 `raw/C02_Loew_big/…s5202-0`）。Adam 藏青制服、白色胸章、白皙肤色、**眼睛可见**；Loew 白色实验袍、白发白胡子。旧的 36×36 / 32×32 版已被替换。实际用到的提示词和修整记录见 `Docs/ArtProvenance.csv` 和 `Docs/Art/REPORT.md`。
+> The design locked on 2026-11-28 differs from the first-draft prompt above: Adam uses an 80×80 canvas (figure 77 px, base image `raw/C01_Adam_big/…s5102-4`), Loew a 72×72 canvas (figure 70 px, base image `raw/C02_Loew_big/…s5202-0`). Adam has a navy uniform, white chest badge, fair skin and **visible eyes**; Loew has a white lab coat, white hair and a white beard. The old 36×36 / 32×32 versions have been replaced. The prompts actually used and the cleanup notes are in `Docs/ArtProvenance.csv` and `Docs/Art/REPORT.md`.
 
-**C02 提示词（PixelLab）**
+**C02 prompt (PixelLab)**
 
 ```
 32x32 pixel art character, side view facing right, full body, old priest-like scientist,
@@ -137,27 +137,27 @@ long dark purple robe, slightly hunched, white beard, gentle posture, hands clas
 1px dark outline, limited palette, same proportions as reference
 ```
 
-### 2.2 镜子特写（剧情的核心视觉，最值得花时间）
+### 2.2 Mirror close-ups (the core visual of the story; most worth the time)
 
-UI 层面板，**240×320 半身像**（头到腰，双手可见），镜框叠加层 **272×360**，内容放在 (16,24)；整数倍放大显示（2026-11-28 定稿，旧的 96×128 头像版已废弃）。主角小人全程不变，老、疯、触手只在这里出现。
+A UI-layer panel with a **240×320 half-length portrait** (head to waist, both hands visible) and a **272×360** frame overlay with the content placed at (16,24); displayed at an integer scale (locked 2026-11-28; the old 96×128 head-only version is retired). The protagonist's sprite never changes; aging, madness and tentacles only appear here.
 
-| ID | 状态 | 帧 | 生成 | 修整 |
+| ID | State | Frames | Generation | Cleanup |
 |---|---|---|---|---|
-| M00 | 年轻 | 底图 + 2 帧眨眼 | 通用图像模型出“同一个人”的系列肖像参考 | `pixelize.py --size 240x320` → Aseprite |
-| M01 | 中年（白发） | 底图 + 2 帧眨眼 | 同上，用 M00 作参考图保持脸型 | 同上 |
-| M02 | 老人 | 底图 + 2 帧眨眼 | 同上 | 同上 |
-| M03 | 衰朽 | 底图 + 2 帧眨眼 | 同上 | 同上 |
-| M04 | 金属骨架（闪现 1 帧，约 80 ms） | 1 帧 | 用 M03 做图生图：“同一张脸，半边皮肤剥落露出机器骨架” | 手修，确保和 M03 逐像素对位（闪现时不能跳位） |
-| M05 | 触手 | 底图 + 6 帧蠕动循环 | AI 出底图参考；**6 帧蠕动手画**（AI 做不出连贯循环） | Aseprite 洋葱皮逐帧画 |
-| M05b | 额头 EMET 字样叠加层 | 240×320 透明图，单独一层 | 不用 AI：用等宽像素字体写 `EMET`，Aseprite 里沿额头弧度调整 | 呼吸式明暗由代码控制透明度 |
+| M00 | Young | Base + 2 blink frames | General image model, a series of portraits of "the same person" | `pixelize.py --size 240x320` → Aseprite |
+| M01 | Middle-aged (grey hair) | Base + 2 blink frames | Same, using M00 as a reference image to keep the face shape | Same |
+| M02 | Old | Base + 2 blink frames | Same | Same |
+| M03 | Decaying | Base + 2 blink frames | Same | Same |
+| M04 | Metal skull (1-frame flash, about 80 ms) | 1 frame | Image-to-image from M03: "the same face, half the skin peeled away to reveal a robotic skull" | Hand-fixed so it aligns pixel for pixel with M03 (it must not jump during the flash) |
+| M05 | Tentacles | Base + 6-frame writhing loop | AI base reference; **the 6 writhing frames are hand-drawn** (AI cannot produce a coherent loop) | Frame by frame in Aseprite with onion skin |
+| M05b | `EMET` overlay on the forehead | 240×320 transparent image, separate layer | No AI: write `EMET` in a monospaced pixel font and bend it along the forehead in Aseprite | The breathing brightness is driven by code through opacity |
 
-做法要点：
+Key points:
 
-- **一致性比好看重要**。六张必须是同一张脸在变老，所以先让通用图像模型一次出一张“四格同一人从年轻到衰朽”的参考，再分别像素化；或固定一张 M00，后面每一张都用它做图生图参考。
-- 肖像先在通用模型里出 768×1024 左右的**非像素**写实/插画参考，再像素化，比直接要求“像素画”更容易控制脸型。像素化可以用 Retro Diffusion 网站的图生图（上传参考 + EMET 24 调色板），或本仓库的 `pixelize.py`，两种都试，挑好修的那张。
-- 镜框（落地镜的木框）画在面板上，所有状态共用一份。
+- **Consistency matters more than beauty.** All six must be the same face aging, so first ask a general image model for one "four-panel, same person from young to decaying" reference and pixelize each panel separately, or lock M00 and use it as the image-to-image reference for every later state.
+- Generate portraits first as roughly 768×1024 **non-pixel** realistic/illustrated references, then pixelize. That controls the face shape much better than asking for "pixel art" directly. Pixelize with Retro Diffusion image-to-image (upload the reference + the EMET 24 palette) or with this repo's `pixelize.py`; try both and keep whichever is easier to clean up.
+- The mirror frame (the wooden frame of the standing mirror) is drawn on the panel and shared by every state.
 
-**M00 参考提示词（通用图像模型）**
+**M00 reference prompt (general image model)**
 
 ```
 bust portrait of a young man looking straight into a mirror, neutral expression,
@@ -165,25 +165,25 @@ dim study lit by a warm lamp from the left and cold blue starlight from the righ
 painterly, simple shapes, strong value contrast, plain dark background, 3:4 portrait
 ```
 
-后续状态把 `young man` 换成 `the same man in his fifties with grey hair` / `the same man, very old, deep wrinkles` / `the same man, decaying, sunken eyes, skin like dry paper`；M04 加 `half of the face torn away revealing a metal robotic skull underneath`；M05 加 `dark tentacles growing from the face and neck, unsettling but not gory`。
+For later states replace `young man` with `the same man in his fifties with grey hair` / `the same man, very old, deep wrinkles` / `the same man, decaying, sunken eyes, skin like dry paper`; M04 adds `half of the face torn away revealing a metal robotic skull underneath`; M05 adds `dark tentacles growing from the face and neck, unsettling but not gory`.
 
-### 2.3 场景（2D 书房）
+### 2.3 Scenes (2D study)
 
-背景要“按最远视角画全，开局只露中间”。1x 档可见 1920×1080 美术像素，Confiner 边界还要再大一点，所以**整面墙大约 2048×1152 像素**，只有中间 320×180 是手绘整图，其余全是拼块。
+The background is "painted for the widest view, with only the center visible at the start". At 1× the screen shows 1920×1080 art pixels and the Confiner bounds are a bit larger, so **the whole wall is about 2048×1152 pixels**. Only the central 320×180 is a single hand-painted image; everything else is tiles.
 
-分层（Sorting Layer，由远到近）：星空 → 玻璃墙 → 房间墙面 → 物件 → 角色 → 前景。
+Layers (Sorting Layers, far to near): starfield → glass wall → room wall → props → characters → foreground.
 
-| ID | 资产 | 规格 | 生成 | 修整 | 位置 |
+| ID | Asset | Spec | Generation | Cleanup | Location |
 |---|---|---|---|---|---|
-| S01 | 书房主体 | 320×180 整图，分 3 层导出：墙面/地板、家具物件、前景 | **Retro Diffusion**（背景模式，上传 EMET 24）出 4–8 张，挑一张 | Aseprite：把书架、镜子、玻璃位置对齐到 16 px 网格，边缘要能和 S02–S04 拼块无缝接上。**已定稿**：左上角放在 16 px 网格上；窗栏 5 px 宽，竖栏每 48 px、横栏每 96 px（S01 坐标 x≡32 mod 48，y≡48 mod 96），全部落在拼块边上，无需偏移 | `Art/Sprites/Props/S01_Study.png` |
-| S02 | 书架模块 ×3–4 种 + “破旧”版一套 | 每块 48×64（3×4 格），左右上下可无缝拼 | Retro Diffusion 的**无缝/tiling** 选项，或 PixelLab tileset；提示词见下 | Aseprite 用 Tile 模式检查四边接缝；破旧版在正常版上手改（书倒下、蛛网、空格） | `Art/Tiles/Bookshelf/` |
-| S03 | 玻璃墙 / 窗框模块 | 16×16 格：玻璃面 8 种、竖栏 2、横栏 2、交叉 1；栏在拼块左/上边（与 S01 的 48/96 px 窗栏周期对齐） | Retro Diffusion tiling | 同上 | `Art/Tiles/Window/` |
-| S04 | 地板 / 墙面拼块 | 16×16 地砖 2–3 种变体、墙面 16×16 2 种 | Retro Diffusion tiling，或直接手画（16×16 手画很快） | 同上 | `Art/Tiles/Floor/` `Art/Tiles/Wall/` |
-| S05 | 落地镜（场景物件） | 约 32×64；镜面只是一块模糊色块，不反射主角 | 从 S01 里抠出来单独一层即可 | Aseprite | `Art/Sprites/Props/Mirror.aseprite` |
-| S06 | 书本（可交互，书架上高亮） | 8×16 左右 3–4 种 | 手画 | — | `Art/Sprites/Props/Books.aseprite` |
-| S07 | 大星 / 星云点缀 | 8×8、16×16 共 5–8 个 | 手画或 Retro Diffusion 出 sprite sheet | 量化 | `Art/Sprites/Starfield/` |
+| S01 | Main study | One 320×180 image, exported as 3 layers: wall/floor, furniture/props, foreground | **Retro Diffusion** (background mode, EMET 24 uploaded), 4–8 images, pick one | Aseprite: align the bookshelf, mirror and glass to the 16 px grid; edges must join the S02–S04 tiles seamlessly. **Locked**: top-left corner on the 16 px grid; mullions 5 px wide, verticals every 48 px and horizontals every 96 px (S01 coordinates x≡32 mod 48, y≡48 mod 96), all on tile edges, so no offset is needed | `Art/Sprites/Props/S01_Study.png` |
+| S02 | Bookshelf modules ×3–4 + a "worn" set | 48×64 each (3×4 cells), seamless in all directions | Retro Diffusion **seamless/tiling** option, or PixelLab tileset; prompt below | Check all four seams in Aseprite Tile mode; the worn set is hand-edited from the normal one (fallen books, cobwebs, gaps) | `Art/Tiles/Bookshelf/` |
+| S03 | Glass wall / window frame modules | 16×16 cells: 8 glass panes, 2 vertical mullions, 2 horizontal, 1 cross; mullions on the tile's left/top edge (aligned with the 48/96 px mullion period in S01) | Retro Diffusion tiling | Same | `Art/Tiles/Window/` |
+| S04 | Floor / wall tiles | 2–3 variants of 16×16 floor, 2 of 16×16 wall | Retro Diffusion tiling, or hand-drawn (16×16 is quick to draw) | Same | `Art/Tiles/Floor/` `Art/Tiles/Wall/` |
+| S05 | Standing mirror (scene prop) | About 32×64; the surface is just a blurry color patch and does not reflect the protagonist | Cut out of S01 as its own layer | Aseprite | `Art/Sprites/Props/Mirror.aseprite` |
+| S06 | Books (interactable, highlighted on the shelf) | About 8×16, 3–4 kinds | Hand-drawn | — | `Art/Sprites/Props/Books.aseprite` |
+| S07 | Large stars / nebula accents | 5–8 at 8×8 and 16×16 | Hand-drawn or a Retro Diffusion sprite sheet | Quantize | `Art/Sprites/Starfield/` |
 
-**S01 提示词（Retro Diffusion）**
+**S01 prompt (Retro Diffusion)**
 
 ```
 pixel art background, 320x180, side view interior of a small wooden study inside a starship,
@@ -192,71 +192,71 @@ showing deep space and stars, warm desk lamp, wooden floor, quiet and lonely atm
 limited palette
 ```
 
-**S02 提示词**
+**S02 prompt**
 
 ```
 seamless tileable pixel art tile, wooden bookshelf section full of old books, side view,
 48x64, warm lamp lighting from the left, limited palette
 ```
 
-破旧版加 `abandoned, dusty, some books fallen, empty gaps, cobwebs`。
+For the worn set add `abandoned, dusty, some books fallen, empty gaps, cobwebs`.
 
-### 2.4 特效与序列帧（大部分由 Claude 写代码）
+### 2.4 Effects and frame sequences (mostly written as code by Claude)
 
-| ID | 资产 | 做法 | 谁做 |
+| ID | Asset | Approach | Owner |
 |---|---|---|---|
-| V01 | 星空 2–3 层视差 | 程序生成：按种子撒点、对齐像素、按“观测值”调速度；大星用 S07 精灵 | **Claude**：C# 生成器 + 粒子/精灵层 |
-| V02 | 博士闪烁 / 透明 / 像素块溶解 | 精灵 Shader：透明度 + 噪声闪烁 + 水平错位；溶解按像素块裁切 | **Claude**：URP HLSL 精灵 shader |
-| V03 | 按 A 的失真（色差 + 横向波纹） | 全屏效果，在 RenderTexture 放大**之前**做，保证是像素粒度 | **Claude**：URP Renderer Feature |
-| V04 | 镜子 glitch（行错位 + RGB 分离） | UI Shader | **Claude** |
-| V05 | 拉远过渡的色差 + 暗角 | 同 V03 的全屏通道 | **Claude** |
-| V06 | 画框裂缝（第 5 次拉远） | 裂缝形状：Claude 用脚本按随机种子生成分叉裂缝遮罩 PNG（像素级、1–2 px 宽），你在 Aseprite 里挑一张修；裂缝内透出星空用 shader 做遮罩 | **Claude 生成初稿** + 你手修 |
-| V07 | 玻璃碎裂 6 帧序列 | 同样由脚本生成：从撞击点向外的放射+环形裂纹，6 帧逐步扩展（第 6 帧碎开），每帧对齐像素；之后 Aseprite 修。碎片粒子用 3–4 个 4×4 / 6×6 碎片精灵 | **Claude 生成初稿** + 你手修 |
-| V08 | 屏幕碎裂 Shader | 用 V07 最后一帧做遮罩，把画面按碎片位移 | **Claude** |
-| V09 | EMET → MET 文字淡去 | TextMeshPro 单字透明度，不是美术资产 | **Claude**（代码已有接口） |
+| V01 | 2–3 parallax starfield layers | Procedural: seeded points, pixel-aligned, speed driven by the "observation" value; large stars use S07 sprites | **Claude**: C# generator + particle/sprite layers |
+| V02 | Doctor flicker / transparency / pixel-block dissolve | Sprite shader: opacity + noise flicker + horizontal offset; dissolve clips by pixel blocks | **Claude**: URP HLSL sprite shader |
+| V03 | Distortion when pressing A (chromatic aberration + horizontal ripple) | Full-screen effect applied **before** the RenderTexture is upscaled, so it stays pixel-sized | **Claude**: URP Renderer Feature |
+| V04 | Mirror glitch (row offsets + RGB split) | UI shader | **Claude** |
+| V05 | Chromatic aberration + vignette during zoom-out transitions | Same full-screen pass as V03 | **Claude** |
+| V06 | Frame cracks (5th zoom-out) | Crack shapes: Claude scripts seeded, branching crack mask PNGs (pixel-level, 1–2 px wide); pick one and fix it in Aseprite; the starfield shows through the cracks via a shader mask | **Claude drafts** + hand cleanup |
+| V07 | 6-frame glass shatter | Also script-generated: radial + ring cracks spreading from the impact point, expanding over 6 frames (frame 6 shatters), each frame pixel-aligned; then fixed in Aseprite. Shard particles use 3–4 shard sprites at 4×4 / 6×6 | **Claude drafts** + hand cleanup |
+| V08 | Screen shatter shader | Uses the last frame of V07 as a mask and offsets the image by shard | **Claude** |
+| V09 | EMET → MET text fade | Per-character TextMeshPro alpha; not an art asset | **Claude** (the code already has the hook) |
 
-裂纹和碎裂用程序生成而不是 AI，是因为它们要逐帧推进（“每走一个像素推进一帧”），帧间必须严格连续，AI 图生不出这种连续性。
+Cracks and shattering are procedural rather than AI because they advance frame by frame ("one frame per pixel walked") and the frames must be strictly continuous, which AI image generation cannot deliver.
 
-### 2.5 UI 与文字
+### 2.5 UI and text
 
-| ID | 资产 | 规格 | 生成 | 位置 |
+| ID | Asset | Spec | Generation | Location |
 |---|---|---|---|---|
-| U01 | 标题 Logo：`[E]` 键帽 + `MET` | 键帽约 24×24，MET 用等宽像素字；两个独立精灵 | 键帽手画（可让 PixelLab 出一张参考：`pixel art keyboard keycap with letter E, front view`）；MET 用字体渲染后修 | `Art/Sprites/UI/Logo_KeyE.aseprite` `Logo_MET.aseprite` |
-| U02 | BEGIN 按钮 | 文字按钮 + 选中态 | 不需要 AI：字体 + 1 px 边框 | `Art/Sprites/UI/` |
-| U03 | 左上角信件图标 | 16×16，3 帧闪烁 + 数量角标 | 手画（太小，AI 反而难修） | `Art/Sprites/UI/LetterIcon.aseprite` |
-| U04 | `[E]` 交互提示 | 12×12 左右，Terminal Green | 手画；要能单独淡出（独立精灵） | `Art/Sprites/UI/PromptE.aseprite` |
-| U05 | 对话气泡 ×2 样式（主角 / 博士） | 9-slice，角 4×4 | 手画 | `Art/Sprites/UI/Bubble_*.aseprite` |
-| U06 | 信件面板：系统日志（1–3） | 黑底、绿或白字、扫描线 | 不需要 AI：纯色 + Claude 写的扫描线 shader | `Prefabs/Letters/` |
-| U07 | 信件面板：档案报告（4–6） | 纸张底纹 + 编号框 + 印章 | **Retro Diffusion** 出无缝纸张纹理（`seamless pixel art old paper texture, subtle fibers, limited palette`）；印章 32×32 手画 Seal Red | `Art/Sprites/UI/Letters/` |
-| U08 | 信件面板：手写稿（7–9） | 更旧的纸 + 墨渍、划痕 | Retro Diffusion 纹理 + 手画墨渍；删除线由 TMP 富文本做 | 同上 |
-| U09 | 信件面板：乱码（10） | 撕裂、混合两种纸 | 用 U07/U08 拼贴 + V04 的 glitch shader | 同上 |
-| U10 | 时长与内容提示屏 | 纯文字 | 不需要美术 | — |
+| U01 | Title logo: `[E]` keycap + `MET` | Keycap about 24×24, MET in a monospaced pixel font; two separate sprites | Keycap hand-drawn (PixelLab can produce a reference: `pixel art keyboard keycap with letter E, front view`); MET rendered from the font, then fixed | `Art/Sprites/UI/Logo_KeyE.aseprite` `Logo_MET.aseprite` |
+| U02 | BEGIN button | Text button + selected state | No AI needed: font + 1 px border | `Art/Sprites/UI/` |
+| U03 | Top-left letter icon | 16×16, 3-frame blink + count badge | Hand-drawn (too small; AI output would be harder to fix) | `Art/Sprites/UI/LetterIcon.aseprite` |
+| U04 | `[E]` interaction prompt | About 12×12, Terminal Green | Hand-drawn; must fade on its own (separate sprite) | `Art/Sprites/UI/PromptE.aseprite` |
+| U05 | Dialogue bubbles ×2 styles (protagonist / doctor) | 9-slice, 4×4 corners | Hand-drawn | `Art/Sprites/UI/Bubble_*.aseprite` |
+| U06 | Letter panel: system log (1–3) | Black background, green or white text, scanlines | No AI needed: flat color + a scanline shader by Claude | `Prefabs/Letters/` |
+| U07 | Letter panel: archive report (4–6) | Paper texture + reference-number box + stamp | **Retro Diffusion** seamless paper texture (`seamless pixel art old paper texture, subtle fibers, limited palette`); 32×32 stamp hand-drawn in Seal Red | `Art/Sprites/UI/Letters/` |
+| U08 | Letter panel: handwritten manuscript (7–9) | Older paper + ink blots, scratches | Retro Diffusion texture + hand-drawn blots; strikethrough via TMP rich text | Same |
+| U09 | Letter panel: garbled (10) | Torn, two papers mixed | Collage of U07/U08 + the V04 glitch shader | Same |
+| U10 | Playtime and content warning screen | Plain text | No art needed | — |
 
-### 2.6 字体（不要用 AI）
+### 2.6 Fonts (no AI)
 
-字体是“必须允许商用的授权”，AI 生成字体的授权和质量都不可靠，直接用开源字体：
+Fonts require a license that allows commercial use. AI-generated fonts are unreliable in both licensing and quality, so use open-source fonts:
 
-- **等宽像素字**（守则、系统日志、抬头、`mov`）：从 Google Fonts 上 OFL 授权的像素字体里选，例如 *VT323*、*Silkscreen*、*Press Start 2P*（都是 OFL，可商用、可随游戏分发）。在 Unity 里做 TMP 字体资源时 Atlas Render Mode 选 **RASTER**（不是 SDF），字号用字体的原生像素尺寸或它的整数倍。
-- **手写感字体**（博士手稿 7–9 封）：像素手写字体很少。两条路：(a) 找 OFL 的小字号手写字体，用 Point 采样渲染；(b) 你在 Aseprite 里画一张字模表（英文大小写 + 标点，约 8×12 一格），Claude 写脚本转成 TMP 可用的位图字体。推荐 (b)，手写稿本来就该“像一个人写的”。
-- 字体文件放 `Art/Fonts/`，同目录放一份它的 `LICENSE.txt`（OFL 要求随附授权文本）。
+- **Monospaced pixel font** (the principle, system logs, letter headers, `mov`): pick an OFL-licensed pixel font from Google Fonts, for example *VT323*, *Silkscreen* or *Press Start 2P* (all OFL, commercial use and redistribution with the game allowed). When creating the TMP font asset in Unity, set Atlas Render Mode to **RASTER** (not SDF) and use the font's native pixel size or an integer multiple.
+- **Handwritten font** (the doctor's manuscripts, letters 7–9): pixel handwriting fonts are rare. Two options: (a) find a small OFL handwriting font and render it with Point sampling; (b) draw a glyph sheet in Aseprite (upper and lower case plus punctuation, about 8×12 per cell) and have Claude script it into a TMP bitmap font. (b) is recommended, since the manuscripts should look "written by one person".
+- Font files go in `Art/Fonts/` with a `LICENSE.txt` beside them (OFL requires the license text to ship with the font).
 
-### 2.7 3D 麦田段
+### 2.7 3D wheat field section
 
-3D 相机渲染到 480×270 再 Point 放大，所以模型越简单越好看：低多边形 + 顶点色（直接用 EMET 24 的颜色）或 16×16 小贴图。
+The 3D camera renders at 480×270 and is Point-upscaled, so the simpler the models, the better they look: low poly + vertex colors (straight from EMET 24) or small 16×16 textures.
 
-| ID | 资产 | 做法 | 谁做 |
+| ID | Asset | Approach | Owner |
 |---|---|---|---|
-| F01 | 麦秆网格 | 一个十字面片或三角片，十几个顶点，顶点色从 Wheat Dark 渐变到 Wheat；由 `RenderMeshInstanced` 批量画 | **Claude**：Blender Python 生成并导出 FBX |
-| F02 | 风吹摇摆 | 顶点 Shader，按顶点高度做正弦摇摆 | **Claude**：URP HLSL |
-| F03 | 地块 40 m（麦田、麦田夹废墟、废墟街道） | 平面网格 + 预留的麦秆撒点数据；一条笔直通道保持空出 | **Claude**：Blender Python 或 Unity 里程序生成 |
-| F04 | 废墟模块 6–10 个：断墙、半倒的楼、空窗框、破路面、瓦砾堆、电线杆、倒下的路牌、断裂的桥墩 | ① 通用图像模型出每个模块的单体概念图（白底、正侧 3/4 视角）→ ② **Tripo** 图生 3D（选低面数、game-ready 输出；它的低多边形模式上限约 2 万面，对这里绰绰有余）→ ③ Blender：再减面到 300–1500 面、删贴图改顶点色、统一尺度、原点放底部、导出 FBX | 你：①②；**Claude**：③ 的 Blender 批处理脚本（Decimate、顶点色烘焙到 EMET 24、批量导出） |
-| F04′ | 废墟模块备选 | 如果 Tripo 结果太“圆润”：Claude 直接用 Blender Python 程序化建模（断墙=挤出的长方体加布尔缺口，楼=堆叠的方块加随机缺失），或者用 Kenney / Quaternius 的 CC0 城市包改色、打碎 | **Claude** |
-| F05 | 悬浮碎块 | 用 F04 的模块在 Blender 里 Cell Fracture 打碎，导出 10–20 块 | **Claude**：Blender Python |
-| F06 | 天空盒 + 雾 | 渐变天空 Shader（不需要贴图），URP 雾藏地块边界 | **Claude** |
-| F07 | 几何体溶解 / 贴图→纯色 / 去饱和 | 溶解 Shader（噪声裁切 + 边缘发光）、全局参数 `_TextureFade`、后处理 Color Adjustments | **Claude** |
-| F08 | 风线粒子、速度感 | 拉伸的粒子 + 径向模糊 | **Claude** |
+| F01 | Wheat stalk mesh | A cross quad or triangle strip with a dozen or so vertices, vertex colors grading from Wheat Dark to Wheat; drawn in bulk with `RenderMeshInstanced` | **Claude**: generated and exported as FBX by Blender Python |
+| F02 | Wind sway | Vertex shader, sine sway weighted by vertex height | **Claude**: URP HLSL |
+| F03 | 40 m ground chunks (wheat field, field with ruins, ruined street) | Plane mesh + reserved wheat scatter data; one straight path kept clear | **Claude**: Blender Python or procedural in Unity |
+| F04 | 6–10 ruin modules: broken wall, half-collapsed building, empty window frames, broken road, rubble pile, utility pole, fallen street sign, broken bridge pier | ① General image model concept art per module (white background, 3/4 view) → ② **Tripo** image-to-3D (low poly, game-ready output; its low-poly mode caps around 20k faces, more than enough here) → ③ Blender: decimate to 300–1500 faces, replace textures with vertex colors, unify scale, origin at the bottom, export FBX | You: ①②; **Claude**: Blender batch script for ③ (Decimate, bake vertex colors to EMET 24, batch export) |
+| F04′ | Fallback ruin modules | If Tripo results are too "rounded": Claude models them procedurally in Blender Python (broken wall = extruded box with boolean gaps, building = stacked boxes with random missing pieces), or recolors and breaks up Kenney / Quaternius CC0 city packs | **Claude** |
+| F05 | Floating debris | Break F04 modules with Cell Fracture in Blender and export 10–20 pieces | **Claude**: Blender Python |
+| F06 | Skybox + fog | Gradient sky shader (no textures), URP fog hides chunk edges | **Claude** |
+| F07 | Geometry dissolve / texture → flat color / desaturation | Dissolve shader (noise clip + edge glow), global `_TextureFade` parameter, Color Adjustments post-processing | **Claude** |
+| F08 | Wind-line particles, sense of speed | Stretched particles + radial blur | **Claude** |
 
-**F04 概念图提示词（通用图像模型）**
+**F04 concept art prompt (general image model)**
 
 ```
 single isolated game asset on plain white background, low poly 3D model concept,
@@ -264,193 +264,193 @@ ruined concrete wall segment with an empty window frame, broken edges, flat colo
 no characters, 3/4 view, simple chunky shapes, suitable for image-to-3D
 ```
 
-每个模块换主体：`half-collapsed small apartment building` / `cracked asphalt road segment` / `pile of rubble and bricks` / `leaning wooden utility pole with snapped wires` 等。图生 3D 的输入图越“干净、单一物体、白底”，出模越好。
+Swap the subject per module: `half-collapsed small apartment building` / `cracked asphalt road segment` / `pile of rubble and bricks` / `leaning wooden utility pole with snapped wires`, and so on. The cleaner the image-to-3D input ("single object, white background"), the better the model.
 
-### 2.7.1 3D Field 风格（定稿：B「像素黄昏」，2026-11-28）
+### 2.7.1 3D field style (locked: B "Pixel Dusk", 2026-11-28)
 
-![Field3D 风格 B](Art/Field_StyleB.png)
+![Field3D style B](Art/Field_StyleB.png)
 
-五个方向的对比图：`Docs/Art/Field_StyleContact.png`（A PSX 复古 / **B 像素黄昏** / C 阴天卡通 / D 梦幻黄昏 / E 混合）。测试场景和脚本在本地 `ArtSource/work/3D_Style/`（`build_scene.py`、`style.py`、`post.py`，不进仓库）。下面的数值就是 B 图的出图参数，URP 版本照着它对齐。
+Comparison of the five directions: `Docs/Art/Field_StyleContact.png` (A PSX retro / **B Pixel Dusk** / C overcast cartoon / D dreamy dusk / E hybrid). The test scene and scripts live locally in `ArtSource/work/3D_Style/` (`build_scene.py`, `style.py`, `post.py`, not in the repo). The values below are the exact render settings of image B; the URP version is matched against them.
 
-**B 的精确参数**（Blender 里的颜色是线性值，括号里是换成 sRGB 的十六进制，Unity 的 Color 拾色器填这个）
+**Exact parameters for B** (Blender colors are linear values; the hex in parentheses is the sRGB equivalent to enter in Unity's Color picker)
 
-| 项 | 值 |
+| Item | Value |
 |---|---|
-| 渲染分辨率 | **480×270**，每帧先渲到这个尺寸，再 **×4 最近邻（Point）放大到 1920×1080** |
-| 相机 | 水平 FOV 70°，眼高 1.7 m，近平面 0.1 m，远平面 2000 m |
-| 着色 | 平直着色（每个面一个法线），不平滑；材质只有底色，粗糙度 0.9–1、无金属、无贴图 |
-| 太阳 | 仰角 **7°**；方位 **25°**（从“沿公路向前”的方向往右转 25°，也就是太阳在前方偏右，逆光）；颜色线性 (1.0, 0.62, 0.32)（`#ffce99`）；强度 4.5（Blender W/m²，Unity 里先试 Intensity 1.6–2 再对图）；角直径 1.5°（软阴影很窄） |
-| 天空 | 按视线方向的仰角做两色渐变：sin(仰角) = 0 处为地平线色 线性 (1.0, 0.62, 0.34)（`#ffce9e`），sin(仰角) = 0.45（约 27°）处为天顶色 线性 (0.20, 0.26, 0.48)（`#7c8bb8`），中间线性插值（线性色空间），27° 以上保持天顶色、地平线以下保持地平线色；环境光强度 0.7（天空同时作为环境光来源） |
-| 雾 | 颜色 线性 (0.98, 0.66, 0.40)（`#fdd4aa`）；起点 **30 m**，深度 **800 m**，二次衰减：`m = saturate((d − 30) / 800)²`，**雾量 = 0.6 × m**（最多 60%），**只雾几何体，天空不加雾** |
-| 调色板 | **EMET 24**（`Tools/ArtPipeline/palettes/emet24.hex`），sRGB 0–255 空间里做最近色，距离按通道加权：权重 = √(0.30, 0.59, 0.11)，即 `d² = Σ ((c − p) · w)²` |
-| 抖动 | **4×4 Bayer**，矩阵 `[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]`，取 `v/16 − 0.5`（−0.5…+0.44），乘幅度 **22**（0–255 单位）后加到颜色上，再做最近色；抖动按 480×270 的像素格对齐（不是 1920 的屏幕像素） |
-| 抗锯齿 | 渲染端 16 次 TAA、像素滤镜 1 px；URP 里在 480×270 上不开 MSAA 也可以，调色板 + 抖动会把边缘吃掉 |
-| 动态模糊 | B 没有开。将来要开的话必须放在调色板之前（见下） |
+| Render resolution | **480×270**: each frame renders at this size, then is **upscaled ×4 nearest-neighbour (Point) to 1920×1080** |
+| Camera | Horizontal FOV 70°, eye height 1.7 m, near plane 0.1 m, far plane 2000 m |
+| Shading | Flat shading (one normal per face), no smoothing; materials are base color only, roughness 0.9–1, no metal, no textures |
+| Sun | Elevation **7°**; azimuth **25°** (rotated 25° right from "straight ahead along the road", so the sun is ahead and to the right, backlit); color linear (1.0, 0.62, 0.32) (`#ffce99`); strength 4.5 (Blender W/m²; in Unity start with Intensity 1.6–2 and match the image); angular diameter 1.5° (very narrow soft shadows) |
+| Sky | Two-color gradient by view elevation: horizon color linear (1.0, 0.62, 0.34) (`#ffce9e`) at sin(elevation) = 0, zenith color linear (0.20, 0.26, 0.48) (`#7c8bb8`) at sin(elevation) = 0.45 (about 27°), linearly interpolated in between (linear color space); zenith color above 27°, horizon color below the horizon; ambient strength 0.7 (the sky is also the ambient light source) |
+| Fog | Color linear (0.98, 0.66, 0.40) (`#fdd4aa`); start **30 m**, depth **800 m**, quadratic falloff: `m = saturate((d − 30) / 800)²`, **fog amount = 0.6 × m** (60% max), **geometry only, no fog on the sky** |
+| Palette | **EMET 24** (`Tools/ArtPipeline/palettes/emet24.hex`), nearest color in sRGB 0–255 space with channel-weighted distance: weights = √(0.30, 0.59, 0.11), i.e. `d² = Σ ((c − p) · w)²` |
+| Dithering | **4×4 Bayer**, matrix `[[0,8,2,10],[12,4,14,6],[3,11,1,9],[15,7,13,5]]`, taking `v/16 − 0.5` (−0.5…+0.44), scaled by amplitude **22** (0–255 units), added to the color, then nearest color; dithering is aligned to the 480×270 pixel grid (not 1920 screen pixels) |
+| Anti-aliasing | 16× TAA at render time, 1 px pixel filter; in URP MSAA can be off at 480×270, since palette + dithering eat the edges anyway |
+| Motion blur | Off in B. If enabled later it must come before the palette pass (see below) |
 
-**URP 实现方案**（Field3D 场景用 Renderer3D）
+**URP implementation** (the Field3D scene uses Renderer3D)
 
-1. **低分辨率**：相机输出到一张 **480×270 的 RenderTexture**（`filterMode = Point`，无 mipmap，深度 24 位），再用一个全屏 Blit/RawImage 按 Point 放大到屏幕。不要用 URP Asset 的 Render Scale，它的放大是双线性的。
-2. **平直着色**：模型导出时已经是面法线（FBX 里每个面独立法线）。Unity 里 Model 导入设置 Normals = Import；shader 用 Lit（Simple）或自写的 Lambert + 顶点色，阴影 1 级 cascade 即可（远景有雾）。
-3. **雾**：不要用 Unity 自带的 Fog（它会把天空盒一起雾掉，也没有“起点 + 二次”这一档）。写一个 **自定义深度雾** 的全屏 pass：读 `_CameraDepthTexture` 还原线性距离，按上表公式算雾量；深度 = 远平面（天空）的像素跳过，所以天空保留渐变。天空本身用一个渐变 shader 的天空盒（按 `normalize(viewDir).y` 取上表两色）。
-4. **调色板 + 抖动**：一个 **Full Screen Pass Renderer Feature**，注入点放在所有后处理之后（After Rendering Post Processing），在 480×270 的目标上运行：颜色先转 sRGB，加 Bayer 偏移，再查 **EMET 24 最近色 LUT**。LUT 做法：离线把 32×32×32（或 64³）的 sRGB 立方体按上面的加权距离映射到 EMET 24，存成 3D 纹理或 1024×32 的 2D 条带，Point 采样；不要在 shader 里循环 24 色逐个比（也行，但 LUT 便宜且结果一致）。
-5. **顺序**：几何 → 深度雾 → （可选）动态模糊 / 其它后处理 → **调色板 + Bayer 永远最后** → Point ×4 放大。动态模糊如果放在调色板之后，会把抖动点抹成新的颜色，画面就不再“只有 24 色”了。
-6. **麦田**：数量巨大，必须实例化。每种麦丛一个 Mesh、一个材质（`Field_Wheat`，打开 Enable GPU Instancing），用 `Graphics.RenderMeshInstanced`，数量上万时用 `Graphics.RenderMeshIndirect` + Compute Shader 做视锥剔除和距离分级：0–25 m 画 LOD0，25–80 m 画 LOD1，80 m 以外不画（雾和地面的 Wheat Dark 色已经能代替麦田）。麦丛不要做成独立 GameObject，也不要给它们碰撞体。
-7. **风**：麦丛的 UV0 已经写好：`u` = 每根麦秆的随机数（做相位），`v` = 高度 0…1（做摆动权重，根部不动）。顶点 shader 里 `offset = sin(_Time.y * speed + worldPos.x * k + u * 6.28) * amp * v²`。麦丛 shader 要 **Cull Off**（LOD1 的麦秆和麦穗是单面片）。
+1. **Low resolution**: the camera renders into a **480×270 RenderTexture** (`filterMode = Point`, no mipmaps, 24-bit depth), which a full-screen Blit/RawImage upscales to the screen with Point filtering. Do not use the URP Asset's Render Scale; its upscale is bilinear.
+2. **Flat shading**: models are exported with face normals (each face has its own normals in the FBX). In Unity set the model import Normals = Import; the shader is Lit (Simple) or a custom Lambert + vertex color, with a single shadow cascade (the distance is fogged).
+3. **Fog**: do not use Unity's built-in Fog (it fogs the skybox too and has no "start + quadratic" mode). Write a **custom depth fog** full-screen pass: read `_CameraDepthTexture`, reconstruct linear distance and apply the formula above; skip pixels at far-plane depth (the sky) so the sky keeps its gradient. The sky itself is a gradient-shader skybox (sampling the two colors above by `normalize(viewDir).y`).
+4. **Palette + dithering**: a **Full Screen Pass Renderer Feature** injected after all post-processing (After Rendering Post Processing), running on the 480×270 target: convert to sRGB, add the Bayer offset, then look up the **EMET 24 nearest-color LUT**. LUT: offline, map a 32×32×32 (or 64³) sRGB cube to EMET 24 using the weighted distance above, and store it as a 3D texture or a 1024×32 2D strip with Point sampling. Looping over all 24 colors in the shader also works, but the LUT is cheaper and gives identical results.
+5. **Order**: geometry → depth fog → (optional) motion blur / other post-processing → **palette + Bayer always last** → Point ×4 upscale. If motion blur ran after the palette pass it would smear the dither dots into new colors, and the image would no longer be "24 colors only".
+6. **Wheat**: the count is huge, so it must be instanced. One Mesh and one material per clump type (`Field_Wheat`, with Enable GPU Instancing on), drawn with `Graphics.RenderMeshInstanced`; at tens of thousands use `Graphics.RenderMeshIndirect` + a compute shader for frustum culling and distance LOD: LOD0 at 0–25 m, LOD1 at 25–80 m, nothing beyond 80 m (fog and the Wheat Dark ground color stand in for the wheat). Wheat clumps must not be separate GameObjects and must not have colliders.
+7. **Wind**: the wheat UV0 is already set up: `u` = a random value per stalk (used as phase), `v` = height 0…1 (sway weight, the root stays still). In the vertex shader: `offset = sin(_Time.y * speed + worldPos.x * k + u * 6.28) * amp * v²`. The wheat shader needs **Cull Off** (LOD1 stalks and ears are single-sided quads).
 
-> **警告：永远不要对麦田开 Freestyle（Blender 描边）。** Freestyle 会对场景里所有几何（实例化的麦子约 1700 万三角面）建视图图，风格测试时直接把 Blender 内存吃光。需要描边时只用反向外壳（Solidify + 翻转法线 + 背面剔除）给废墟、电线杆这类大件加，麦子、地面、公路一律不描边；URP 里同理。
+> **Warning: never enable Freestyle (Blender line rendering) on the wheat field.** Freestyle builds a view map of all geometry in the scene (about 17 million instanced wheat triangles), and during the style test it exhausted Blender's memory. When outlines are needed, use inverted hulls only (Solidify + flipped normals + backface culling) on large pieces like ruins and utility poles; never outline wheat, ground or road. The same applies in URP.
 
-**模块化资产**（`Assets/Art/Models/Field/`，由 `Tools/ArtPipeline/blender/field_assets.py` 生成；Blender 源文件 `ArtSource/blender/Field_Assets.blend` 在本地，不进仓库）
+**Modular assets** (`Assets/Art/Models/Field/`, generated by `Tools/ArtPipeline/blender/field_assets.py`; the Blender source file `ArtSource/blender/Field_Assets.blend` is local and not in the repo)
 
-全部是 Blender Python 程序化建模，单位米，导出设置 Apply Scalings = FBX All、Forward −Z、Up Y、Apply Transform（导进 Unity 后旋转 0、缩放 1、Y 轴朝上）、无动画、已三角化。轴向换算：Unity (x, y, z) = Blender (−x, z, −y)；每个模型的“正面”朝 Unity +Z。原点在底面中心（例外见备注）。每个顶点带 sRGB 顶点色（= 材质底色，麦子是渐变），UV 是 1 单位 = 1 m 的盒式投影（地块和公路是 0–1 平铺）。材质只有一个底色，取自 EMET 24：
+All modeled procedurally in Blender Python, in meters, exported with Apply Scalings = FBX All, Forward −Z, Up Y, Apply Transform (in Unity: rotation 0, scale 1, Y up), no animation, triangulated. Axis conversion: Unity (x, y, z) = Blender (−x, z, −y); every model's "front" faces Unity +Z. Origin at the bottom center (exceptions in the notes). Every vertex carries an sRGB vertex color (= the material base color; wheat is a gradient), and UVs are box-projected at 1 unit = 1 m (ground tiles and road tile 0–1). Each material has a single base color from EMET 24:
 
-| 材质 | EMET 24 | 用在 |
+| Material | EMET 24 | Used on |
 |---|---|---|
-| Field_Wheat | Wheat `#d8c27a`（顶点色：根部 Wheat Dark `#8f7a3a` → 秆 Wheat → 麦穗 Lamp Gold `#e3b46a`） | 麦丛 |
-| Field_Ground | Wheat Dark `#8f7a3a` | 地块 |
-| Field_RoadDirt / RoadRut / RoadVerge | Dust `#9a9a96` / Skin Shadow `#8a5a4a` / Wheat Dark `#8f7a3a` | 公路路面 / 车辙 / 路肩 |
-| Field_Concrete / ConcreteDark | Dust `#9a9a96` / Concrete `#5b5d63` | 楼、桥、碎块 |
-| Field_PoleWood / Wire | Wood `#4d2f24` / Dark Wood `#2a1b17` | 电线杆 / 电线 |
-| Field_Rust / CarWindow / Tyre | Warm Wood `#7a4a32` / Space Blue `#262b4a` / Dark Wood `#2a1b17` | 锈车 |
-| Field_Rebar | Amber `#b07848` | 碎块上的钢筋 |
+| Field_Wheat | Wheat `#d8c27a` (vertex colors: root Wheat Dark `#8f7a3a` → stalk Wheat → ear Lamp Gold `#e3b46a`) | Wheat clumps |
+| Field_Ground | Wheat Dark `#8f7a3a` | Ground tiles |
+| Field_RoadDirt / RoadRut / RoadVerge | Dust `#9a9a96` / Skin Shadow `#8a5a4a` / Wheat Dark `#8f7a3a` | Road surface / ruts / verge |
+| Field_Concrete / ConcreteDark | Dust `#9a9a96` / Concrete `#5b5d63` | Buildings, bridge, debris |
+| Field_PoleWood / Wire | Wood `#4d2f24` / Dark Wood `#2a1b17` | Utility poles / wires |
+| Field_Rust / CarWindow / Tyre | Warm Wood `#7a4a32` / Space Blue `#262b4a` / Dark Wood `#2a1b17` | Rusted car |
+| Field_Rebar | Amber `#b07848` | Rebar on debris |
 
-| 资产（FBX） | 三角面 | 尺寸 宽×高×深 (m) | 备注 |
+| Asset (FBX) | Triangles | Size W×H×D (m) | Notes |
 |---|---|---|---|
-| Wheat_Clump_A | LOD0 108 / LOD1 20 | 0.46×1.10×0.40 | 9 根麦秆；LOD1 是同一批麦秆隔一根取一根，切换不跳 |
-| Wheat_Clump_B | LOD0 132 / LOD1 24 | 0.46×1.19×0.50 | 11 根 |
-| Wheat_Clump_C | LOD0 156 / LOD1 28 | 0.52×1.18×0.54 | 13 根 |
-| Road_Segment | 80 | 6.0×0.07×10.0 | 沿 Z 每 10 m 无缝平铺；路面 4.4 m + 两侧 0.8 m 路肩，路肩外缘高度 0，正好落在地块上；车辙与路面同一张网格（不叠面，不会 Z-fighting） |
-| Pole_Utility | 68 | 2.4×9.0×0.32 | 三个挂线点在本地 (−1, 8.5, 0)、(0, 8.5, 0)、(1, 8.5, 0)；杆距 32 m |
-| Pole_WireSpan | 144 | 2.0×1.1×32.0 | 三根电线，垂度 1.1 m；原点 = 起点那根杆的底部，沿 +Z 走 32 m，放在杆上后 `LookAt` 下一根杆；跨度不等于 32 m 时沿 Z 缩放 |
-| Car_Rusted | 160 | 1.94×1.52×4.3 | 车头朝 +Z |
-| Ruin_Tower_A | 510 | 17×102×14 | 细高，顶部露出楼板和柱子，一角被咬掉 |
-| Ruin_Tower_B | 742 | 30×61×24 | 宽矮，两处缺口 |
-| Ruin_Tower_C | 978 | 15×114×13 | 最高，顶部大面积缺失 |
-| Overpass_Broken | 240 | 78×12.7×14.1 | 横跨 X 方向，原点 = 桥下公路中心的地面；中间一段塌落，碎块有一部分埋在地下 |
-| Debris_Chunk_A | 60 | 3.1×0.5×3.9 | 带钢筋的楼板 |
-| Debris_Chunk_B / C | 80 / 80 | 1.9×2.2×2.5 / 3.8×1.3×2.0 | 不规则碎石（C 压扁） |
-| Debris_Chunk_D | 16 | 2.4×1.8×0.36 | 斜断的墙片 |
-| Ground_Tile | 200 | 40×0.12×40 | 10×10 格，边缘高度 0 便于拼接，内部只往下起伏（最多 −0.12 m），不会顶穿公路 |
+| Wheat_Clump_A | LOD0 108 / LOD1 20 | 0.46×1.10×0.40 | 9 stalks; LOD1 keeps every other stalk of the same set, so switching does not pop |
+| Wheat_Clump_B | LOD0 132 / LOD1 24 | 0.46×1.19×0.50 | 11 stalks |
+| Wheat_Clump_C | LOD0 156 / LOD1 28 | 0.52×1.18×0.54 | 13 stalks |
+| Road_Segment | 80 | 6.0×0.07×10.0 | Tiles seamlessly every 10 m along Z; 4.4 m surface + 0.8 m verge on each side, verge outer edge at height 0 so it sits on the ground tile; ruts are part of the same mesh (no overlapping faces, no Z-fighting) |
+| Pole_Utility | 68 | 2.4×9.0×0.32 | Three wire attachment points at local (−1, 8.5, 0), (0, 8.5, 0), (1, 8.5, 0); poles 32 m apart |
+| Pole_WireSpan | 144 | 2.0×1.1×32.0 | Three wires with 1.1 m sag; origin = base of the starting pole, runs 32 m along +Z; place it on a pole and `LookAt` the next pole; scale along Z when the span is not 32 m |
+| Car_Rusted | 160 | 1.94×1.52×4.3 | Front faces +Z |
+| Ruin_Tower_A | 510 | 17×102×14 | Tall and thin, exposed floor slabs and columns at the top, one corner bitten off |
+| Ruin_Tower_B | 742 | 30×61×24 | Wide and short, two gaps |
+| Ruin_Tower_C | 978 | 15×114×13 | Tallest, large missing section at the top |
+| Overpass_Broken | 240 | 78×12.7×14.1 | Spans the X direction, origin = ground at the center of the road beneath; the middle span has collapsed and some debris is partly buried |
+| Debris_Chunk_A | 60 | 3.1×0.5×3.9 | Floor slab with rebar |
+| Debris_Chunk_B / C | 80 / 80 | 1.9×2.2×2.5 / 3.8×1.3×2.0 | Irregular rubble (C is flattened) |
+| Debris_Chunk_D | 16 | 2.4×1.8×0.36 | Diagonally broken wall piece |
+| Ground_Tile | 200 | 40×0.12×40 | 10×10 grid, edges at height 0 for tiling, interior only dips downward (at most −0.12 m) so it never pokes through the road |
 
-备注：碎块（Debris_Chunk_*）的原点在**包围盒中心**而不是底面，因为它们主要是漂浮、自转的（“重力是可选的”），绕中心转才不晃；放在地上时往上抬半个高度。楼和桥本身都是直立的，倾斜在摆放时给（测试场景里楼体有 ±0.08 rad 的随机倾斜）。
+Notes: debris (Debris_Chunk_*) has its origin at the **bounding box center** rather than the bottom, because the pieces mostly float and spin ("gravity is optional") and rotating around the center keeps them steady; raise them by half their height when placing them on the ground. Buildings and the bridge are modeled upright; tilt is applied at placement (in the test scene buildings get a random ±0.08 rad tilt).
 
-重新生成：`blender -b --factory-startup --python Tools/ArtPipeline/blender/field_assets.py`（会覆盖 `Assets/Art/Models/Field/*.fbx`，`.meta` 不变，引用不断）。
+To regenerate: `blender -b --factory-startup --python Tools/ArtPipeline/blender/field_assets.py` (overwrites `Assets/Art/Models/Field/*.fbx`; `.meta` files are untouched, so references stay intact).
 
-**结局卡 E01-v2**（`Assets/Art/Sprites/Ending/Ending_RobotField.png`，320×180，16 PPU，2026-11-28 替换 E01）：Field3D 白屏之后淡入的 2D 静帧。**概念**：这片麦田是机器人的墓园——每一个机器人都曾是“船长”，一个个发疯，下一个继承同样的记忆、被时间以同样的方式磨损，最后都埋在这里。Adam 是唯一显眼的一个，姿势取米开朗基罗《创造亚当》：半躺、一肘撑地、一膝抬起，另一只手臂无力地伸向远处冷色的高科技城市，手指几乎碰到却够不到。构图借勃鲁盖尔《伊卡洛斯坠落的风景》：Adam 不在正中，放在左下前景；旁边的小木屋毫不知情、安然如常；城市远在地平线上，低角度的暖金色光，整个画面静止而冷漠。周围无数机器人残骸几乎整个埋在土和麦子里，只露出一只手、一个头顶、一块肩甲、一根天线、一点徽章反光、一个膝关节，向远处递减，存在但不抢 Adam。
+**Ending card E01-v2** (`Assets/Art/Sprites/Ending/Ending_RobotField.png`, 320×180, 16 PPU, replaced E01 on 2026-11-28): the 2D still that fades in after the Field3D whiteout. **Concept**: this wheat field is a graveyard of robots. Every one of them was once "the captain"; one after another they went mad, the next inherited the same memories and was worn down by time in the same way, and all of them were buried here. Adam is the only prominent one, posed after Michelangelo's *The Creation of Adam*: half reclining, one elbow on the ground, one knee raised, the other arm reaching limply toward a cold high-tech city in the distance, fingers almost touching but never reaching. The composition borrows from Bruegel's *Landscape with the Fall of Icarus*: Adam is not centered but placed in the lower-left foreground; a small wooden cabin nearby carries on, oblivious; the city sits far off on the horizon in low warm golden light, and the whole image is still and indifferent. Countless robot remains around him are almost entirely buried in soil and wheat, showing only a hand, the top of a head, a shoulder plate, an antenna, a glint of a badge, a knee joint, receding into the distance: present, but never competing with Adam.
 
-制作：PixelLab `create_image_pro` 320×180，风格图 S01_Study（只取描边/细节/明暗），参考图 Adam 待机第 1 帧 + 旧版 E01（seed 7104，只取调色和气氛）；8 张候选 seed 7201–7208（左下/右下 × 残骸稀/密 × 纯文字/加一张手摆的构图草图做第三张参考），原图和草图在 `ArtSource/raw/E01_Ending_v2/`，编号对照 `ArtSource/work/Ending/contact_v2.png`。选 seed 7205（加草图、左下、稀疏）：唯一一张手臂是真正“无力下垂”的伸手而不是指向，残骸以露出的手、头顶、天线为主，层层退远。原样使用（1:1 像素，52 色，不吸附调色板）。旧版 E01（seed 7104，躺倒的 Adam）原图保留在 `ArtSource/raw/E01_Ending/`。场景里是全屏 RawImage，整数倍放大（1920×1080 时 ×6）、黑边留白（`StyleBEndCard`）。
+Production: PixelLab `create_image_pro` at 320×180, style image S01_Study (for outline/detail/shading only), reference images Adam idle frame 1 + the old E01 (seed 7104, for color and mood only); 8 candidates, seeds 7201–7208 (lower left / lower right × sparse / dense remains × text only / plus a hand-posed composition sketch as a third reference). Raw images and sketch are in `ArtSource/raw/E01_Ending_v2/`, with the numbering in `ArtSource/work/Ending/contact_v2.png`. Seed 7205 was chosen (with sketch, lower left, sparse): the only one where the arm is a genuinely "limp" reach rather than a pointing gesture, and the remains are mostly exposed hands, heads and antennas receding in layers. Used as is (1:1 pixels, 52 colors, not snapped to the palette). The old E01 (seed 7104, Adam lying down) is kept in `ArtSource/raw/E01_Ending/`. In the scene it is a full-screen RawImage at an integer scale (×6 at 1920×1080) with black letterboxing (`StyleBEndCard`).
 
-### 2.8 Steam 商店素材（营销，也算 AI 披露范围）
+### 2.8 Steam store assets (marketing; also within the AI disclosure scope)
 
-- 截图：直接用游戏画面，只展示 2D 书房（技术总纲：不要透露触手镜子、碎裂和 3D 段）。
-- 胶囊图（各尺寸以 Steamworks 后台当前要求为准）：建议用现成像素资产拼——书房 + 小小的主角 + 大玻璃外的星空 + `[E]MET` Logo，用整数倍放大。这样不需要额外的 AI 图。
-- 如果要画一张高清 Key Art 再用 AI 放大：放大器只用于这种**非像素**的营销图；像素资产永远只做最近邻整数倍放大，**不要**用 AI 放大器（会糊掉像素边）。
-
----
-
-## 3. 拉远时 2048×1152 的整面墙怎么拼
-
-1. S01（320×180）放在正中，坐标原点在它的中心。
-2. 左侧和上方：书架 Tilemap，用 S02 的 3–4 种模块随机交替（Tilemap Extras 的 Random Tile / Rule Tile），每次拉远露出更多书架。
-3. 右侧和上方：窗框 Tilemap（S03），玻璃面后面是星空层 V01。
-4. 地面：地砖 Tilemap（S04）。
-5. 全部按档位提前铺满，靠 Cinemachine Confiner 2D 控制可见范围（技术总纲“场景搭建”）。
-
-只要拼块是 16 px 的倍数、四边无缝，整面墙就不需要再单独画任何大图。**这是控制美术工作量的关键**，所以拼块的接缝质量要在垂直切片阶段就验收。
+- Screenshots: taken straight from the game, showing only the 2D study (technical design: do not reveal the tentacle mirror, the shattering or the 3D section).
+- Capsule images (sizes per Steamworks' current requirements): compose them from existing pixel assets: the study + the tiny protagonist + the starfield beyond the glass + the `[E]MET` logo, upscaled by integer factors. No extra AI images needed.
+- If a high-resolution key art is painted and then AI-upscaled: upscalers are only for such **non-pixel** marketing images. Pixel assets are only ever upscaled nearest-neighbour by integer factors, **never** with an AI upscaler (it blurs pixel edges).
 
 ---
 
-## 4. Claude 能直接用代码做的部分
+## 3. Assembling the 2048×1152 wall for zoom-out
 
-下面这些不需要任何 AI 绘图工具，我可以直接写成代码提交到仓库，你在 Unity / Blender 里运行、调参：
+1. S01 (320×180) sits in the center, with the coordinate origin at its center.
+2. Left and top: a bookshelf Tilemap alternating 3–4 S02 modules at random (Tilemap Extras Random Tile / Rule Tile); each zoom-out reveals more shelves.
+3. Right and top: a window frame Tilemap (S03), with the V01 starfield layer behind the glass.
+4. Floor: a floor Tilemap (S04).
+5. Everything is laid out in advance for every zoom level, and visibility is controlled by Cinemachine Confiner 2D (technical design, "Scene construction").
 
-1. **`Tools/ArtPipeline/pixelize.py`**（本 PR 已附带）：AI 图 → 网格对齐 + EMET 24 量化。
-2. **裂缝 / 玻璃碎裂生成器**（V06、V07）：Python 脚本按种子输出像素级 PNG 序列。
-3. **星空**（V01）：Unity C# 程序生成，2–3 层视差，速度绑“观测值”。
-4. **所有 Shader 与后处理**（V02–V05、V08、F02、F06、F07）：写成 URP 的 HLSL `.shader` 和 Renderer Feature。说明：Shader Graph 的 `.shadergraph` 是很长的 JSON，手写容易坏，所以由我写 HLSL，效果相同，参数照样能在材质面板里调。
-5. **Blender Python 脚本**（F01、F03、F04′、F05，以及 F04 的批处理）：生成麦秆、地块、程序化废墟、打碎碎块，批量减面、改顶点色、导出 FBX 到 `Assets/Art/Models/`。在 Blender 5.3 里打开 Scripting 工作区运行，或命令行 `blender -b -P script.py`。
-6. **位图字体转换**（2.6 (b)）：把你画的字模表转成 TMP 位图字体。
-7. **Aseprite 批量导出脚本**（Lua），以及一个 Unity 编辑器检查：扫描 `Assets/Art/`，报出颜色不在 EMET 24 里、尺寸不是 16 倍数、有半透明像素的贴图。
+As long as tiles are multiples of 16 px and seamless on all sides, the wall needs no other large painted image. **This is the key to keeping the art workload under control**, so tile seam quality must be signed off during the vertical slice.
 
-### 4.1 已经提交的代码资产
+---
 
-| 文件 | 内容 | 用法 |
+## 4. What Claude can build directly as code
+
+None of the following needs an AI image tool. It is written as code and committed to the repo, then run and tuned in Unity / Blender:
+
+1. **`Tools/ArtPipeline/pixelize.py`** (included in this PR): AI image → grid-aligned and quantized to EMET 24.
+2. **Crack / glass shatter generators** (V06, V07): Python scripts that output seeded, pixel-level PNG sequences.
+3. **Starfield** (V01): procedural Unity C#, 2–3 parallax layers, speed bound to the "observation" value.
+4. **All shaders and post-processing** (V02–V05, V08, F02, F06, F07): URP HLSL `.shader` files and Renderer Features. Note: Shader Graph `.shadergraph` files are long JSON and easy to break by hand, so they are written as HLSL instead, with the same result and parameters still adjustable in the material inspector.
+5. **Blender Python scripts** (F01, F03, F04′, F05, and the F04 batch processing): generate wheat stalks, ground chunks, procedural ruins and fractured debris; batch decimate, convert to vertex colors and export FBX to `Assets/Art/Models/`. Run them in Blender 5.3's Scripting workspace or from the command line with `blender -b -P script.py`.
+6. **Bitmap font conversion** (2.6 (b)): turn a hand-drawn glyph sheet into a TMP bitmap font.
+7. **Aseprite batch export script** (Lua), plus a Unity editor check that scans `Assets/Art/` and reports textures with colors outside EMET 24, sizes that are not multiples of 16, or semi-transparent pixels.
+
+### 4.1 Code assets already committed
+
+| File | Contents | Usage |
 |---|---|---|
-| `Tools/ArtPipeline/generators/glass_shatter.py` | V07 玻璃碎裂 6 帧 + 4 个碎片精灵 | 在项目根目录运行一次即生成到 `Assets/Art/VFX/GlassShatter/`，再拖进 `GlassWall` 的 `crackFrames`。换形状：改 `--seed`、`--impact`、`--size` 重跑 |
-| `Tools/ArtPipeline/generators/frame_crack.py` | V06 画框裂缝：3 个生长阶段的遮罩 + 亮边（1920×1080） | 运行一次即生成到 `Assets/Art/VFX/FrameCrack/`。遮罩做成 Sprite Mask，星空层设为 Visible Inside Mask，亮边精灵叠在最上层，不需要额外 shader |
-| `Assets/Scripts/Effects/StarfieldLayer.cs` | V01 程序星空，一层一个组件 | 建 2–3 个物体各挂一个，`parallax` 设 0.3 / 0.6 / 1，`seed` 各不相同，放在“星空”Sorting Layer |
-| `Assets/Art/Shaders/DoctorSprite.shader` | V02 博士闪烁、透明、水平错位、像素块溶解 | 博士的 SpriteRenderer 用这个 shader 的材质；`DoctorFollower` 已经在写 `_Opacity` 和 `_Flicker`；阶段五把 `_Dissolve` 推到 1 |
-| `Assets/Art/Shaders/PixelFX.shader` + `Assets/Scripts/Effects/PixelFXController.cs` | V03 按 A 失真、V05 拉远色差与暗角、去饱和 | Renderer2D 加 Full Screen Pass Renderer Feature（材质用 PixelFX，注入点 Before Rendering Post Processing）；场景里挂 `PixelFXController` 并拖入主角和 `PixelZoomController` |
+| `Tools/ArtPipeline/generators/glass_shatter.py` | V07 6-frame glass shatter + 4 shard sprites | Run once from the project root to generate into `Assets/Art/VFX/GlassShatter/`, then drag into `GlassWall`'s `crackFrames`. For a different shape, rerun with another `--seed`, `--impact` or `--size` |
+| `Tools/ArtPipeline/generators/frame_crack.py` | V06 frame cracks: masks + bright edges for 3 growth stages (1920×1080) | Run once to generate into `Assets/Art/VFX/FrameCrack/`. The mask becomes a Sprite Mask, the starfield layer is set to Visible Inside Mask, and the bright-edge sprite sits on top; no extra shader needed |
+| `Assets/Scripts/Effects/StarfieldLayer.cs` | V01 procedural starfield, one component per layer | Create 2–3 objects with one each, `parallax` 0.3 / 0.6 / 1, distinct `seed` values, on the "Starfield" Sorting Layer |
+| `Assets/Art/Shaders/DoctorSprite.shader` | V02 doctor flicker, transparency, horizontal offset, pixel-block dissolve | The doctor's SpriteRenderer uses a material with this shader; `DoctorFollower` already writes `_Opacity` and `_Flicker`; in Phase 5 `_Dissolve` is pushed to 1 |
+| `Assets/Art/Shaders/PixelFX.shader` + `Assets/Scripts/Effects/PixelFXController.cs` | V03 A-key distortion, V05 zoom chromatic aberration and vignette, desaturation | Add a Full Screen Pass Renderer Feature to Renderer2D (material PixelFX, injection point Before Rendering Post Processing); add `PixelFXController` to the scene and assign the protagonist and the `PixelZoomController` |
 
-> 这些 shader 和脚本是在没有 Unity 编辑器的环境里写的，第一次打开项目时请看一眼 Console 有没有编译错误。还没做的代码资产：V04 镜子 glitch（UI shader）、V08 屏幕碎裂、3D 段的 F01–F08。
+> These shaders and scripts were written without access to the Unity editor; check the Console for compile errors the first time the project is opened. Code assets not done yet: V04 mirror glitch (UI shader), V08 screen shatter, and F01–F08 for the 3D section.
 
 ---
 
-## 5. 授权与 Steam 披露
+## 5. Licensing and Steam disclosure
 
-### 5.1 各工具（付费前请再核实）
+### 5.1 Tools (verify again before paying)
 
-| 工具 | 输出能否商用 | 要注意的 |
+| Tool | Commercial use of output | Notes |
 |---|---|---|
-| PixelLab | 可以，输出可商用 | 条款禁止未经书面许可用输出去训练别的模型 |
-| Retro Diffusion | 可以，输出归用户（开发者说明；授权文本在插件文件里，**需核实**） | 插件本身的代码和模型不能商用转卖；官方说训练数据来自自有和取得同意的像素画师素材。Windows 插件需要 NVIDIA 显卡；没有的话用网站版 |
-| ChatGPT 图像 / Midjourney / Gemini | 一般付费账户可商用 | Midjourney 需付费订阅才有商用权（年收入超过一定额度的公司需更高档，**需核实**）；以你所用账户的当期条款为准 |
-| Tripo / Meshy | 付费档通常可商用 | 免费档常有限制（如只能非商用或要署名），**需核实**你所在档位 |
-| Hunyuan3D（腾讯开源权重） | **不推荐** | 其社区许可证历来把欧盟、英国、韩国排除在授权地域之外（**需核实当前版本**）；Steam 面向全球发售，避免踩坑 |
-| OFL 字体 | 可以 | 随游戏附上授权文本，不能单独卖字体 |
-| Kenney / Quaternius 素材 | CC0，可以 | 记录来源即可 |
+| PixelLab | Yes, output can be used commercially | Terms forbid using output to train other models without written permission |
+| Retro Diffusion | Yes, output belongs to the user (per the developer; the license text is in the plugin files, **verify**) | The plugin's code and models may not be resold commercially; the developer says training data comes from its own and consenting pixel artists' work. The Windows plugin needs an NVIDIA GPU; otherwise use the web version |
+| ChatGPT images / Midjourney / Gemini | Paid accounts generally allow commercial use | Midjourney requires a paid subscription for commercial rights (companies above a revenue threshold need a higher tier, **verify**); go by the current terms of the account you use |
+| Tripo / Meshy | Paid tiers usually allow commercial use | Free tiers often restrict use (e.g. non-commercial only or attribution required); **verify** your tier |
+| Hunyuan3D (Tencent open weights) | **Not recommended** | Its community license has historically excluded the EU, UK and South Korea from the licensed territory (**verify the current version**); Steam sells worldwide, so avoid it |
+| OFL fonts | Yes | Ship the license text with the game; the font may not be sold on its own |
+| Kenney / Quaternius assets | CC0, yes | Just record the source |
 
-另外：在美国，纯 AI 生成、没有人类创作成分的图像通常不受版权保护。我们的流程里每个资产都经过人工量化、修边和手做动画，这些修改也要在 `ArtProvenance.csv` 里写清楚，作为“人类创作”的记录。
+Also: in the US, purely AI-generated images without human authorship are generally not protected by copyright. In this pipeline every asset is manually quantized, edge-fixed and hand-animated, and those edits must be written down in `ArtProvenance.csv` as the record of human authorship.
 
-### 5.2 Steam 内容问卷
+### 5.2 Steam content survey
 
-Valve 在 2026 年 1 月改写了披露表：重点是**随游戏发布、被玩家看到的 AI 生成内容**，以及**商店页/营销素材**；用 AI 做开发效率工具（比如写代码）不是这一节关注的。本作属于“预先生成的内容”（不是运行时实时生成），按实填写即可。
+Valve rewrote the disclosure form in January 2026: it focuses on **AI-generated content that ships with the game and is seen by players**, and on **store page / marketing assets**. Using AI as a development productivity tool (for example, writing code) is not what this section is about. This game falls under "pre-generated content" (nothing is generated at runtime); fill it in accordingly.
 
-问卷草稿（英文，可以直接改用）：
+Draft answer (can be used as is):
 
 > Some 2D pixel art (character base poses, background and tile drafts, mirror portraits, paper textures) and some 3D ruin models were initially generated with AI tools, then reduced to a fixed 24-color palette and hand-edited pixel by pixel; all animation frames were drawn by hand. No AI-generated content is created while the game is running. Fonts, music and sound are not AI-generated.
 
-（音乐和音效如果之后也用了 AI，要改最后一句。）
+(If AI is later used for music or sound effects, change the last sentence.)
 
 ---
 
-## 6. 制作顺序（对齐技术总纲里程碑 4–5）
+## 6. Production order (aligned with milestones 4–5 of the technical design)
 
-**第一批 · 垂直切片（开局前 10 分钟要用的）**
-1. 定调色板：先用 Retro Diffusion 出 S01 书房主体，确认 EMET 24 在画面上成立，必要时调色。
-2. C01 Adam、C02 Dr. Loew 小人 + 全部动画。
-3. S02–S04 拼块（至少拉远到第 2 档要用的量）。
-4. M00 年轻镜像。
-5. U01–U06：Logo、信件图标、[E] 提示、气泡、系统日志面板；等宽字体。
-6. Claude：星空、博士闪烁 shader、按 A 失真、拉远色差。
+**Batch 1 · Vertical slice (what the first 10 minutes need)**
+1. Lock the palette: generate the S01 study with Retro Diffusion first, confirm EMET 24 works on screen, and adjust if needed.
+2. C01 Adam and C02 Dr. Loew sprites + all animations.
+3. S02–S04 tiles (at least enough for zoom level 2).
+4. M00 young mirror portrait.
+5. U01–U06: logo, letter icon, [E] prompt, bubbles, system log panel; monospaced font.
+6. Claude: starfield, doctor flicker shader, A-key distortion, zoom chromatic aberration.
 
-**第二批 · 内容完整**
-7. M01–M05 镜子全部状态 + 触手 6 帧 + EMET 叠加。
-8. U07–U09 信件另外三种样式；手写字体。
-9. S02 破旧版、V06 裂缝、V07 玻璃碎裂。
-10. 3D：F01–F08（先灰盒跑通，再替换 F04 废墟正式模型）。
-11. C03 博士立绘（可选，看时间）。
+**Batch 2 · Content complete**
+7. M01–M05, all mirror states + 6 tentacle frames + EMET overlay.
+8. U07–U09, the other three letter styles; handwriting font.
+9. S02 worn set, V06 cracks, V07 glass shatter.
+10. 3D: F01–F08 (graybox first, then swap in the final F04 ruin models).
+11. C03 doctor portraits (optional, time permitting).
 
-**第三批 · 上架**
-12. 商店截图、胶囊图、问卷。
+**Batch 3 · Release**
+12. Store screenshots, capsule images, survey.
 
 ---
 
-## 7. 目录约定
+## 7. Directory conventions
 
 ```
 Assets/Art/
   Sprites/Characters/   Adam.aseprite, Loew.aseprite, Loew_Portraits.aseprite
   Sprites/Props/        Study_Main.aseprite, Mirror.aseprite, Books.aseprite
   Sprites/UI/           Logo_*, LetterIcon, PromptE, Bubble_*, Letters/, Mirror/M00–M05
-  Sprites/Starfield/    大星、星云点缀
-  Tiles/                Bookshelf/, Window/, Floor/, Wall/（+ Tile Palette 资产）
+  Sprites/Starfield/    Large stars, nebula accents
+  Tiles/                Bookshelf/, Window/, Floor/, Wall/ (+ Tile Palette assets)
   VFX/                  Crack/, GlassShatter/, Shards/
-  Shaders/ Materials/   Claude 写的 shader 与材质
-  Sprites/Ending/       Ending_RobotField.png（Field3D 结局卡，见 2.7.1 末尾）
-  Models/Field/         Field3D：Wheat_Clump_*, Road_Segment, Pole_*, Car_Rusted, Ruin_Tower_*, Overpass_Broken, Debris_Chunk_*, Ground_Tile（见 2.7.1）
-  Fonts/                字体 + LICENSE.txt
+  Shaders/ Materials/   Shaders and materials written by Claude
+  Sprites/Ending/       Ending_RobotField.png (Field3D ending card, see the end of 2.7.1)
+  Models/Field/         Field3D: Wheat_Clump_*, Road_Segment, Pole_*, Car_Rusted, Ruin_Tower_*, Overpass_Broken, Debris_Chunk_*, Ground_Tile (see 2.7.1)
+  Fonts/                Fonts + LICENSE.txt
 Tools/ArtPipeline/      pixelize.py, palettes/, blender/, generators/
-Docs/ArtProvenance.csv  每个资产的来源记录
+Docs/ArtProvenance.csv  Provenance record for every asset
 ```
 
-AI 原始出图（几十上百张候选）**不要进仓库**，放本地 `ArtSource/`（已在 `.gitignore` 里忽略），只提交修好的成品和 `.aseprite` 源文件。
+Raw AI output (dozens to hundreds of candidates) **stays out of the repo** in a local `ArtSource/` (already ignored in `.gitignore`); only cleaned-up finals and `.aseprite` sources are committed.

@@ -3,9 +3,9 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 博士：站在房间偏左的固定位置（standX），不跟着主角走，只转身面向主角（PhilC 2026-12-04）。
-    /// 不透明度由 DoctorMood 与观测值共同决定。
-    /// 按 E 和他说话（doctor_talk）；Ink tag #flicker 让他闪一阵，#doctor_vanish 按像素块溶解后不再出现。
+    /// The doctor: stands at a fixed spot on the left of the room (standX), does not follow the protagonist, only turns to face him (PhilC 2026-12-04).
+    /// Opacity is set by both DoctorMood and the observation value.
+    /// Talk to him with E (doctor_talk); Ink tag #flicker makes him flicker for a while, #doctor_vanish dissolves him in pixel blocks and he never returns.
     /// </summary>
     public class DoctorFollower : MonoBehaviour, IInteractable
     {
@@ -15,7 +15,7 @@ namespace EMET
         [SerializeField] float flickerBurstSeconds = 1.6f;
 
         [SerializeField] PlayerController2D player;
-        [Tooltip("博士站的位置（世界 x），画面偏左、书架前。")]
+        [Tooltip("Where the doctor stands (world x): left of center, in front of the bookshelf.")]
         [SerializeField] float standX = -7.5f;
         [SerializeField] SpriteRenderer spriteRenderer;
         [SerializeField] Animator animator;
@@ -49,7 +49,7 @@ namespace EMET
 
         void Start() => OnPhase(GameDirector.Instance != null ? GameDirector.Instance.Phase : GamePhase.Boot);
 
-        /// <summary>博士只在阶段三（第 5 分钟凭空出现）到阶段五之间存在。</summary>
+        /// <summary>The doctor only exists from Phase 3 (appearing out of nowhere at minute 5) through Phase 5.</summary>
         void OnPhase(GamePhase p)
         {
             bool present = p >= GamePhase.Doctor && p <= GamePhase.Doubt && dissolve < 1f;
@@ -60,7 +60,7 @@ namespace EMET
                 var pos = transform.position;
                 pos.x = standX;
                 transform.position = pos;
-                if (TryGetComponent(out Rigidbody2D body)) body.position = pos;   // 不然物理会把他拉回原位
+                if (TryGetComponent(out Rigidbody2D body)) body.position = pos;   // otherwise physics pulls him back
             }
             wasPresent = present;
         }
@@ -80,7 +80,7 @@ namespace EMET
 
             if (spriteRenderer != null)
             {
-                // 面向主角
+                // Face the protagonist
                 spriteRenderer.flipX = player != null && player.transform.position.x < p.x;
                 block ??= new MaterialPropertyBlock();
                 spriteRenderer.GetPropertyBlock(block);

@@ -3,22 +3,22 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 程序生成的一层星空，放在玻璃墙后面（Sorting Layer "Starfield"，最远）。
-    /// 做法：
-    ///   1. 启动时按种子画一张可无缝平铺的小纹理（Point）：随机星点，越亮越少，少数带十字光芒；
-    ///      近层再“盖印”几颗手绘的大星 / 星云 / 行星（Art/Sprites/Starfield/Space_*.png）。
-    ///   2. SpriteRenderer 用 Tiled 模式铺满 1x 档的可见范围。
-    ///   3. 流动：每层按 baseSpeed × 视差倍率 × 观测值 横向滚动（玩家不动 → 观测值下降 → 星空变慢）。
-    ///   4. 视差：图层整体跟随世界相机移动 (1 - depth) 倍——远层几乎贴着屏幕不动，像在无限远处；
-    ///      近层更多地随房间移动。主角走动、镜头拉远时，几层星星相对错动，就有了纵深。
-    ///   5. 所有位移取整到 1/16 单位，星点永远落在美术像素格上。
-    /// 2–3 层叠用（远层慢、暗、密；近层快、亮、稀）即为技术总纲里的视差星空。
+    /// One procedural starfield layer behind the glass wall (Sorting Layer "Starfield", farthest back).
+    /// Approach:
+    ///   1. At startup, draw a small seamless tiling texture (Point) from the seed: random stars, fewer the brighter they are, a few with cross flares;
+    ///      near layers also get a few hand-drawn large stars / nebulae / planets stamped in (Art/Sprites/Starfield/Space_*.png).
+    ///   2. A SpriteRenderer in Tiled mode covers the 1x level's visible area.
+    ///   3. Drift: each layer scrolls horizontally at baseSpeed × parallax factor × observation (player idle → observation drops → stars slow).
+    ///   4. Parallax: the layer follows the world camera by (1 - depth): far layers barely move against the screen, as if infinitely far;
+    ///      near layers move more with the room. When the protagonist walks or the camera zooms out, the layers shift against each other, giving depth.
+    ///   5. All offsets are rounded to 1/16 unit, so stars always land on the art pixel grid.
+    /// Stacking 2–3 layers (far: slow, dim, dense; near: fast, bright, sparse) gives the parallax starfield from the technical design.
     ///
-    /// PhilC 2026-12-04：星空要有远近、要有恒星的光、要有连成片的银河。所以层的种类：
-    ///   Stars    —— 普通星点（starPixels = 2 的近层星点是 2×2，更大更亮、视差更大）；
-    ///   Glow     —— 少数几颗亮恒星：核心 + 十字光芒 + 几圈量化 alpha 的柔光晕；
-    ///   MilkyWay —— 一条横贯的银河带：云雾状（周期噪声，左右无缝）、中间一道暗尘带、带里密密的暗星，
-    ///               颜色全部取自 EMET 24（Space Blue / Steel Blue / Starlight / Pale Star / Robe），alpha 分 4 档。
+    /// PhilC 2026-12-04: the starfield needs depth, glowing stars and a continuous milky way. So the layer kinds are:
+    ///   Stars    — ordinary stars (with starPixels = 2, near-layer stars are 2×2: bigger, brighter, more parallax);
+    ///   Glow     — a few bright stars: core + cross flare + several soft halo rings with quantized alpha;
+    ///   MilkyWay — a band across the sky: hazy (periodic noise, seamless left-right), a dark dust lane through the middle, dense dim stars inside,
+    ///               all colors from EMET 24 (Space Blue / Steel Blue / Starlight / Pale Star / Robe), alpha in 4 levels.
     /// </summary>
     [RequireComponent(typeof(SpriteRenderer))]
     public class StarfieldLayer : MonoBehaviour
@@ -27,20 +27,20 @@ namespace EMET
 
         public enum Kind { Stars, Glow, MilkyWay }
 
-        [Header("种类")]
+        [Header("Kind")]
         [SerializeField] Kind kind = Kind.Stars;
-        [Tooltip("Stars：星点边长（美术像素）。近层用 2。")]
+        [Tooltip("Stars: star size (art pixels). Use 2 for near layers.")]
         [SerializeField, Range(1, 2)] int starPixels = 1;
-        [Tooltip("Glow：每张平铺纹理里几颗带光晕的亮星。")]
+        [Tooltip("Glow: how many haloed bright stars per tile texture.")]
         [SerializeField] int glowCount = 4;
-        [Tooltip("MilkyWay：纹理高度（宽 = tileSize）。")]
+        [Tooltip("MilkyWay: texture height (width = tileSize).")]
         [SerializeField] int bandHeight = 384;
 
-        [Header("纹理")]
-        [SerializeField] int tileSize = 256;              // 平铺纹理边长（美术像素）
+        [Header("Texture")]
+        [SerializeField] int tileSize = 256;              // tile texture side (art pixels)
         [SerializeField] int seed = 1;
-        [SerializeField, Range(0f, 0.05f)] float density = 0.006f;  // 每像素出现星点的概率
-        [SerializeField, Range(0f, 1f)] float crossStarChance = 0.04f; // 十字亮星比例
+        [SerializeField, Range(0f, 0.05f)] float density = 0.006f;  // chance of a star per pixel
+        [SerializeField, Range(0f, 1f)] float crossStarChance = 0.04f; // share of bright cross stars
         [SerializeField] Color[] starColors =
         {
             new Color32(0x6F, 0x86, 0xB0, 0xFF), // Starlight
@@ -48,32 +48,32 @@ namespace EMET
             new Color32(0xF4, 0xF1, 0xE6, 0xFF), // Paper White
         };
         [Range(0f, 1f)]
-        [Tooltip("整层亮度（远层调暗）。")]
+        [Tooltip("Brightness of the whole layer (dim the far layers).")]
         [SerializeField] float brightness = 1f;
 
-        [Header("手绘点缀（可空）")]
-        [Tooltip("Art/Sprites/Starfield 下的大星、星云、行星。贴图需可读（PixelArtImporter 已对该目录打开 Read/Write）。")]
+        [Header("Hand-drawn accents (optional)")]
+        [Tooltip("Large stars, nebulae and planets under Art/Sprites/Starfield. Textures must be readable (PixelArtImporter enables Read/Write for that folder).")]
         [SerializeField] Sprite[] stamps;
         [SerializeField] int stampCount = 0;
 
-        [Header("覆盖范围（单位）")]
-        [Tooltip("默认 2560×1440 像素，盖住 1x 档 1920×1080 并留出滚动余量。")]
+        [Header("Coverage (units)")]
+        [Tooltip("Default 2560×1440 pixels, covering the 1x level's 1920×1080 with room to scroll.")]
         [SerializeField] Vector2 coverage = new Vector2(160f, 90f);
 
-        [Header("流动")]
-        [Tooltip("观测值为 1 时的速度（单位/秒）。负数 = 星星向左退，飞船向右走。")]
+        [Header("Drift")]
+        [Tooltip("Speed (units/s) at observation 1. Negative = stars recede left as the ship moves right.")]
         [SerializeField] float baseSpeed = -0.25f;
-        [Tooltip("流动速度倍率：远层 0.3，中层 0.6，近层 1。")]
+        [Tooltip("Drift speed factor: far 0.3, middle 0.6, near 1.")]
         [SerializeField] float parallax = 1f;
-        [Tooltip("观测值越低星空越慢（不动时星空变慢）。")]
+        [Tooltip("The lower the observation value, the slower the stars (the starfield slows when idle).")]
         [SerializeField] bool followObservation = true;
 
-        [Header("视差")]
-        [Tooltip("0 = 无限远（贴着屏幕）；1 = 和房间一起动。")]
+        [Header("Parallax")]
+        [Tooltip("0 = infinitely far (fixed to the screen); 1 = moves with the room.")]
         [SerializeField, Range(0f, 1f)] float depth = 0.1f;
-        [Tooltip("空 = 用 Camera.main。")]
+        [Tooltip("Empty = use Camera.main.")]
         [SerializeField] Camera viewCamera;
-        [Tooltip("纵向固定在世界里（不随相机上下走）：银河带固定在窗户的高度。")]
+        [Tooltip("Fixed vertically in the world (does not move up and down with the camera): keeps the milky way at window height.")]
         [SerializeField] bool lockY;
 
         SpriteRenderer sr;
@@ -90,7 +90,7 @@ namespace EMET
             Build();
         }
 
-        /// <summary>生成纹理并铺好（编辑器截图工具在不进 Play 模式时也会调用）。</summary>
+        /// <summary>Generate the texture and lay it out (the editor screenshot tool also calls this outside Play mode).</summary>
         public void Build()
         {
             sr = GetComponent<SpriteRenderer>();
@@ -109,7 +109,7 @@ namespace EMET
             sr.sprite = sprite;
             sr.drawMode = SpriteDrawMode.Tiled;
             sr.tileMode = SpriteTileMode.Continuous;
-            // 横向至少盖住“画面 + 一整块纹理”，滚动偏移在 ±半块之间，任何时候都铺满；银河只铺一行（纵向不重复）
+            // Horizontally cover at least "view + one full tile"; the scroll offset stays within ±half a tile, so it is always covered; the milky way is a single row (no vertical repeat)
             float tileW = tex.width / (float)PPU;
             float w = Mathf.Max(coverage.x, 120f + tileW * 1.5f);
             sr.size = kind == Kind.MilkyWay ? new Vector2(w, tex.height / (float)PPU) : new Vector2(w, coverage.y);
@@ -123,7 +123,7 @@ namespace EMET
 
             var cam = viewCamera != null ? viewCamera : Camera.main;
             Vector3 camPos = cam != null ? cam.transform.position : Vector3.zero;
-            // 远层跟着相机走 (1 - depth)：相对屏幕只移动 depth 倍的房间位移
+            // Far layers follow the camera by (1 - depth): relative to the screen they move only depth × the room's displacement
             float x = home.x + (camPos.x - home.x) * (1f - depth) + offset;
             float y = lockY ? home.y : home.y + (camPos.y - home.y) * (1f - depth);
             transform.position = new Vector3(Snap(x), Snap(y), home.z);
@@ -140,7 +140,7 @@ namespace EMET
             sprite = null; tex = null;
         }
 
-        /// <summary>生成可无缝平铺的星点纹理（透明底）。编辑器工具也可以调用它导出 PNG。</summary>
+        /// <summary>Generate a seamless tiling star texture (transparent background). Editor tools can also call it to export a PNG.</summary>
         public static Texture2D Generate(int size, int seed, float density, float crossChance, Color[] colors, float brightness = 1f, int starPixels = 1)
         {
             var t = new Texture2D(size, size, TextureFormat.RGBA32, false)
@@ -153,7 +153,7 @@ namespace EMET
             var rng = new System.Random(seed);
             void Put(int x, int y, Color32 c)
             {
-                x = ((x % size) + size) % size;   // 环绕，保证平铺无缝
+                x = ((x % size) + size) % size;   // wrap so tiling is seamless
                 y = ((y % size) + size) % size;
                 px[y * size + x] = c;
             }
@@ -162,7 +162,7 @@ namespace EMET
             for (int i = 0; i < count; i++)
             {
                 int x = rng.Next(size), y = rng.Next(size);
-                // 越亮的颜色越少
+                // The brighter the color, the rarer
                 double r = rng.NextDouble();
                 int ci = r < 0.65 ? 0 : r < 0.92 ? 1 : 2;
                 ci = Mathf.Min(ci, colors.Length - 1);
@@ -202,7 +202,7 @@ namespace EMET
             return new Color32((byte)(c.r * brightness), (byte)(c.g * brightness), (byte)(c.b * brightness), (byte)Mathf.RoundToInt(Mathf.Clamp01(a) * 255f));
         }
 
-        /// <summary>亮恒星：核心 2×2 + 十字光芒 + 3 圈量化 alpha 的柔光晕（环绕，无缝）。</summary>
+        /// <summary>Bright star: 2×2 core + cross flare + 3 soft halo rings with quantized alpha (wrapping, seamless).</summary>
         public static Texture2D GenerateGlow(int size, int seed, int count, float brightness = 1f)
         {
             var t = NewTex(size, size, seed, "Glow");
@@ -214,21 +214,21 @@ namespace EMET
                 x = ((x % size) + size) % size; y = ((y % size) + size) % size;
                 ref var d = ref px[y * size + x];
                 float da = d.a / 255f;
-                if (a <= da) return;   // 叠加取较亮的一层，避免光晕互相加深出色带
+                if (a <= da) return;   // keep the brighter layer when overlapping, so halos don't deepen into bands
                 d = WithAlpha(c, a, brightness);
             }
             for (int i = 0; i < count; i++)
             {
                 int cx = rng.Next(size), cy = rng.Next(size);
                 var tint = tints[rng.Next(tints.Length)];
-                int r = 6 + rng.Next(6);              // 光晕半径 6–11 像素
-                int arm = 3 + rng.Next(4);            // 光芒长 3–6
+                int r = 6 + rng.Next(6);              // halo radius 6–11 pixels
+                int arm = 3 + rng.Next(4);            // flare length 3–6
                 for (int y = -r; y <= r; y++)
                 for (int x = -r; x <= r; x++)
                 {
                     float d = Mathf.Sqrt(x * x + y * y) / r;
                     if (d > 1f) continue;
-                    // 3 档：外圈 20%、中圈 38%、内圈 60%
+                    // 3 levels: outer 20%, middle 38%, inner 60%
                     float a = d > 0.72f ? 0.20f : d > 0.42f ? 0.38f : 0.60f;
                     Blend(cx + x, cy + y, d > 0.72f ? SteelBlue : d > 0.42f ? Starlight : tint, a);
                 }
@@ -247,16 +247,16 @@ namespace EMET
             return t;
         }
 
-        /// <summary>周期噪声（x 方向以 period 为周期，左右无缝）：x 映射到圆上取 2D Perlin。</summary>
+        /// <summary>Periodic noise (period in x, seamless left-right): map x onto a circle and sample 2D Perlin.</summary>
         static float PeriodicNoise(float x, float y, float period, float freq, float seed)
         {
             float a = x / period * Mathf.PI * 2f, r = period * freq / (Mathf.PI * 2f);
-            // 圆上取两次 Perlin 混合 y，得到 x 周期、y 自由的噪声
+            // Two Perlin samples on the circle blended with y give noise periodic in x and free in y
             return Mathf.PerlinNoise(seed + Mathf.Cos(a) * r + y * freq * 0.5f, seed * 1.7f + Mathf.Sin(a) * r)
                  * 0.5f + Mathf.PerlinNoise(seed * 2.3f + Mathf.Cos(a) * r, seed + 13.1f + Mathf.Sin(a) * r + y * freq) * 0.5f;
         }
 
-        /// <summary>银河：横贯的云雾带（左右无缝），中间一道暗尘带，带内密集暗星；4 档 alpha + Bayer 抖动。</summary>
+        /// <summary>Milky way: a hazy band across (seamless left-right), a dark dust lane through the middle, dense dim stars inside; 4 alpha levels + Bayer dithering.</summary>
         public static Texture2D GenerateMilkyWay(int width, int height, int seed, float brightness = 1f)
         {
             var t = NewTex(width, height, seed, "MilkyWay");
@@ -276,7 +276,7 @@ namespace EMET
                 float lane = Mathf.Exp(-Mathf.Pow((y - yc - height * 0.02f * Mathf.Sin(3f * u)) / (height * 0.035f), 2f))
                            * Mathf.Clamp01(PeriodicNoise(x, y, width, 0.03f, s + 21f) * 1.6f - 0.3f);
                 float I = band * (0.25f + 0.95f * cloud) * (1f - 0.75f * lane);
-                I += (Bayer4[(y & 3) * 4 + (x & 3)] / 16f - 0.5f) * 0.12f;   // 抖动，让档位之间是像素点过渡
+                I += (Bayer4[(y & 3) * 4 + (x & 3)] / 16f - 0.5f) * 0.12f;   // dithering, so levels transition through pixel dots
                 Color32 c; float a;
                 if (I < 0.16f) continue;
                 else if (I < 0.30f) { c = SpaceBlue; a = 0.35f; }
@@ -285,7 +285,7 @@ namespace EMET
                 else { c = Starlight; a = 0.75f; }
                 px[y * width + x] = WithAlpha(c, a, brightness);
             }
-            // 带内密密的暗星 + 少量亮星
+            // Dense dim stars inside the band + a few bright ones
             int stars = width * height / 40;
             for (int i = 0; i < stars; i++)
             {
@@ -302,7 +302,7 @@ namespace EMET
             return t;
         }
 
-        /// <summary>把手绘的大星 / 星云随机盖印进纹理（环绕，保持无缝）。</summary>
+        /// <summary>Randomly stamp hand-drawn large stars / nebulae into the texture (wrapping, stays seamless).</summary>
         static void Stamp(Texture2D t, Sprite[] stamps, int count, int seed)
         {
             int size = t.width;

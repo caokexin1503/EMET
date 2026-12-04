@@ -4,10 +4,10 @@ using UnityEngine;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// Assets/Art/ 下的贴图统一：Sprite、Point、无压缩、PPU 16、无 mipmap。另按目录设轴心：
-    ///   Characters/*_Sheet.png → Multiple（切片由 EMET/Import Art 按帧高切成正方形，轴心脚底中点）；
-    ///   Props/S01_Study.png → 左上角（书房按 16 像素网格摆放）；
-    ///   Tiles/** → 左下角（Tilemap 的 tileAnchor 设为 0,0，48×64 的书架模块也能直接放）。
+    /// Textures under Assets/Art/ are normalized: Sprite, Point, uncompressed, PPU 16, no mipmaps. Pivots are set by folder:
+    ///   Characters/*_Sheet.png → Multiple (EMET/Import Art slices square frames by frame height, pivot at the bottom center);
+    ///   Props/S01_Study.png → top-left (the study is placed on the 16 px grid);
+    ///   Tiles/** → bottom-left (Tilemap tileAnchor is 0,0, so the 48×64 bookshelf modules can be placed directly).
     /// </summary>
     public class PixelArtImporter : AssetPostprocessor
     {
@@ -27,7 +27,7 @@ namespace EMET.EditorTools
             ti.alphaIsTransparency = true;
             ti.npotScale = TextureImporterNPOTScale.None;
             ti.wrapMode = TextureWrapMode.Clamp;
-            // 星空点缀要在运行时盖印进程序纹理，需要可读
+            // Starfield accents are stamped into procedural textures at runtime, so they must be readable
             ti.isReadable = assetPath.StartsWith(ArtRoot + "Sprites/Starfield/");
 
             if (IsSheet(assetPath))

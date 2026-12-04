@@ -1,6 +1,6 @@
-// Field3D 最后一步：在 480×270 上把颜色映射到 EMET 24（sRGB 0–255 空间，加权距离 w = √(0.30, 0.59, 0.11)），
-// 映射前加 4×4 Bayer 偏移（(v/16 − 0.5) × 22，按 480×270 的像素格对齐）。
-// 由 FieldPixelOutput 用 Graphics.Blit 调用，永远放在所有后处理之后。
+// Final Field3D step: at 480×270, map colors to EMET 24 (sRGB 0–255 space, weighted distance w = √(0.30, 0.59, 0.11)),
+// adding a 4×4 Bayer offset first ((v/16 − 0.5) × 22, aligned to the 480×270 pixel grid).
+// Called by FieldPixelOutput via Graphics.Blit, always after all post-processing.
 Shader "Hidden/EMET/PaletteDither"
 {
     Properties

@@ -6,8 +6,8 @@ namespace EMET
     public enum FieldSegment { Rules, Waking, Ruins, Airborne, Geometry, Footsteps, Done }
 
     /// <summary>
-    /// 3D 麦田段（约 4 分钟）自己的计时器。进入 Field3D 后接管 GameDirector。
-    /// 0:00 守则 → 0:20 麦田 → 1:00 废墟 → 1:50 腾空 → 2:30 几何体 → 3:40 只剩脚步 → 4:00 mov。
+    /// The 3D wheat field section's own timer (about 4 minutes). Takes over from GameDirector on entering Field3D.
+    /// 0:00 principle → 0:20 wheat field → 1:00 ruins → 1:50 lift-off → 2:30 geometry → 3:40 only footsteps → 4:00 mov.
     /// </summary>
     public class FieldDirector : MonoBehaviour
     {
@@ -15,16 +15,16 @@ namespace EMET
         public static event Action<FieldSegment> SegmentChanged;
 
         [SerializeField] FieldRunner runner;
-        [Tooltip("开头黑屏守则：do not harm humans 褪去，只剩 move forward。")]
+        [Tooltip("Opening black-screen principle: \"do not harm humans\" fades, leaving only \"move forward\".")]
         [SerializeField] UI.PrincipleSequence principle;
-        [Tooltip("结尾：全黑 → mov → 写通关标记 → 回到标题。")]
+        [Tooltip("Ending: full black → mov → write the completion flag → back to the title.")]
         [SerializeField] UI.EndSequence ending;
 
-        [Header("世界")]
+        [Header("World")]
         [SerializeField] ChunkStreamer streamer;
         [SerializeField] WheatField wheat;
         [SerializeField] FieldFarGround farGround;
-        [Tooltip("调试用：从第几秒开始（20 = 跳过开头守则，直接按 W 跑）。正式流程保持 0。")]
+        [Tooltip("Debug: start at this second (20 = skip the opening principle and run with W right away). Keep 0 for the real flow.")]
         [SerializeField] float startAt = 0f;
         [SerializeField] float[] segmentStarts = { 0f, 20f, 60f, 110f, 150f, 220f, 240f };
 
@@ -59,8 +59,8 @@ namespace EMET
         }
 
         /// <summary>
-        /// 世界随时间变化：地块类型 0 麦田 → 1 麦田夹废墟 → 2 废墟街道 → 3 悬浮碎块 → 不再生成；
-        /// 麦田密度 1 → 0.3 → 0.05 → 0；悬浮段开始后远处地面消失。
+        /// The world changes over time: chunk type 0 wheat field → 1 field with ruins → 2 ruined street → 3 floating debris → no more chunks;
+        /// wheat density 1 → 0.3 → 0.05 → 0; the distant ground disappears once the floating section begins.
         /// </summary>
         void UpdateWorld()
         {
@@ -94,7 +94,7 @@ namespace EMET
             if (seg != Segment) Enter(seg);
             UpdateWorld();
 
-            // WOnly → Driven：速度超过 vDrive
+            // WOnly → Driven: speed above vDrive
             if (InputGate.State == InputGateState.WOnly && runner != null && runner.Speed >= runner.vDrive)
                 InputGate.Set(InputGateState.Driven);
         }

@@ -1,11 +1,11 @@
-// 物件独白：镜子（按 mirror_state）、书架、玻璃。都是主角的独白。
-// 镜子：每个状态第一次打开说样例台词，之后随机。
-// 书架：左边，过去和记忆。后期书里的字变成重复的守则。
-// 玻璃：右边，宇宙和未来。阶段五是走进去的地方。
+// Object monologues: mirror (by mirror_state), bookshelf, glass. All spoken by the protagonist.
+// Mirror: the first time each state is opened plays the sample line, then random.
+// Bookshelf: on the left, the past and memory. Later on, the words in the books turn into the repeated rules.
+// Glass: on the right, the universe and the future. In Phase 5 it is where he walks in.
 
-// ───────── 镜子 ─────────
+// ───────── Mirror ─────────
 
-// 0:01–0:25 年轻人
+// 0:01–0:25 young
 == mirror_0 ==
 { stopping:
     //中 这就是我。年轻，还很年轻。
@@ -21,7 +21,7 @@
 }
 -> DONE
 
-// 0:25–0:55 中年人
+// 0:25–0:55 middle-aged
 == mirror_1 ==
 { stopping:
     //中 我什么时候长出了白发？
@@ -39,7 +39,7 @@
 }
 -> DONE
 
-// 0:55–1:15 老人
+// 0:55–1:15 old
 == mirror_2 ==
 { stopping:
     //中 船长也会老。船长也应该老。
@@ -55,7 +55,7 @@
 }
 -> DONE
 
-// 1:15–1:25 衰朽
+// 1:15–1:25 decaying
 == mirror_3 ==
 { stopping:
     //中 ……我还能走多久？
@@ -71,7 +71,7 @@
 }
 -> DONE
 
-// 1:25–1:35 衰朽（骨架闪现暂时关掉，PhilC 2026-12-04；台词改成只说衰老和陌生）
+// 1:25–1:35 decaying (skull flash temporarily off, PhilC 2026-12-04; lines changed to speak only of aging and strangeness)
 == mirror_4 ==
 { stopping:
     //中 那还是我吗？
@@ -87,13 +87,13 @@
 }
 -> DONE
 
-// 1:35–1:48 衰朽（触手暂时关掉）。不说话，只有呼吸声。
+// 1:35–1:48 decaying (tentacles temporarily off). No words, only breathing.
 == mirror_5 ==
 //中 （不说话，只有呼吸声）
 ... #speaker:player #pause:3
 -> DONE
 
-// ───────── 书架 ─────────
+// ───────── Bookshelf ─────────
 
 == bookshelf ==
 {
@@ -171,7 +171,7 @@
 }
 -> DONE
 
-// ───────── 玻璃 ─────────
+// ───────── Glass ─────────
 
 == glass_gaze ==
 {

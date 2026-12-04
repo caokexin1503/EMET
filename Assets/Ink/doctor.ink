@@ -1,7 +1,7 @@
-// 阶段三：博士出现（0:05），开场对话。语气偏神父，温和、带宗教感。
-// 交代目标（找新家）和规则（每 10 分钟一封信）。博士从不叫主角的名字，只叫 "my child"。
-// "你不是一个人" 是双关：表面 "你不孤单"，里层 "你不是人"。
-// 英文用 "You're not a lone man"：听上去是 alone，字面是 "不是一个人（man）"。
+// Phase 3: The doctor appears (0:05), opening dialogue. His tone is priestly: gentle, with a religious feel.
+// Sets out the goal (find a new home) and the rule (one letter every 10 minutes). The doctor never uses the protagonist's name, only "my child".
+// "你不是一个人" is a pun: on the surface "you are not alone", underneath "you are not a person".
+// The English uses "You're not a lone man": it sounds like "alone", but literally says "not a man".
 
 == doctor_intro ==
 //中 哦，我的孩子。
@@ -44,9 +44,9 @@ Doctor... will you stay? #speaker:player
 For as long as you look at me. #speaker:doctor
 -> DONE
 
-// ───────── 按 E 和博士说话 ─────────
-// 博士跟在主角身边，随时可以按 E 搭话。主角开口，博士回答。按 mirror_state 分档，shuffle 随机。
-// 越往后博士越不像在回答问题，而像在替主角把心里话说完。
+// ───────── Talking to the doctor with E ─────────
+// The doctor is always near the protagonist and can be talked to with E at any time. The protagonist speaks first, the doctor answers. Tiered by mirror_state, shuffled.
+// The later it gets, the less the doctor seems to answer questions and the more he seems to finish the protagonist's own thoughts for him.
 == doctor_talk ==
 {
 - mirror_state == 0:

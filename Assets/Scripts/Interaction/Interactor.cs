@@ -4,17 +4,17 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 挂在主角身上。进入触发区时显示 [E]，多个重叠取最近的；有未读信件时信件优先。
+    /// Attached to the protagonist. Shows [E] when inside a trigger, picking the nearest of several overlaps; unread letters take priority.
     /// </summary>
     [RequireComponent(typeof(Collider2D))]
     public class Interactor : MonoBehaviour
     {
         [SerializeField] LetterSystem letters;
-        [SerializeField] GameObject prompt; // 头顶 [E] 提示（UI 层）
-        [Tooltip("世界相机（渲染到 RenderTexture）。设了它和 uiCanvas，[E] 会跟在交互物上方。")]
+        [SerializeField] GameObject prompt; // [E] prompt above the head (UI layer)
+        [Tooltip("World camera (renders into a RenderTexture). With this and uiCanvas set, [E] follows above the interactable.")]
         [SerializeField] Camera worldCamera;
         [SerializeField] RectTransform uiCanvas;
-        [Tooltip("主角的 Animator：按 E 互动时播一次 Interact（伸手）。")]
+        [Tooltip("The protagonist's Animator: plays Interact (reach) once when interacting with E.")]
         [SerializeField] Animator animator;
 
         static readonly int InteractHash = Animator.StringToHash("interact");
@@ -46,20 +46,20 @@ namespace EMET
             var gate = InputGate.Instance;
             if (gate == null || !gate.InteractPressed) return;
 
-            if (letters != null && letters.HandleInteract()) return; // 信件优先级最高
+            if (letters != null && letters.HandleInteract()) return; // letters have the highest priority
             if (Current == null) return;
             Current.Interact();
             if (animator != null) animator.SetTrigger(InteractHash);
         }
 
-        /// <summary>世界相机画满整个屏幕（RenderTexture 拉伸），所以视口坐标直接对应 UI 画布坐标。</summary>
+        /// <summary>The world camera fills the whole screen (RenderTexture stretched), so viewport coordinates map directly to UI canvas coordinates.</summary>
         void PlacePrompt(Vector3 world)
         {
             if (worldCamera == null || uiCanvas == null) return;
             Vector3 vp = worldCamera.WorldToViewportPoint(world);
             var size = uiCanvas.rect.size;
             var rt = (RectTransform)prompt.transform;
-            // 对齐到 6 参考像素（= 1 美术像素）的网格，避免提示跟随时亚像素抖动
+            // Snap to the 6 reference-pixel (= 1 art pixel) grid so the prompt doesn't jitter at sub-pixel positions while following
             Vector2 pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y);
             rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
         }

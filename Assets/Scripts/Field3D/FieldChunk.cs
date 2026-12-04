@@ -3,8 +3,8 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 一块 40 m 地块（ChunkStreamer 从对象池取出时调用 Build）。地面、公路、电线杆是固定的；
-    /// 楼、锈车、碎块、断桥按种子摆放，所以每次游玩画面一样。floating = 悬浮碎块段：没有地面，碎块散在空中慢慢自转。
+    /// One 40 m chunk (ChunkStreamer calls Build when taking it from the pool). Ground, road and poles are fixed;
+    /// buildings, rusted cars, debris and the broken bridge are placed from a seed, so every playthrough looks the same. floating = the floating-debris section: no ground, debris scattered in the air, slowly spinning.
     /// </summary>
     public class FieldChunk : MonoBehaviour, IChunk
     {
@@ -15,9 +15,9 @@ namespace EMET
         [SerializeField] Transform car;
         [SerializeField] Transform overpass;
 
-        [Header("摆放")]
+        [Header("Placement")]
         [SerializeField, Range(0f, 1f)] float towerChance = 0f;
-        [SerializeField] Vector2 towerDistance = new Vector2(24f, 60f);   // 离公路中心
+        [SerializeField] Vector2 towerDistance = new Vector2(24f, 60f);   // from the road center
         [SerializeField, Range(0f, 1f)] float carChance = 0f;
         [SerializeField, Range(0f, 1f)] float overpassChance = 0f;
         [SerializeField] bool floating;
@@ -79,7 +79,7 @@ namespace EMET
                     bool on = r.NextDouble() < 0.6;
                     d.gameObject.SetActive(on);
                     if (!on) continue;
-                    // 碎块原点在包围盒中心：放在地上时抬高约半个高度，再往下埋一点
+                    // Debris origin is at the bounding box center: raise it about half its height on the ground, then sink it a little
                     d.localPosition = new Vector3(Side() * Range(4f, 28f), Range(0.1f, 0.6f), Range(0f, Length));
                     d.localRotation = Quaternion.Euler(Range(-20, 20), Range(0, 360), Range(-20, 20));
                     d.localScale = Vector3.one;

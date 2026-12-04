@@ -7,8 +7,8 @@ using UnityEngine.TestTools;
 namespace EMET.Tests
 {
     /// <summary>
-    /// 书房里的主要玩法：信件到达 → 打开 → 关闭触发反应对话；向左走触发“别回头”；
-    /// 疑虑最后一句之后失控走向玻璃 → E 淡出 → 碎裂 → 切到 3D。
+    /// Main gameplay in the study: a letter arrives → open → closing triggers the reaction dialogue; walking left triggers "don't look back";
+    /// after the last doubt line, control is lost and he walks to the glass → E fades → shatter → cut to 3D.
     /// </summary>
     public class Ship2DPlayTests
     {
@@ -21,21 +21,21 @@ namespace EMET.Tests
             var gd = GameDirector.Instance;
             Assert.IsNotNull(gd);
 
-            // 情报 1 在第 300 秒到；从 298 秒开始快进
+            // Letter 1 arrives at second 300; fast-forward from 298
             gd.DebugJumpTo(298f);
             gd.timeMultiplier = 10f;
             var letters = Object.FindFirstObjectByType<LetterSystem>();
             yield return WaitUntil(() => letters.UnreadCount > 0, 5f);
             gd.timeMultiplier = 1f;
-            Assert.IsTrue(letters.HandleInteract(), "E 应先打开信件");
+            Assert.IsTrue(letters.HandleInteract(), "E should open the letter first");
             Assert.IsTrue(letters.IsOpen);
             yield return new WaitForSecondsRealtime(0.5f);
-            Assert.IsTrue(letters.HandleInteract(), "再按 E 关闭");
+            Assert.IsTrue(letters.HandleInteract(), "E again closes it");
             Assert.IsFalse(letters.IsOpen);
             Assert.AreEqual(1, letters.LettersRead);
-            Assert.IsTrue(DialogueRunner.Instance.IsPlaying, "关信后应播放博士开场或信件反应");
+            Assert.IsTrue(DialogueRunner.Instance.IsPlaying, "After closing the letter, the doctor's intro or the letter reaction should play");
 
-            // 失控走向玻璃
+            // Losing control and walking to the glass
             var glass = Object.FindFirstObjectByType<GlassWall>();
             var player = Object.FindFirstObjectByType<PlayerController2D>();
             glass.BeginWalk();

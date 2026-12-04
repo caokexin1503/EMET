@@ -3,13 +3,13 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 驱动全屏像素特效（Assets/Art/Shaders/PixelFX.shader）的全局参数：
-    ///   按 A 向左走超过 2 秒 → 横向波纹 + 色差逐渐增强（上限随阶段升高），松开后 1 秒内恢复；
-    ///   拉远过渡 → 轻微色差 + 暗角；Desaturation 留给其它系统（如 3D 段颜色消散）设置。
-    /// 所有全局参数默认 0 = 无效果，所以没挂这个组件时画面完全正常。
-    /// 在 Renderer2D 上加 “Full Screen Pass Renderer Feature”，材质用 PixelFX，
-    /// 注入点选 Before Rendering Post Processing；世界相机渲染的是低分辨率 RenderTexture，
-    /// 所以失真也是像素粒度的。
+    /// Drives the global parameters of the full-screen pixel effect (Assets/Art/Shaders/PixelFX.shader):
+    ///   Holding A to walk left for more than 2 s → horizontal ripple + chromatic aberration build up (cap rises with the phase), recovering within 1 s of release;
+    ///   zoom-out transition → slight aberration + vignette; Desaturation is left for other systems to set (e.g. color fading in the 3D section).
+    /// Every global defaults to 0 = no effect, so the image is completely normal without this component.
+    /// Add a "Full Screen Pass Renderer Feature" to Renderer2D with the PixelFX material,
+    /// injection point Before Rendering Post Processing; the world camera renders a low-resolution RenderTexture,
+    /// so the distortion is pixel-sized too.
     /// </summary>
     public class PixelFXController : MonoBehaviour
     {
@@ -21,19 +21,19 @@ namespace EMET
         [SerializeField] PlayerController2D player;
         [SerializeField] PixelZoomController zoom;
 
-        [Header("按 A 的失真")]
+        [Header("A-key distortion")]
         [SerializeField] float leftHoldThreshold = 2f;
-        [SerializeField] float rampTime = 4f;            // 从阈值到最大强度的时间
+        [SerializeField] float rampTime = 4f;            // time from threshold to full strength
         [SerializeField] float recoverTime = 1f;
-        [Tooltip("各阶段的最大波纹幅度（美术像素），索引 = GamePhase（Boot, Awake, Doctor, Voyage, Doubt, Field, End）。")]
+        [Tooltip("Maximum ripple amplitude per phase (art pixels), index = GamePhase (Boot, Awake, Doctor, Voyage, Doubt, Field, End).")]
         [SerializeField] float[] waveCapByPhase = { 0f, 1f, 1f, 2f, 3f, 0f, 0f };
         [SerializeField] float aberrationPerWave = 0.7f;
 
-        [Header("拉远过渡")]
-        [SerializeField] float zoomAberration = 1f;      // 像素
+        [Header("Zoom transition")]
+        [SerializeField] float zoomAberration = 1f;      // pixels
         [SerializeField, Range(0f, 1f)] float zoomVignette = 0.35f;
 
-        /// <summary>0–1，由其它系统设置（例如 3D 段消散）。</summary>
+        /// <summary>0–1, set by other systems (e.g. fading in the 3D section).</summary>
         public static float Desaturate { get; set; }
 
         float distortion;   // 0–1
@@ -52,7 +52,7 @@ namespace EMET
             float wave = distortion * cap;
 
             float zt = zoom != null ? zoom.TransitionProgress : 0f;
-            float zoomPulse = zt > 0f ? Mathf.Sin(zt * Mathf.PI) : 0f;   // 过渡中段最强
+            float zoomPulse = zt > 0f ? Mathf.Sin(zt * Mathf.PI) : 0f;   // strongest mid-transition
 
             Shader.SetGlobalFloat(WaveId, wave);
             Shader.SetGlobalFloat(AberrationId, wave * aberrationPerWave + zoomPulse * zoomAberration);

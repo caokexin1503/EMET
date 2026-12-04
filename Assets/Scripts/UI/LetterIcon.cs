@@ -3,13 +3,13 @@ using UnityEngine.UI;
 
 namespace EMET.UI
 {
-    /// <summary>左上角信件图标：3 帧亮度循环闪烁（UI_Envelope_00–02），多于一封时右下角显示数量。</summary>
+    /// <summary>Top-left letter icon: 3-frame brightness blink loop (UI_Envelope_00–02); shows a count at the bottom right when there is more than one letter.</summary>
     public class LetterIcon : MonoBehaviour
     {
         [SerializeField] Image image;
         [SerializeField] Sprite[] frames = new Sprite[3];
         [SerializeField] float frameTime = 0.18f;
-        [Tooltip("一轮闪完后静止多久。")]
+        [Tooltip("How long to rest after each blink cycle.")]
         [SerializeField] float restTime = 0.9f;
         [SerializeField] PixelText count;
 
@@ -28,7 +28,7 @@ namespace EMET.UI
         {
             if (image == null || frames.Length == 0) return;
             t += Time.unscaledDeltaTime;
-            // 0 → 1 → 2 → 1 → 0，然后停一会儿
+            // 0 → 1 → 2 → 1 → 0, then rest for a while
             float cycle = frameTime * 4f + restTime;
             float u = Mathf.Repeat(t, cycle);
             int step = Mathf.FloorToInt(u / frameTime);

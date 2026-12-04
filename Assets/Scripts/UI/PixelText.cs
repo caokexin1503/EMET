@@ -4,10 +4,10 @@ using UnityEngine.UI;
 namespace EMET.UI
 {
     /// <summary>
-    /// 用 EMET Mono 像素字把一段文字画进一张 Point 贴图，挂在 RawImage 上按整数倍放大。
-    /// UI Canvas 参考分辨率 1920×1080，像素基准 320×180，所以 pixelScale = 6 时 1 字像素 = 1 美术像素。
-    /// 支持打字机（visibleCharacters）、方块光标、按行透明度（守则第二条褪去）和按字透明度（EMET 的 E 淡出）。
-    /// 贴图尺寸始终按全文测量，打字过程中排版不跳动。
+    /// Draws text in the EMET Mono pixel font into a Point texture, shown on a RawImage at an integer scale.
+    /// The UI Canvas reference resolution is 1920×1080 and the pixel base is 320×180, so with pixelScale = 6 one glyph pixel = one art pixel.
+    /// Supports typewriter (visibleCharacters), a block cursor, per-line alpha (the second rule fading) and per-character alpha (the E of EMET fading).
+    /// The texture is always sized to the full text, so layout doesn't jump while typing.
     /// </summary>
     [ExecuteAlways]
     [RequireComponent(typeof(RawImage))]
@@ -19,10 +19,10 @@ namespace EMET.UI
         [SerializeField] Color32 color = new Color32(0xE8, 0xE4, 0xD8, 0xFF);
         [SerializeField, Min(1)] int pixelScale = 6;
         [SerializeField] Align lineAlign = Align.Left;
-        [Tooltip("-1 = 全部显示。")]
+        [Tooltip("-1 = show everything.")]
         [SerializeField] int visibleCharacters = -1;
         [SerializeField] bool cursorVisible;
-        [Tooltip("给光标预留一格宽度，避免光标出现时排版变化。")]
+        [Tooltip("Reserve one cell for the cursor so the layout doesn't shift when it appears.")]
         [SerializeField] bool reserveCursorCell = true;
         [SerializeField, Min(0)] int padding = 1;
 
@@ -40,7 +40,7 @@ namespace EMET.UI
         public int PixelScale { get => pixelScale; set { pixelScale = Mathf.Max(1, value); dirty = true; } }
         public int VisibleCharacters { get => visibleCharacters; set { if (visibleCharacters == value) return; visibleCharacters = value; dirty = true; } }
         public bool CursorVisible { get => cursorVisible; set { if (cursorVisible == value) return; cursorVisible = value; dirty = true; } }
-        /// <summary>可见字符数（不含换行）。</summary>
+        /// <summary>Number of visible characters (excluding line breaks).</summary>
         public int CharacterCount { get { int n = 0; foreach (char c in text) if (c != '\n' && c != '\r') n++; return n; } }
         public int LineCount => PixelFont.MeasureCells(text).y;
 
@@ -51,7 +51,7 @@ namespace EMET.UI
             lineAlpha[line] = a; dirty = true;
         }
 
-        /// <summary>按字符下标（不含换行）设置透明度，用于 UNIT: EMET 的 E 单独淡出。</summary>
+        /// <summary>Set alpha by character index (excluding line breaks); used to fade the E of UNIT: EMET on its own.</summary>
         public void SetCharAlpha(int index, float a)
         {
             int n = CharacterCount;
@@ -119,7 +119,7 @@ namespace EMET.UI
                 if (idx >= shown) break;
                 if (li < split.Length - 1)
                 {
-                    // 已经打完这一行并换行：光标移到下一行行首（对齐方式下的行首）。
+                    // Finished this line and broke: move the cursor to the start of the next line (start as defined by the alignment).
                     string next = split[li + 1];
                     int nextW = next.Length * PixelFont.Advance;
                     cursorX = padding + lineAlign switch
@@ -129,7 +129,7 @@ namespace EMET.UI
                         _ => 0,
                     };
                     cursorTop = top + PixelFont.LineHeight;
-                    // 行首空格（守则的缩进）直接跳过，光标落在第一个字上。
+                    // Skip leading spaces (the principle's indentation) so the cursor lands on the first character.
                 }
             }
             if (cursorVisible) PixelFont.Draw(pixels, w, h, cursorX, cursorTop, PixelFont.Cursor, color);

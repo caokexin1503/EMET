@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace EMET.Tests
 {
-    /// <summary>Field3D：跳过守则 → 能按 W 门控起跑 → 地块生成 → 各段截图到 Screenshots/（检查风格 B）。</summary>
+    /// <summary>Field3D: skip the principle → the W gate allows running → chunks generate → screenshots of each section to Screenshots/ (checks style B).</summary>
     public class FieldPlayTests
     {
         [UnityTest, Timeout(120000)]
@@ -19,15 +19,15 @@ namespace EMET.Tests
             Assert.IsNotNull(director);
             director.DebugJumpTo(20.5f);
             yield return new WaitForSecondsRealtime(1f);
-            Assert.AreEqual(InputGateState.WOnly, InputGate.State, "0:20 后应进入 WOnly");
+            Assert.AreEqual(InputGateState.WOnly, InputGate.State, "Should be WOnly after 0:20");
 
             var runner = Object.FindFirstObjectByType<FieldRunner>();
             var pixel = Object.FindFirstObjectByType<FieldPixelOutput>();
             Assert.IsNotNull(pixel.Output);
-            Assert.Greater(Object.FindObjectsByType<FieldChunk>(FindObjectsSortMode.None).Length, 3, "前方应已生成地块");
+            Assert.Greater(Object.FindObjectsByType<FieldChunk>(FindObjectsSortMode.None).Length, 3, "Chunks should have been generated ahead");
             yield return Shot(pixel, "30_field_wheat");
 
-            // 往前挪一段，看麦田夹废墟、废墟街道
+            // Move forward a bit to see the field with ruins and the ruined street
             director.DebugJumpTo(70f);
             yield return null;
             runner.transform.position += Vector3.forward * 300f;
@@ -54,7 +54,7 @@ namespace EMET.Tests
 
         static IEnumerator Shot(FieldPixelOutput pixel, string name)
         {
-            yield return null;   // WaitForEndOfFrame 在 batchmode 里不触发
+            yield return null;   // WaitForEndOfFrame doesn't fire in batchmode
             var rt = pixel.Output;
             var prev = RenderTexture.active;
             RenderTexture.active = rt;

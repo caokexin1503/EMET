@@ -9,20 +9,20 @@ using UnityEngine.UI;
 namespace EMET
 {
     /// <summary>
-    /// 播放 Ink knot。打字机约 30 字/秒，句号和省略号后自动停顿；
-    /// 不需按键翻页：每句停留 1.5 秒 + 每字 0.05 秒后淡出。E 不被对话占用。
-    /// 气泡从说话人头顶旁边弹出（PhilC 2026-12-04：贴着人物，不出博士头像），渲染在 UI 层，不随拉远变小；
-    /// 底下有一个小尖角指向说话人；主角和博士两种样式。
-    /// Ink tag（见 main.ink）：
+    /// Plays Ink knots. Typewriter at about 30 characters/s, with automatic pauses after periods and ellipses.
+    /// No key press to advance: each line stays for 1.5 s + 0.05 s per character, then fades. E is not taken by dialogue.
+    /// Bubbles pop up beside the speaker's head (PhilC 2026-12-04: close to the character, no doctor portrait), rendered on the UI layer so they don't shrink with zoom-out;
+    /// a small tail underneath points at the speaker; protagonist and doctor have different styles.
+    /// Ink tags (see main.ink):
     ///   #speaker:player|doctor  #mood:gentle|sermon|fanatic|gloomy  #pause:1.5  #shake
-    ///   #flicker  #voice:player（博士用主角的样式说话）  #thought（主角心里话：斜体、括号、偏暗）
-    ///   #doctor_vanish  #show_year —— 后几个由 DoctorFollower / PlaytimeHUD 监听 TagRaised 处理。
+    ///   #flicker  #voice:player (doctor speaks in the protagonist's style)  #thought (protagonist's inner voice: italic, bracketed, dimmer)
+    ///   #doctor_vanish  #show_year — the last few are handled by DoctorFollower / PlaytimeHUD listening to TagRaised.
     /// </summary>
     public class DialogueRunner : MonoBehaviour
     {
         public static DialogueRunner Instance { get; private set; }
 
-        [SerializeField] TextAsset inkJson;     // main.ink 编译出的 JSON
+        [SerializeField] TextAsset inkJson;     // JSON compiled from main.ink
         [SerializeField] TMP_Text text;
         [SerializeField] CanvasGroup bubble;
         [SerializeField] float charsPerSecond = 30f;
@@ -31,20 +31,20 @@ namespace EMET
         [SerializeField] float punctuationPause = 0.35f;
         [SerializeField] float fadeTime = 0.4f;
 
-        [Header("气泡跟随（可空：不设就固定在屏幕上方）")]
+        [Header("Bubble follow (optional: if unset, fixed at the top of the screen)")]
         [SerializeField] Camera worldCamera;
         [SerializeField] RectTransform uiCanvas;
         [SerializeField] Transform playerHead;
         [SerializeField] Transform doctorHead;
         [SerializeField] Image bubbleBackground;
-        [SerializeField] float bubbleLift = 18f;      // 头顶再往上多少参考像素
+        [SerializeField] float bubbleLift = 18f;      // extra reference pixels above the head
         [SerializeField] float screenMargin = 24f;
-        [SerializeField] Image bubbleTail;            // 气泡下方指向说话人的小尖角（可空）
-        [SerializeField] float popSeconds = 0.14f;    // 弹出：从 70% 放大到 100%
+        [SerializeField] Image bubbleTail;            // small tail under the bubble pointing at the speaker (optional)
+        [SerializeField] float popSeconds = 0.14f;    // pop: scale from 70% to 100%
 
-        [Header("样式")]
+        [Header("Style")]
         [SerializeField] Color playerColor = new Color32(0xF4, 0xF1, 0xE6, 0xFF);   // Paper White
-        [SerializeField] Color doctorColor = new Color32(0xE8, 0xC1, 0x7A, 0xFF);   // 暖琥珀
+        [SerializeField] Color doctorColor = new Color32(0xE8, 0xC1, 0x7A, 0xFF);   // warm amber
         [SerializeField] Color thoughtColor = new Color32(0x9A, 0x9A, 0x96, 0xFF);  // Dust
         [SerializeField] Color playerBubble = new Color(0.05f, 0.05f, 0.09f, 0.82f);
         [SerializeField] Color doctorBubble = new Color(0.12f, 0.08f, 0.04f, 0.82f);
@@ -54,7 +54,7 @@ namespace EMET
         public bool IsPlaying => running != null;
         public static event Action<string> LineStarted;   // speaker
         public static event Action<string> KnotFinished;  // knot
-        public static event Action<string> TagRaised;     // 每行的每个 tag，原样（如 "show_year"、"flicker"）
+        public static event Action<string> TagRaised;     // every tag on every line, verbatim (e.g. "show_year", "flicker")
         public static event Action CharTyped;
 
         readonly Queue<string> queue = new Queue<string>();
@@ -64,15 +64,15 @@ namespace EMET
         float popStart = -99f;
 
         /// <summary>
-        /// 不跟人物、固定在屏幕某处（UI 参考像素，相对屏幕中心）；null = 跟着说话人。
-        /// 照镜子特写打开时，独白放在镜子旁边，不被特写挡住。
+        /// Fixed somewhere on screen instead of following a character (UI reference pixels, relative to screen center); null = follow the speaker.
+        /// While the mirror close-up is open, the monologue sits beside the mirror so the close-up does not cover it.
         /// </summary>
         public Vector2? ScreenAnchor { get; set; }
 
         void Awake()
         {
             Instance = this;
-            if (bubble != null) bubble.transform.SetAsLastSibling();   // 盖在信件、镜子特写上面
+            if (bubble != null) bubble.transform.SetAsLastSibling();   // on top of letters and the mirror close-up
             if (inkJson != null) Story = new Story(inkJson.text);
             if (bubble != null) bubble.alpha = 0f;
         }
@@ -116,7 +116,7 @@ namespace EMET
             if (running == null) running = StartCoroutine(RunQueue());
         }
 
-        /// <summary>调试快进用：清空队列、停掉正在播的这句，气泡收起（不触发 KnotFinished）。</summary>
+        /// <summary>For debug fast-forward: clear the queue, stop the current line and hide the bubble (does not fire KnotFinished).</summary>
         public void StopAll()
         {
             queue.Clear();
@@ -125,7 +125,7 @@ namespace EMET
             if (bubble != null) bubble.alpha = 0f;
         }
 
-        /// <summary>台词池用：有对话在播或在排队就不插嘴，直接放弃。返回是否播放了。</summary>
+        /// <summary>For line pools: if dialogue is playing or queued, don't interrupt; just give up. Returns whether it played.</summary>
         public bool PlayIfIdle(string knot)
         {
             if (running != null || queue.Count > 0 || GameDirector.DialogueBusy) return false;
@@ -139,7 +139,7 @@ namespace EMET
             while (queue.Count > 0)
             {
                 string knot = queue.Dequeue();
-                if (!HasKnot(knot)) { Debug.LogWarning($"[Dialogue] 缺少 knot: {knot}"); continue; }
+                if (!HasKnot(knot)) { Debug.LogWarning($"[Dialogue] Missing knot: {knot}"); continue; }
                 Story.ChoosePathString(knot);
                 while (Story.canContinue)
                 {
@@ -171,7 +171,7 @@ namespace EMET
                     case "shake": shake = true; break;
                 }
             }
-            // "..." 这样的沉默行也显示：气泡里只有省略号，比空白更像停顿
+            // Silent lines like "..." are shown too: a bubble with only an ellipsis reads more like a pause than nothing
             if (string.IsNullOrEmpty(line)) { yield return new WaitForSecondsRealtime(extraPause); yield break; }
 
             LineStarted?.Invoke(CurrentSpeaker);
@@ -224,7 +224,7 @@ namespace EMET
             }
         }
 
-        /// <summary>气泡底板按整句排版后的大小撑开（打字过程中不再变，避免底板跟着字一抖一抖）。</summary>
+        /// <summary>The bubble background is sized to the fully laid-out line (it doesn't change while typing, so it doesn't jitter with the text).</summary>
         void FitBackground()
         {
             if (bubbleBackground == null || text == null) return;
@@ -240,7 +240,7 @@ namespace EMET
         float bubbleHalfHeight = 40f, bubbleHalfWidth = 300f;
 
         /// <summary>
-        /// 气泡贴着说话人的头顶弹出（世界坐标 → 屏幕上的 UI 坐标），尖角指着头；对齐 6 参考像素的网格，并留在屏幕内。
+        /// The bubble pops up just above the speaker's head (world → on-screen UI coordinates) with the tail pointing at the head; snapped to a 6 reference-pixel grid and kept on screen.
         /// </summary>
         void LateUpdate()
         {
@@ -268,14 +268,14 @@ namespace EMET
             if (Time.unscaledTime < shakeUntil) pos += new Vector2(UnityEngine.Random.Range(-1, 2), UnityEngine.Random.Range(-1, 2)) * 6f;
             rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
 
-            // 弹出：轴心放在尖角处，从 70% 放大到 100%（略微回弹）
+            // Pop: pivot at the tail, scale from 70% to 100% (slight overshoot)
             float u = Mathf.Clamp01((Time.unscaledTime - popStart) / Mathf.Max(0.01f, popSeconds));
             float sc = u >= 1f ? 1f : Mathf.LerpUnclamped(0.7f, 1f, 1f + 2.2f * Mathf.Pow(u - 1f, 3) + 1.2f * Mathf.Pow(u - 1f, 2));
             rt.localScale = new Vector3(sc, sc, 1f);
 
             if (bubbleTail != null)
             {
-                // 尖角在气泡底边，水平位置跟着说话人（气泡被屏幕边缘推开时尖角仍指向头）
+                // The tail sits on the bubble's bottom edge and follows the speaker horizontally (it still points at the head when the screen edge pushes the bubble aside)
                 float tx = Mathf.Clamp(headX - rt.anchoredPosition.x, -bubbleHalfWidth + 18f, bubbleHalfWidth - 18f);
                 bubbleTail.rectTransform.anchoredPosition = new Vector2(Mathf.Round(tx / 6f) * 6f, -bubbleHalfHeight - TailHeight / 2f + 3f);
             }

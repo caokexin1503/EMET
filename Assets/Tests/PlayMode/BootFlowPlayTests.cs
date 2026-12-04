@@ -7,7 +7,7 @@ using UnityEngine.TestTools;
 
 namespace EMET.Tests
 {
-    /// <summary>从标题一路走到书房：BEGIN → 提示屏 → 黑屏守则 → Ship2D。任何报错都会让测试失败。</summary>
+    /// <summary>From the title all the way to the study: BEGIN → notice screen → black-screen principle → Ship2D. Any error fails the test.</summary>
     public class BootFlowPlayTests
     {
         [UnityTest, Timeout(90000)]
@@ -21,8 +21,8 @@ namespace EMET.Tests
             title.Begin();
 
             yield return new WaitForSecondsRealtime(2.5f);
-            Assert.IsNotNull(GameObject.Find("Notice"), "提示屏应已显示");
-            Assert.IsNull(GameObject.Find("Title"), "标题应已隐藏");
+            Assert.IsNotNull(GameObject.Find("Notice"), "Notice screen should be showing");
+            Assert.IsNull(GameObject.Find("Title"), "Title should be hidden");
             yield return new WaitForSecondsRealtime(3f);
             title.Continue();
 
@@ -34,9 +34,9 @@ namespace EMET.Tests
             Assert.IsNotNull(GameDirector.Instance);
             Assert.AreEqual(GamePhase.Awake, GameDirector.Instance.Phase);
             var doctor = Object.FindFirstObjectByType<DoctorFollower>();
-            Assert.IsFalse(doctor.GetComponent<SpriteRenderer>().enabled, "博士第 5 分钟才出现");
+            Assert.IsFalse(doctor.GetComponent<SpriteRenderer>().enabled, "The doctor only appears at minute 5");
 
-            // 镜子：打开特写
+            // Mirror: open the close-up
             var mirror = Object.FindFirstObjectByType<Mirror>();
             Object.FindFirstObjectByType<PlayerController2D>().Teleport(mirror.PromptAnchor.position.x);
             yield return new WaitForFixedUpdate();
@@ -49,10 +49,10 @@ namespace EMET.Tests
             yield return new WaitForSecondsRealtime(0.5f);
             Assert.IsFalse(closeup.IsOpen);
 
-            // 跳到第 5 分钟：博士出现
+            // Jump to minute 5: the doctor appears
             GameDirector.Instance.DebugJumpTo(5 * 60 + 1);
             yield return new WaitForSecondsRealtime(0.5f);
-            Assert.IsTrue(doctor.GetComponent<SpriteRenderer>().enabled, "博士应已出现");
+            Assert.IsTrue(doctor.GetComponent<SpriteRenderer>().enabled, "The doctor should have appeared");
         }
 
         static IEnumerator WaitUntil(System.Func<bool> cond, float timeout)

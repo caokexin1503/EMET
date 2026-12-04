@@ -4,11 +4,11 @@ using UnityEngine;
 
 namespace EMET.UI
 {
-    /// <summary>终端式逐字打出与光标闪烁，守则、mov、系统日志共用。全部用现实时间，不受 timeScale 影响。</summary>
+    /// <summary>Terminal-style letter-by-letter typing and cursor blinking, shared by the principle, mov and system logs. Runs on real time, unaffected by timeScale.</summary>
     public static class Typewriter
     {
         /// <summary>
-        /// 逐字打出 target.Text。行首缩进瞬间出现；换行、句号、冒号后停顿。打字过程中光标常亮。
+        /// Type out target.Text letter by letter. Leading indentation appears instantly; pauses after line breaks, periods and colons. The cursor stays lit while typing.
         /// </summary>
         public static IEnumerator Type(PixelText target, float charsPerSecond, float lineBreakPause = 0.5f,
                                        float punctuationPause = 0.35f, Action<char> onChar = null)
@@ -30,7 +30,7 @@ namespace EMET.UI
                 }
                 shown++;
                 target.VisibleCharacters = shown;
-                if (lineStart && c == ' ') continue;     // 缩进不占时间
+                if (lineStart && c == ' ') continue;     // indentation takes no time
                 lineStart = false;
                 if (c != ' ') onChar?.Invoke(c);
                 float wait = perChar;
@@ -40,7 +40,7 @@ namespace EMET.UI
             target.VisibleCharacters = -1;
         }
 
-        /// <summary>光标闪烁 times 次（灭→亮为一次），最后停在 endVisible。</summary>
+        /// <summary>Blink the cursor times times (off→on counts as one), ending at endVisible.</summary>
         public static IEnumerator Blink(PixelText target, int times, float period = 0.5f, bool endVisible = true)
         {
             for (int i = 0; i < times; i++)
@@ -53,7 +53,7 @@ namespace EMET.UI
             target.CursorVisible = endVisible;
         }
 
-        /// <summary>光标持续闪烁 seconds 秒。</summary>
+        /// <summary>Keep the cursor blinking for seconds seconds.</summary>
         public static IEnumerator BlinkFor(PixelText target, float seconds, float period = 0.5f, bool endVisible = true)
         {
             for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)

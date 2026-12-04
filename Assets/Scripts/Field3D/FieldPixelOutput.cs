@@ -5,9 +5,9 @@ using UnityEngine.UI;
 namespace EMET
 {
     /// <summary>
-    /// Field3D 的像素化输出（《ArtPipeline》2.7.1）：第一人称相机渲染到 480×270（Point、深度 24），
-    /// 每帧渲染完后用 Hidden/EMET/PaletteDither 映射到 EMET 24 + 4×4 Bayer 抖动，再由全屏 RawImage 按 Point 放大。
-    /// 不用 URP 的 Render Scale（那是双线性放大）。调色板永远是最后一步。
+    /// Pixelated output for Field3D (ArtPipeline 2.7.1): the first-person camera renders at 480×270 (Point, 24-bit depth);
+    /// after each frame Hidden/EMET/PaletteDither maps it to EMET 24 + 4×4 Bayer dithering, and a full-screen RawImage upscales it with Point filtering.
+    /// URP's Render Scale is not used (its upscale is bilinear). The palette is always the last step.
     /// </summary>
     public class FieldPixelOutput : MonoBehaviour
     {
@@ -16,9 +16,9 @@ namespace EMET
         [SerializeField] Camera cam;
         [SerializeField] RawImage output;
         [SerializeField] Material paletteMaterial;
-        [Tooltip("关掉 = 看未量化的原图（对比用）。")]
+        [Tooltip("Off = show the unquantized image (for comparison).")]
         public bool quantize = true;
-        [Tooltip("相机的水平视角（度）。")]
+        [Tooltip("Camera horizontal field of view (degrees).")]
         [SerializeField] float horizontalFov = 70f;
 
         RenderTexture src, dst;
@@ -61,7 +61,7 @@ namespace EMET
             Graphics.Blit(src, dst, paletteMaterial);
         }
 
-        /// <summary>编辑器截图 / 测试用：立刻渲染一帧并量化。</summary>
+        /// <summary>For editor screenshots / tests: render and quantize one frame immediately.</summary>
         public void RenderNow()
         {
             if (cam == null) return;
@@ -69,7 +69,7 @@ namespace EMET
             if (quantize && paletteMaterial != null) Graphics.Blit(src, dst, paletteMaterial);
         }
 
-        /// <summary>相机画到 RT 后屏幕上就没有相机了；放一个什么都不画的相机占住屏幕，避免 “No cameras rendering”。</summary>
+        /// <summary>Once the camera draws into the RT there's no camera on screen; a camera that draws nothing holds the screen to avoid "No cameras rendering".</summary>
         void EnsureDisplayCamera()
         {
             if (displayCamera != null) return;

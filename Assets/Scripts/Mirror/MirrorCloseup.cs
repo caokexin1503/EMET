@@ -6,33 +6,33 @@ using UnityEngine.UI;
 namespace EMET
 {
     /// <summary>
-    /// 镜子特写面板（UI 层）。画面 240×320、外框 272×360（画面放在外框的 16,24），整体按 3 倍放大 = 816×1080。
-    /// 状态 → 画面：
-    ///   0 年轻 M00 / 1 中年 M01 / 2 老人 M02 / 3 衰朽 M03：各自眨眼循环（睁眼 1.8 秒，闭眼 0.13 秒）。
-    ///   4 衰朽 + 金属骨架：画面同 M03；每次打开随机 0.5–2 秒后插入一帧 M04（约 80 毫秒）+ 行错位 glitch，最多一次。
-    ///   5 触手：M05 触手 6 帧循环（每帧 0.14 秒），额头 EMET 叠加层缓慢呼吸式明暗。
-    /// 全部用现实时间，世界不暂停。
+    /// Mirror close-up panel (UI layer). Picture 240×320, frame 272×360 (picture at 16,24 in the frame), all scaled 3× = 816×1080.
+    /// State → picture:
+    ///   0 young M00 / 1 middle-aged M01 / 2 old M02 / 3 decaying M03: each has a blink loop (eyes open 1.8 s, closed 0.13 s).
+    ///   4 decaying + metal skull: same picture as M03; each time it opens, after a random 0.5–2 s one M04 frame (about 80 ms) + row-offset glitch is inserted, at most once.
+    ///   5 tentacles: M05 6-frame tentacle loop (0.14 s per frame), with the EMET overlay on the forehead slowly breathing in brightness.
+    /// Everything runs on real time; the world does not pause.
     ///
-    /// PhilC 2026-12-04：
-    ///   - 变异先不要：showMutations 关着时，状态 4、5 都和 3（衰朽）一样，只眨眼。代码和美术都留着，打开就回来。
-    ///   - 打开时“对焦”：脸先是粗马赛克（focusBlock 个纹理像素一格），focusSeconds 内一级一级变清楚；关上时反过来。
-    ///   - 呼吸：每 3–4 秒上下动 1 美术像素；镜面上一道很淡的斜向反光慢慢划过，几颗灰尘慢慢飘。
+    /// PhilC 2026-12-04:
+    ///   - No mutations for now: with showMutations off, states 4 and 5 look like 3 (decaying) and only blink. Code and art are kept; turn it on to bring them back.
+    ///   - "Focus" on open: the face starts as a coarse mosaic (focusBlock texels per cell) and sharpens step by step over focusSeconds; closing reverses it.
+    ///   - Breathing: moves 1 art pixel up and down every 3–4 s; a very faint diagonal glint slowly crosses the glass, and a few dust motes drift.
     /// </summary>
     public class MirrorCloseup : MonoBehaviour
     {
         [SerializeField] CanvasGroup group;
         [SerializeField] Image face;
         [SerializeField] Image emetOverlay;
-        [SerializeField] RectTransform glitchTarget;   // glitch 时整体错位的对象（一般是 face）
+        [SerializeField] RectTransform glitchTarget;   // object offset as a whole during the glitch (usually face)
 
-        [Tooltip("M00–M03 睁眼。")]
+        [Tooltip("M00–M03 eyes open.")]
         [SerializeField] Sprite[] open = new Sprite[4];
-        [Tooltip("M00–M03 闭眼。")]
+        [Tooltip("M00–M03 eyes closed.")]
         [SerializeField] Sprite[] blink = new Sprite[4];
         [SerializeField] Sprite skeleton;               // M04
         [SerializeField] Sprite[] tentacles = new Sprite[6];
 
-        [Header("节奏")]
+        [Header("Timing")]
         [SerializeField] float blinkOpen = 1.8f;
         [SerializeField] float blinkClosed = 0.13f;
         [SerializeField] float tentacleFrame = 0.14f;
@@ -41,13 +41,13 @@ namespace EMET
         [SerializeField, Range(0f, 1f)] float emetMinAlpha = 0.25f;
         [SerializeField] float fadeTime = 0.25f;
 
-        [Header("变异（先关掉）")]
-        [Tooltip("关：状态 4、5 都显示衰朽的脸（同状态 3），不闪骨架、不长触手、额头不出 EMET。")]
+        [Header("Mutations (off for now)")]
+        [Tooltip("Off: states 4 and 5 both show the decaying face (same as state 3): no skull flash, no tentacles, no EMET on the forehead.")]
         [SerializeField] bool showMutations = false;
-        /// <summary>当前是否显示变异（声音等其它系统也看这个）。</summary>
+        /// <summary>Whether mutations are currently shown (sound and other systems check this too).</summary>
         public static bool MutationsOn { get; private set; }
 
-        [Header("对焦 / 呼吸 / 反光")]
+        [Header("Focus / breathing / glint")]
         [SerializeField] Shader mosaicShader;          // EMET/UIMosaic
         [SerializeField] int focusBlock = 8;
         [SerializeField] float focusSeconds = 0.4f;
@@ -55,10 +55,10 @@ namespace EMET
         [SerializeField] float breathPeriod = 3.6f;
         [SerializeField] float glintPeriod = 9f;
         [SerializeField] int dustCount = 5;
-        const int Scale = 3;                            // 特写 3 倍放大：1 美术像素 = 3 参考像素
+        const int Scale = 3;                            // close-up at 3×: 1 art pixel = 3 reference pixels
 
         public bool IsOpen { get; private set; }
-        /// <summary>对焦动画进行中（0 = 清楚）。</summary>
+        /// <summary>Focus animation in progress (0 = sharp).</summary>
         public float CurrentBlock { get; private set; } = 1f;
         int state;
         Coroutine loop;
@@ -70,7 +70,7 @@ namespace EMET
 
         void Awake()
         {
-            // 场景里默认是隐藏的；第一次 Open() 激活时才走到这里。
+            // Hidden in the scene by default; we only get here when the first Open() activates it.
             if (group != null) { group.alpha = 0f; group.blocksRaycasts = false; }
             MutationsOn = showMutations;
             if (face != null)
@@ -82,7 +82,7 @@ namespace EMET
             }
         }
 
-        /// <summary>镜面上的东西：一道斜向反光（两条平行的淡白带）和几颗灰尘（1 美术像素）。</summary>
+        /// <summary>Things on the glass: a diagonal glint (two parallel faint white bands) and a few dust motes (1 art pixel).</summary>
         void BuildGlass()
         {
             var g = new GameObject("Glint", typeof(RectTransform));
@@ -117,10 +117,10 @@ namespace EMET
         {
             if (face == null || !IsOpen && (group == null || group.alpha <= 0f)) return;
             float t = Time.unscaledTime - openedAt;
-            // 呼吸：每 breathPeriod 秒，吸气时上移 1 美术像素
+            // Breathing: every breathPeriod seconds, move up 1 art pixel on the in-breath
             float up = Mathf.Sin(t / breathPeriod * Mathf.PI * 2f) > 0.35f ? Scale : 0f;
             face.rectTransform.anchoredPosition = faceRest + new Vector2(0, up);
-            // 反光：从左下慢慢划到右上，整像素移动，每 glintPeriod 秒一次
+            // Glint: slowly crosses from bottom left to top right in whole pixels, once every glintPeriod seconds
             if (glint != null)
             {
                 var size = face.rectTransform.sizeDelta;
@@ -128,7 +128,7 @@ namespace EMET
                 float x = Mathf.Lerp(-size.x * 0.9f, size.x * 0.9f, u);
                 glint.anchoredPosition = new Vector2(Mathf.Round(x / Scale) * Scale, 0);
             }
-            // 灰尘：慢慢飘，出了镜面从另一边回来
+            // Dust: drifts slowly and wraps around when it leaves the glass
             var half = face.rectTransform.sizeDelta / 2f;
             for (int i = 0; i < dust.Count; i++)
             {
@@ -140,7 +140,7 @@ namespace EMET
             }
         }
 
-        /// <summary>马赛克：block 个纹理像素一格；1 = 原样（换回默认材质）。</summary>
+        /// <summary>Mosaic: block texels per cell; 1 = unchanged (switch back to the default material).</summary>
         void SetBlock(float block)
         {
             CurrentBlock = block;
@@ -152,7 +152,7 @@ namespace EMET
 
         IEnumerator Focus(float from, float to, float seconds)
         {
-            // 一级一级（整数格）变化，像对焦
+            // Changes step by step (whole cells), like focusing
             for (float t = 0; t < seconds; t += Time.unscaledDeltaTime)
             {
                 float k = t / seconds;
@@ -166,7 +166,7 @@ namespace EMET
         {
             state = Mathf.Clamp(mirrorState, 0, 5);
             MutationsOn = showMutations;
-            if (!showMutations && state > 3) state = 3;   // 变异先不要：4、5 都显示衰朽的脸
+            if (!showMutations && state > 3) state = 3;   // no mutations for now: 4 and 5 show the decaying face
             openedAt = Time.unscaledTime;
             IsOpen = true;
             gameObject.SetActive(true);
@@ -250,7 +250,7 @@ namespace EMET
             Vector2 rest = glitchTarget != null ? glitchTarget.anchoredPosition : Vector2.zero;
             for (float t = 0; t < skeletonFlash; t += Time.unscaledDeltaTime)
             {
-                // 整像素横向错位（3 倍放大下 1 美术像素 = 3 参考像素）
+                // Whole-pixel horizontal offset (at 3×, 1 art pixel = 3 reference pixels)
                 if (glitchTarget != null) glitchTarget.anchoredPosition = rest + new Vector2(3 * Random.Range(-2, 3), 0);
                 yield return null;
             }

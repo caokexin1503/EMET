@@ -5,13 +5,13 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 镜子：按 E 打开特写面板（MirrorCloseup，240×320 按 3 倍放大）并播放当前状态独白，再按 E 关闭。
-    /// 0 年轻 / 1 中年 / 2 老人 / 3 衰朽 / 4 衰朽+金属骨架闪现 / 5 触手（额头 EMET 字样）。
-    /// 场景里的镜面只有一个模糊的倒影（MirrorReflection）：想看清就必须按 E。
+    /// The mirror: E opens the close-up panel (MirrorCloseup, 240×320 at 3×) and plays the current state's monologue; E again closes it.
+    /// 0 young / 1 middle-aged / 2 old / 3 decaying / 4 decaying + metal skull flash / 5 tentacles (EMET on the forehead).
+    /// The mirror in the scene only shows a blurry reflection (MirrorReflection): to see clearly you have to press E.
     ///
-    /// 照镜子（PhilC 2026-12-04）：按 E → 主角转向镜子（暂用伸手动作）→ 世界画面以镜面为中心 pushSeconds 内推近、
-    /// 周围变暗，推到镜面和特写面板对齐 → 特写“对焦”出现。关上时反过来：特写糊掉淡出 → 镜头拉回。
-    /// 主角一动（或进入 AutoWalk）就关上。
+    /// Looking in the mirror (PhilC 2026-12-04): E → the protagonist turns to the mirror (reach animation for now) → the world view pushes in on the mirror surface over pushSeconds,
+    /// dimming the surroundings, until the surface lines up with the close-up panel → the close-up "focuses" in. Closing reverses it: the close-up blurs and fades → the camera pulls back.
+    /// Any movement by the protagonist (or entering AutoWalk) closes it.
     /// </summary>
     public class Mirror : MonoBehaviour, IInteractable
     {
@@ -19,15 +19,15 @@ namespace EMET
         [SerializeField] MirrorCloseup closeup;
         [SerializeField] Transform player;
 
-        [Header("推近镜面")]
+        [Header("Push in on the mirror")]
         [SerializeField] PixelZoomController screen;
-        [Tooltip("镜面（世界坐标）：推近时对准它的中心，并让它的高度变成特写里脸的高度。")]
+        [Tooltip("Mirror surface (world coordinates): the push-in centers on it and scales its height to the face height in the close-up.")]
         [SerializeField] Rect glass = new Rect(-1.0625f, 0.75f, 1.8125f, 3.75f);
         [SerializeField] float pushSeconds = 0.6f;
         [SerializeField] float pullSeconds = 0.45f;
-        [Tooltip("推近时周围压暗到多少。")]
+        [Tooltip("How dark the surroundings get during the push-in.")]
         [SerializeField] float pushDim = 0.55f;
-        [Tooltip("特写里脸的中心（UI 参考像素，相对屏幕中心）和高度。")]
+        [Tooltip("Center (UI reference pixels, relative to screen center) and height of the face in the close-up.")]
         [SerializeField] Vector2 closeupCenter = new Vector2(0f, -12f);
         [SerializeField] float closeupHeight = 960f;
 
@@ -36,7 +36,7 @@ namespace EMET
         Coroutine routine;
 
         public int State { get; private set; }
-        public static event Action<int> Opened;   // 镜子状态
+        public static event Action<int> Opened;   // mirror state
         public static event Action Closed;
 
         public Transform PromptAnchor => promptAnchor != null ? promptAnchor : transform;
@@ -68,7 +68,7 @@ namespace EMET
             {
                 float k = Ease(t / pushSeconds);
                 Push(k);
-                // 推到七成时特写开始对焦出现
+                // At 70% of the push-in the close-up starts focusing in
                 if (!started && t >= pushSeconds * 0.7f) { started = true; ShowCloseup(); }
                 yield return null;
             }
@@ -77,7 +77,7 @@ namespace EMET
             busy = false;
         }
 
-        [Tooltip("特写打开时，独白气泡放在镜子右边（UI 参考像素，相对屏幕中心）。")]
+        [Tooltip("While the close-up is open, the monologue bubble sits to the right of the mirror (UI reference pixels, relative to screen center).")]
         [SerializeField] Vector2 monologueAt = new Vector2(690f, 120f);
 
         void ShowCloseup()
@@ -88,7 +88,7 @@ namespace EMET
             DialogueRunner.Instance?.Play($"mirror_{State}");
         }
 
-        /// <summary>0 = 正常画面，1 = 镜面和特写对齐、周围压暗。</summary>
+        /// <summary>0 = normal view, 1 = mirror surface aligned with the close-up and surroundings dimmed.</summary>
         void Push(float k)
         {
             if (screen == null) return;

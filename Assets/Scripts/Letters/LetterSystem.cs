@@ -8,16 +8,16 @@ namespace EMET
     public enum LetterStyle { SystemLog, ArchiveReport, Manuscript, Corrupted }
 
     /// <summary>
-    /// 情报：DeliverLetter(n) → 左上角图标闪烁 + 提示音；按 E 打开全屏信件（世界不暂停），再按 E 关闭。
-    /// 关闭时触发 letter_0N_reaction。未读的信一直挂着，图标显示数量。一封都不读，剧情照样推进。
-    /// 信件正文用自己的 Story 实例读，不打断正在播放的对话。
+    /// Letters: DeliverLetter(n) → the top-left icon blinks + a chime; E opens the full-screen letter (the world doesn't pause), E again closes it.
+    /// Closing fires letter_0N_reaction. Unread letters wait, with the count on the icon. If none are read, the story still moves on.
+    /// Letter bodies are read with a separate Story instance so they never interrupt dialogue that is playing.
     /// </summary>
     public class LetterSystem : MonoBehaviour
     {
         [SerializeField] GameObject icon;
-        [Tooltip("按 LetterStyle 顺序：系统日志 / 档案报告 / 手写稿 / 乱码。场景里的面板，平时隐藏。")]
+        [Tooltip("In LetterStyle order: system log / archive report / manuscript / garbled. Panels in the scene, hidden by default.")]
         [SerializeField] LetterView[] stylePanels = new LetterView[4];
-        [SerializeField] TextAsset inkJson;   // 与 DialogueRunner 同一份 main.json
+        [SerializeField] TextAsset inkJson;   // the same main.json as DialogueRunner
 
         readonly Queue<int> unread = new Queue<int>();
         LetterView open;
@@ -64,7 +64,7 @@ namespace EMET
             RefreshIcon();
         }
 
-        /// <summary>由 Interactor 在按 E 时优先调用。返回 true 表示 E 已被信件消耗。</summary>
+        /// <summary>Called first by Interactor when E is pressed. Returns true if the letter consumed the E.</summary>
         public bool HandleInteract()
         {
             if (open != null) { Close(react: true); return true; }
@@ -77,7 +77,7 @@ namespace EMET
         {
             openNumber = n;
             var panel = stylePanels != null && stylePanels.Length > (int)StyleFor(n) ? stylePanels[(int)StyleFor(n)] : null;
-            if (panel == null) { Debug.LogWarning($"[Letters] 缺少样式面板 {StyleFor(n)}"); return; }
+            if (panel == null) { Debug.LogWarning($"[Letters] Missing style panel {StyleFor(n)}"); return; }
             open = panel;
             float shipYear = GameDirector.Instance != null ? GameDirector.Instance.ShipYear : 0f;
             var s = story ?? (DialogueRunner.Instance != null ? DialogueRunner.Instance.Story : null);
@@ -98,7 +98,7 @@ namespace EMET
             RefreshIcon();
         }
 
-        /// <summary>走向玻璃时信件不再能读：开着的直接收起（不触发反应），图标随 E 一起淡出。</summary>
+        /// <summary>Letters can no longer be read during the walk to the glass: an open one closes (without a reaction), and the icon fades with the E.</summary>
         void OnGate(InputGateState s)
         {
             if (s == InputGateState.AutoWalk || s == InputGateState.None) Close(react: false);

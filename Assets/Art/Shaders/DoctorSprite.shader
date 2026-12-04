@@ -1,7 +1,7 @@
-// 博士精灵：透明度（观测值）+ 噪声闪烁 + 水平错位 + 像素块溶解（阶段五消失）。
-// DoctorFollower 每帧通过 MaterialPropertyBlock 写 _Opacity 和 _Flicker；
-// 阶段五由脚本把 _Dissolve 从 0 推到 1（按像素块消失，不是平滑溶解）。
-// 所有偏移都按整像素取整，保持像素风。
+// Doctor sprite: transparency (observation value) + noise flicker + horizontal offset + pixel-block dissolve (vanishing in Phase 5).
+// DoctorFollower writes _Opacity and _Flicker every frame through a MaterialPropertyBlock;
+// in Phase 5 a script pushes _Dissolve from 0 to 1 (disappearing block by block, not a smooth dissolve).
+// All offsets are rounded to whole pixels to keep the pixel look.
 Shader "EMET/DoctorSprite"
 {
     Properties
@@ -33,7 +33,7 @@ Shader "EMET/DoctorSprite"
 
         Pass
         {
-            // 不写 LightMode = SRPDefaultUnlit，2D Renderer 和 Forward Renderer 都会画。
+            // No LightMode = SRPDefaultUnlit, so both the 2D Renderer and the Forward Renderer draw it.
             HLSLPROGRAM
             #pragma vertex vert
             #pragma fragment frag
@@ -90,7 +90,7 @@ Shader "EMET/DoctorSprite"
                 float2 uv = i.uv;
                 float tick = floor(_Time.y * _FlickerRate);
 
-                // 水平错位：随机选几条 3 像素高的横带，整像素左右偏移
+                // Horizontal offset: pick a few random 3-pixel-tall bands and shift them left/right by whole pixels
                 float row = floor(uv.y / texel.y);
                 float band = Hash21(float2(floor(row / 3.0), tick));
                 if (band < _Flicker * 0.5)
@@ -101,11 +101,11 @@ Shader "EMET/DoctorSprite"
 
                 half4 c = SAMPLE_TEXTURE2D(_MainTex, sampler_MainTex, uv) * i.color * _Color;
 
-                // 透明度闪烁：每个 tick 随机掉一次亮度
+                // Alpha flicker: randomly drop brightness once per tick
                 float n = Hash21(float2(tick, 1.7));
                 float flick = 1.0 - _Flicker * 0.7 * step(n, 0.35);
 
-                // 像素块溶解：按 _BlockSize 像素一块，随机阈值
+                // Pixel-block dissolve: one block per _BlockSize pixels, random threshold
                 float2 block = floor(i.uv / (texel * max(_BlockSize, 1.0)));
                 if (Hash21(block + 0.37) < _Dissolve) c.a = 0;
 

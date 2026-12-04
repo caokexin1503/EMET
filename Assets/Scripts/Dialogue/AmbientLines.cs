@@ -3,10 +3,10 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 零散台词池（技术总纲·按 A 的反应 / 长时间不动）：
-    ///   向左连续走超过 2 秒 → pool_dont_look_back。每个阶段第一次必定触发，之后冷却 90 秒。
-    ///   不动超过 20 秒（博士变淡、星空变慢）后又有输入 → pool_idle_return。
-    /// 只在没有别的对话时插一句（PlayIfIdle），从不打断时间轴上的对话。
+    /// Ambient line pools (Technical Design · reactions to A / long idle):
+    ///   Walking left continuously for more than 2 s → pool_dont_look_back. Always fires the first time in each phase, then a 90 s cooldown.
+    ///   Input again after more than 20 s idle (doctor faded, starfield slowed) → pool_idle_return.
+    /// Only slips in a line when no other dialogue is playing (PlayIfIdle); never interrupts timeline dialogue.
     /// </summary>
     public class AmbientLines : MonoBehaviour
     {
@@ -34,7 +34,7 @@ namespace EMET
             var gd = GameDirector.Instance;
             if (gd == null || gd.Phase < GamePhase.Awake || gd.Phase > GamePhase.Doubt) return;
 
-            // 按 A：一次持续的向左只算一次
+            // Pressing A: one continuous walk left counts once
             float hold = player != null ? player.LeftHoldTime : 0f;
             if (hold <= 0f) leftArmed = true;
             if (leftArmed && hold > leftHoldThreshold)
@@ -48,7 +48,7 @@ namespace EMET
                 leftArmed = false;
             }
 
-            // 长时间不动之后的第一次输入
+            // First input after a long idle
             float idle = Observation.IdleTime;
             if (lastIdle > idleThreshold && idle < lastIdle) runner.PlayIfIdle(IdleReturnKnot);
             lastIdle = idle;

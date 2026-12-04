@@ -1,7 +1,7 @@
-// 黑屏与提示屏上的文字。不是对话气泡：由启动流程 / 3D 结尾逐字打出（等宽字体）。
-// 目前 BootFlow 里还有一份硬编码的提示文字，接入后以这里为准。
+// Text on black screens and the notice screen. Not dialogue bubbles: typed out letter by letter (monospaced font) by the boot flow / 3D ending.
+// BootFlow still has a hard-coded copy of the notice text; once wired, this file is the source of truth.
 
-// 阶段一：点击开始后、进入黑屏守则之前的提示屏。
+// Phase 1: the notice screen after clicking start and before the black-screen principle.
 == screen_notice ==
 //中 这段旅程大约需要两个小时。
 This journey takes about two hours.
@@ -11,7 +11,7 @@ It cannot be paused or saved.
 Content note: this story deals with suicide.
 -> DONE
 
-// 阶段二 0:03:30：左上角计时下方的提示，之后计时旁常驻 YEAR。飞船年 = 已游玩秒数。
+// Phase 2 0:03:30: hint under the top-left timer; afterwards YEAR stays beside the timer. Ship year = seconds played.
 == hint_year ==
 //中 已经过去 {ship_year} 秒。
 {ship_year} seconds have passed.
@@ -19,22 +19,22 @@ Content note: this story deals with suicide.
 Out there, the Nod has sailed for {ship_year} years.
 -> DONE
 
-// 阶段一：黑屏，逐字打出守则，光标闪烁，停留两秒后画面亮起。
+// Phase 1: black screen, the principle typed out letter by letter, cursor blinking, holds two seconds before the screen brightens.
 == screen_principle ==
 principle:
   move forward
   do not harm humans
 -> DONE
 
-// 阶段六开头：守则重现，"do not harm humans" 缓缓褪去，只剩 "move forward"。
-// 褪去由演出完成，这里只给原文；第二行带 #fade 标记。
+// Start of Phase 6: the principle returns, "do not harm humans" slowly fades, leaving only "move forward".
+// The fade is done by staging; this file only holds the text. The second line carries the #fade tag.
 == screen_principle_field ==
 principle:
   move forward
   do not harm humans #fade
 -> DONE
 
-// 阶段六最后一帧：脚步声停下，全黑，打出 mov，光标停住。没有 The End。
+// Last frame of Phase 6: footsteps stop, full black, "mov" is typed, the cursor stops. No "The End".
 == screen_end ==
 mov
 -> DONE

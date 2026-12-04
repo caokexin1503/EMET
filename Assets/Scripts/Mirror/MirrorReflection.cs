@@ -4,24 +4,24 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 房间里镜子的倒影（PhilC 2026-12-04）：主角当前帧的精灵左右翻转、缩小一点、压暗偏蓝、半透明，
-    /// 用 SpriteMask 裁在镜面范围内——主角走过镜子前，镜子里有他的影子。镜子当作微微侧着：
-    /// 主角在镜子左边时倒影在镜面右侧，走到右边时倒影移到左侧。
-    /// 后期（镜子状态 2 起）倒影慢半拍：用的是 lag 秒之前的位置和帧。
+    /// The reflection in the room's mirror (PhilC 2026-12-04): the protagonist's current sprite frame, mirrored, slightly smaller, darkened, tinted blue and semi-transparent,
+    /// clipped to the mirror surface by a SpriteMask, so when the protagonist walks past, his image shows in the glass. The mirror is treated as slightly angled:
+    /// with the protagonist left of the mirror the reflection sits on the right of the glass, and it moves left when he walks to the right.
+    /// Later on (from mirror state 2) the reflection lags behind: it uses the position and frame from lag seconds ago.
     /// </summary>
     public class MirrorReflection : MonoBehaviour
     {
-        [SerializeField] SpriteRenderer source;           // 主角
-        [Tooltip("镜面（世界坐标，S01 x 143–171、y 74–133）。")]
+        [SerializeField] SpriteRenderer source;           // the protagonist
+        [Tooltip("Mirror surface (world coordinates, S01 x 143–171, y 74–133).")]
         [SerializeField] Rect glass = new Rect(-1.0625f, 0.75f, 1.8125f, 3.75f);
         [SerializeField] Color tint = new Color(0.30f, 0.38f, 0.56f, 0.55f);
-        [Tooltip("倒影比本人小一点（在镜子后面）。")]
+        [Tooltip("The reflection is slightly smaller than the person (it is behind the mirror).")]
         [SerializeField] float scale = 0.85f;
-        [Tooltip("倒影脚底的高度（世界 y）。")]
+        [Tooltip("Height of the reflection's feet (world y).")]
         [SerializeField] float footY = 0.35f;
-        [Tooltip("镜子微微侧着：倒影 x = 镜面中心 + (镜面中心 - 主角 x) × 这个值。主角从左边走近时，倒影出现在镜面右侧，不会被本人挡住。")]
+        [Tooltip("The mirror is slightly angled: reflection x = surface center + (surface center - protagonist x) × this value. Approaching from the left, the reflection appears on the right of the glass and isn't blocked by him.")]
         [SerializeField] float angle = 0.45f;
-        [Tooltip("各镜子状态下倒影落后多少秒（0 年轻 … 5）。")]
+        [Tooltip("How many seconds the reflection lags in each mirror state (0 young … 5).")]
         [SerializeField] float[] lagByState = { 0f, 0f, 0.18f, 0.35f, 0.5f, 0.5f };
 
         SpriteRenderer sr;
@@ -37,7 +37,7 @@ namespace EMET
             sr.color = tint;
             sr.maskInteraction = SpriteMaskInteraction.VisibleInsideMask;
 
-            // 镜面遮罩：1 单位的白方块按镜面大小拉伸
+            // Mirror mask: a 1-unit white square stretched to the surface size
             var maskGo = new GameObject("GlassMask");
             maskGo.transform.SetParent(transform.parent, false);
             maskGo.transform.position = new Vector3(glass.center.x, glass.center.y, 0f);
@@ -57,7 +57,7 @@ namespace EMET
             float now = Time.unscaledTime;
             history.Add((now, source.transform.position.x, source.sprite, source.flipX));
             float lag = Lag;
-            // 找 lag 秒前的那一帧（没有就用最早的）
+            // Find the frame from lag seconds ago (or the oldest one available)
             int i = history.Count - 1;
             while (i > 0 && history[i].t > now - lag) i--;
             var h = history[i];
