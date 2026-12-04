@@ -71,23 +71,23 @@
 }
 -> DONE
 
-// 1:25–1:35 衰朽，随机闪过一帧金属骨架
+// 1:25–1:35 衰朽（骨架闪现暂时关掉，PhilC 2026-12-04；台词改成只说衰老和陌生）
 == mirror_4 ==
 { stopping:
-    //中 刚才那是什么？
-    - What was that, just now? #speaker:player #shake
+    //中 那还是我吗？
+    - Is that still me? #speaker:player #shake
     - { shuffle:
-        //中 又闪了一下。不，没有。什么都没有。
-        - It flickered again. No. Nothing. There was nothing. #speaker:player
-        //中 我的脸下面有什么东西在发光。
-        - Something under my face is shining. #speaker:player
+        //中 我认不出这双眼睛了。
+        - I don't recognise these eyes anymore. #speaker:player
+        //中 我眨眼，他晚一点才眨。
+        - I blink. He blinks a moment later. #speaker:player
         //中 别再看了。
         - Stop looking. #speaker:player
       }
 }
 -> DONE
 
-// 1:35–1:48 触手，额头浮现 EMET。不说话，只有呼吸声。
+// 1:35–1:48 衰朽（触手暂时关掉）。不说话，只有呼吸声。
 == mirror_5 ==
 //中 （不说话，只有呼吸声）
 ... #speaker:player #pause:3

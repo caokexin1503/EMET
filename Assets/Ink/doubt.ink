@@ -40,10 +40,10 @@ I'm... I'm A... #speaker:player #pause:2
 
 // 时间轴 1:43
 == doubt_03 ==
-//中 镜子里那个东西，长着触手。
-The thing in the mirror has tentacles. #speaker:player
-//中 那是你想象中的自己。你一直在想象。年轻，变老，然后变成怪物。
-That is how you imagine yourself. You always have. Young, then old, then a monster. #speaker:doctor
+//中 镜子里那个人，我已经不认识了。
+The man in the mirror is no one I know. #speaker:player
+//中 那是你想象中的自己。你一直在想象。年轻，变老，然后变成陌生人。
+That is how you imagine yourself. You always have. Young, then old, then a stranger. #speaker:doctor
 //中 机器不会老，孩子。老去的只是你对自己的想象。
 Machines don't age, my child. Only your picture of yourself grew old. #speaker:doctor
 //中 你为什么只叫我"孩子"？
