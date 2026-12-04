@@ -32,7 +32,7 @@ namespace EMET.StyleB
         [Tooltip("Hot spot radius, fraction of the screen height.")] public float lidCore = 0.22f;
         [Tooltip("Red spread radius, fraction of the screen height.")] public float lidSpread = 0.6f;
         [Tooltip("How irregular the sun glow is (0 = round).")] public float lidWobble = 0.18f;
-        [Tooltip("How irregular the vignette edge is, in edge-radius units.")] public float vignetteWobble = 0.22f;
+        [Tooltip("How irregular the vignette edge is, in edge-radius units.")] public float vignetteWobble = 0.16f;
         [Tooltip("How fast the irregular shapes drift.")] public float wobbleSpeed = 0.18f;
         [Tooltip("Soft width of the opening edge, fraction of the screen height.")] public float openSoft = 0.06f;
 
@@ -109,6 +109,20 @@ namespace EMET.StyleB
             return n * 2f - 1f;
         }
 
+        /// <summary>Irregular edge offset, about -1..1: finer lumps around the ring plus position noise, so the shape is
+        /// not mirror-symmetric left/right or top/bottom.</summary>
+        static float Patchy(float dx, float dy, float t)
+        {
+            float a = Mathf.Atan2(dy, dx);
+            float ring = Ring(a, t, 0.3f) * 0.45f + Ring(a * 1f, t * 1.3f, 7.9f) * 0.2f;
+            float c = Mathf.Cos(a), s = Mathf.Sin(a);
+            // higher-frequency lumps around the loop, phase-shifted per octave
+            float fine = Mathf.PerlinNoise(21.3f + c * 4.7f + t * 0.8f, 5.1f + s * 4.7f) * 2f - 1f;
+            // position noise in screen space breaks the radial symmetry
+            float pos = Mathf.PerlinNoise(13.7f + dx * 2.6f + t * 0.5f, 41.2f + dy * 3.4f - t * 0.3f) * 2f - 1f;
+            return ring + fine * 0.3f + pos * 0.35f;
+        }
+
         void DrawLid(float glow, Vector2 sun, float open, float time)
         {
             float tt = time * wobbleSpeed;
@@ -142,14 +156,14 @@ namespace EMET.StyleB
             lastTunnel = s; lastTimeVig = tt;
             // elliptical distance: 1 at the middle of each edge, ~1.41 in the corners. The outer edge stays at the
             // screen border; the inner (clear) radius comes in as the strength rises, and wanders with the angle.
-            float inner = Mathf.Lerp(1.35f, 0.5f, s);
-            float soft = Mathf.Lerp(0.5f, 1.0f, s);
+            float inner = Mathf.Lerp(1.3f, 0.34f, s);
+            float soft = Mathf.Lerp(0.4f, 0.82f, s);
             for (int y = 0; y < VigH; y++)
             for (int x = 0; x < VigW; x++)
             {
                 float dx = (x + 0.5f) / VigW * 2f - 1f, dy = (y + 0.5f) / VigH * 2f - 1f;
                 float d = Mathf.Sqrt(dx * dx + dy * dy);
-                float r = inner + vignetteWobble * Ring(Mathf.Atan2(dy, dx), tt, 0.3f);
+                float r = inner + vignetteWobble * Patchy(dx, dy, tt);
                 float a = Mathf.Clamp01((d - r) / soft);
                 a = a * a * (3f - 2f * a);
                 vigPx[y * VigW + x] = new Color32(0, 0, 0, (byte)Mathf.RoundToInt(a * 255f));
