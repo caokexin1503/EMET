@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace EMET
 {
     /// <summary>
-    /// 开发版调试面板（F1 开关；F 键快进 1 分钟）：时间倍率、跳转事件、加载 Field3D、显示状态、清除通关标记。
+    /// 开发版调试面板（F1 开关；F 键快进 1 分钟，按住连续快进）：时间倍率、跳转事件、加载 Field3D、显示状态、清除通关标记。
     /// 正式版整个文件被编译掉。
     /// </summary>
     public class DebugPanel : MonoBehaviour
@@ -27,10 +27,20 @@ namespace EMET
         void Update()
         {
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) visible = !visible;
-            // 测试用（PhilC 2026-12-03）：F 键快进 1 分钟
-            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame && GameDirector.Instance != null)
-                GameDirector.Instance.DebugAdvance(60f);
+            // 测试用（PhilC 2026-12-03/04）：F 键快进 1 分钟；按住 F = 不停地单点 F（0.4 秒后每 0.25 秒一次）
+            var kb = Keyboard.current;
+            if (kb == null || GameDirector.Instance == null) { fHeld = -1f; return; }
+            if (kb.fKey.wasPressedThisFrame) { GameDirector.Instance.DebugAdvance(60f); fHeld = 0f; nextRepeat = RepeatDelay; }
+            else if (kb.fKey.isPressed && fHeld >= 0f)
+            {
+                fHeld += Time.unscaledDeltaTime;
+                while (fHeld >= nextRepeat) { GameDirector.Instance.DebugAdvance(60f); nextRepeat += RepeatEvery; }
+            }
+            else fHeld = -1f;
         }
+
+        const float RepeatDelay = 0.4f, RepeatEvery = 0.25f;
+        float fHeld = -1f, nextRepeat;
 
         void OnGUI()
         {
@@ -44,7 +54,7 @@ namespace EMET
                 GUILayout.Label($"现实时间 {TimelineEvent.FormatTime(gd.Elapsed)}   飞船年 {gd.ShipYear:F0}");
                 GUILayout.Label($"阶段 {gd.Phase}   门控 {InputGate.State}   观测值 {Observation.Value:F2}");
                 var zoom = FindFirstObjectByType<PixelZoomController>();
-                if (zoom != null) GUILayout.Label($"缩放 {zoom.Zoom}x");
+                if (zoom != null) GUILayout.Label($"缩放 {zoom.ZoomValue:F2}x");
 
                 GUILayout.BeginHorizontal();
                 foreach (var m in Multipliers)

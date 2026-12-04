@@ -114,8 +114,8 @@ namespace EMET.EditorTools
             Set(pc, "spriteRenderer", player.GetComponent<SpriteRenderer>());
             var playerHead = Anchor(player.transform, "Head", frameH);
 
-            // 博士 Loew，第 5 分钟才出现
-            var doctor = Character(world.transform, "Loew", "Loew_Idle", EMETArtImport.LoewController, new Vector2(-5.5f, 0f));
+            // 博士 Loew，第 5 分钟才出现，站在画面偏左（书架前），不跟着主角走
+            var doctor = Character(world.transform, "Loew", "Loew_Idle", EMETArtImport.LoewController, new Vector2(-7.5f, 0f));
             var dsr = doctor.GetComponent<SpriteRenderer>();
             var mat = AssetDatabase.LoadAssetAtPath<Material>(EMETArtImport.DoctorMaterialPath);
             if (mat != null) dsr.sharedMaterial = mat;
@@ -123,7 +123,7 @@ namespace EMET.EditorTools
             Set(df, "player", pc);
             Set(df, "spriteRenderer", dsr);
             Set(df, "animator", doctor.GetComponent<Animator>());
-            // 按 E 和博士说话：触发区 + Kinematic 刚体（他每帧都在动）
+            // 按 E 和博士说话：触发区 + Kinematic 刚体
             var drb = doctor.AddComponent<Rigidbody2D>();
             drb.bodyType = RigidbodyType2D.Kinematic;
             var dbox = doctor.AddComponent<BoxCollider2D>();
@@ -224,6 +224,7 @@ namespace EMET.EditorTools
             SetArray(zoom, "confinerBounds", colliders);
             SetFloats(zoom, "walkHalfWidth", walk);
             SetFloat(zoom, "rightLimit", glassX - 0.5f);
+            Set(glass, "screen", zoom);
 
             var fx = Child<PixelFXController>(systems, "PixelFX");
             Set(fx, "player", pc);
@@ -244,12 +245,12 @@ namespace EMET.EditorTools
             var line = MakeText(bubble.transform, "Line", "", Vector2.zero, 34);
             line.rectTransform.sizeDelta = new Vector2(900, 200);
             line.textWrappingMode = TextWrappingModes.Normal;
-            // 博士立绘贴在气泡底板左边（底板随句子变宽，立绘跟着走）
-            var portrait = UiImage(bubbleBg.transform, "Portrait", null, new Vector2(64 * 3, 64 * 3), Vector2.zero);
-            portrait.rectTransform.anchorMin = portrait.rectTransform.anchorMax = new Vector2(0, 0.5f);
-            portrait.rectTransform.pivot = new Vector2(1, 0.5f);
-            portrait.rectTransform.anchoredPosition = new Vector2(-12, 0);
-            portrait.preserveAspect = true;
+            // 气泡下方的小尖角（阶梯状两块：18×6 + 6×6），指向说话人；不再有博士头像（PhilC 2026-12-04）
+            var tail = UiImage(bubble.transform, "Tail", null, new Vector2(18, 6), Vector2.zero);
+            tail.color = bubbleBg.color;
+            var tailTip = UiImage(tail.transform, "Tip", null, new Vector2(6, 6), new Vector2(0, -6));
+            tailTip.color = bubbleBg.color;
+            tail.transform.SetAsFirstSibling();
 
             // 左上角信件图标（16×16 → ×6）
             var envelope = UiImage(ui.transform, "LetterIcon", Sprite(UiDir + "UI_Envelope_00.png"), new Vector2(96, 96), Vector2.zero);
@@ -297,9 +298,7 @@ namespace EMET.EditorTools
             Set(dialogue, "playerHead", playerHead);
             Set(dialogue, "doctorHead", doctorHead);
             Set(dialogue, "bubbleBackground", bubbleBg);
-            Set(dialogue, "portrait", portrait);
-            SetArray(dialogue, "moodPortraits", new[] { "Smile", "Neutral", "Worried", "Grave" }
-                .Select(n => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/Sprites/Characters/Portraits/Portrait_Loew_{n}.png")).ToArray());
+            Set(dialogue, "bubbleTail", tail);
 
             var hud = Child<PlaytimeHUD>(systems, "PlaytimeHUD");
             Set(hud, "inkJson", AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath));
@@ -504,36 +503,49 @@ namespace EMET.EditorTools
             return c;
         }
 
-        /// <summary>玻璃后面三层星空：远层暗、密、慢、几乎不随房间动；近层亮、稀、快，带手绘大星。</summary>
+        /// <summary>
+        /// 玻璃后面的星空（PhilC 2026-12-04：要有远近、恒星的光、连成片的银河），从远到近：
+        ///   银河带（几乎不动）→ 远层暗密小星 → 中层 + 手绘点缀 → 带光晕的亮恒星 → 近层 2×2 大亮星（视差最大、流得最快）。
+        /// </summary>
         static void Starfield(Transform parent, Camera cam)
         {
             var root = new GameObject("Starfield");
             root.transform.SetParent(parent, false);
             var stamps = Directory.GetFiles("Assets/Art/Sprites/Starfield", "*.png")
                 .Select(p => (Object)AssetDatabase.LoadAssetAtPath<Sprite>(p.Replace('\\', '/'))).Where(s => s != null).ToArray();
-            (int seed, float parallax, float density, float brightness, float depth, int stamps)[] layers =
+            (string name, StarfieldLayer.Kind kind, int seed, float parallax, float density, float brightness, float depth, int stamps, int tile, int starPx)[] layers =
             {
-                (1, 0.3f, 0.005f, 0.55f, 0.04f, 0),
-                (2, 0.6f, 0.0025f, 0.8f, 0.12f, 2),
-                (3, 1f, 0.001f, 1f, 0.25f, 5),
+                ("MilkyWay", StarfieldLayer.Kind.MilkyWay, 7, 0.12f, 0f, 0.95f, 0.02f, 0, 2048, 1),
+                ("Far", StarfieldLayer.Kind.Stars, 1, 0.3f, 0.006f, 0.5f, 0.04f, 0, 256, 1),
+                ("Mid", StarfieldLayer.Kind.Stars, 2, 0.6f, 0.0025f, 0.8f, 0.12f, 2, 256, 1),
+                ("Glow", StarfieldLayer.Kind.Glow, 4, 0.8f, 0f, 1f, 0.18f, 0, 384, 1),
+                ("Near", StarfieldLayer.Kind.Stars, 3, 1.6f, 0.0008f, 1f, 0.35f, 4, 256, 2),
             };
             for (int i = 0; i < layers.Length; i++)
             {
-                var go = new GameObject($"Layer_{i}", typeof(SpriteRenderer));
+                var L = layers[i];
+                var go = new GameObject($"Layer_{i}_{L.name}", typeof(SpriteRenderer));
                 go.transform.SetParent(root.transform, false);
+                bool band = L.kind == StarfieldLayer.Kind.MilkyWay;
                 go.transform.position = new Vector3(0, RoomBuilder.CanvasWorld.center.y, 0);
                 var sr = go.GetComponent<SpriteRenderer>();
                 sr.sortingLayerName = "Starfield";
                 sr.sortingOrder = i;
                 var layer = go.AddComponent<StarfieldLayer>();
-                SetInt(layer, "seed", layers[i].seed);
-                SetFloat(layer, "parallax", layers[i].parallax);
-                SetFloat(layer, "density", layers[i].density);
-                SetFloat(layer, "brightness", layers[i].brightness);
-                SetFloat(layer, "depth", layers[i].depth);
+                SetEnum(layer, "kind", (int)L.kind);
+                SetInt(layer, "seed", L.seed);
+                SetInt(layer, "tileSize", L.tile);
+                SetInt(layer, "starPixels", L.starPx);
+                SetInt(layer, "glowCount", 5);
+                SetBool(layer, "lockY", false);   // 银河跟着相机：拉远后仍横在窗户中间
+                SetInt(layer, "bandHeight", 320);
+                SetFloat(layer, "parallax", L.parallax);
+                SetFloat(layer, "density", L.density);
+                SetFloat(layer, "brightness", L.brightness);
+                SetFloat(layer, "depth", L.depth);
                 Set(layer, "viewCamera", cam);
                 SetArray(layer, "stamps", stamps);
-                SetInt(layer, "stampCount", layers[i].stamps);
+                SetInt(layer, "stampCount", L.stamps);
             }
         }
 
@@ -643,6 +655,13 @@ namespace EMET.EditorTools
         }
 
         static void SetFloat(Object target, string field, float v) { var so = new SerializedObject(target); var p = so.FindProperty(field); if (p == null) { Debug.LogError($"[Setup] {target.GetType().Name}.{field} not found"); return; } p.floatValue = v; so.ApplyModifiedPropertiesWithoutUndo(); }
+        static void SetEnum(Object o, string field, int value)
+        {
+            var so = new SerializedObject(o);
+            so.FindProperty(field).enumValueIndex = value;
+            so.ApplyModifiedPropertiesWithoutUndo();
+        }
+
         static void SetInt(Object target, string field, int v) { var so = new SerializedObject(target); var p = so.FindProperty(field); if (p == null) { Debug.LogError($"[Setup] {target.GetType().Name}.{field} not found"); return; } p.intValue = v; so.ApplyModifiedPropertiesWithoutUndo(); }
         static void SetBool(Object target, string field, bool v) { var so = new SerializedObject(target); var p = so.FindProperty(field); if (p == null) { Debug.LogError($"[Setup] {target.GetType().Name}.{field} not found"); return; } p.boolValue = v; so.ApplyModifiedPropertiesWithoutUndo(); }
         static void SetFloats(Object target, string field, float[] v)

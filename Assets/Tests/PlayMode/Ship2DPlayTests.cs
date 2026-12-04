@@ -42,7 +42,7 @@ namespace EMET.Tests
             Assert.AreEqual(InputGateState.AutoWalk, InputGate.State);
             player.Teleport(glass.ContactX - 0.3f);
             yield return WaitUntil(() => EmetFade.Alpha <= 0.01f, 5f);
-            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneLoader.Field3DStyleB, 20f);
+            yield return WaitUntil(() => SceneManager.GetActiveScene().name == SceneLoader.Field3DStyleB, 40f);
         }
 
         static IEnumerator WaitUntil(System.Func<bool> cond, float timeout)

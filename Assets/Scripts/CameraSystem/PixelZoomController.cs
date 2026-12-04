@@ -4,9 +4,12 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 6 档整数倍拉远（6x→1x）。世界先渲染到当前档位可见像素大小的 RenderTexture（Point），
-    /// 再整数倍放大到屏幕。每档停在整数倍，只在 2–4 秒 ease-in-out 过渡时使用非整数倍。
+    /// 拉远（6x→1x）。世界先渲染到可见像素大小的 RenderTexture（Point），再放大到屏幕。
     /// orthographic size = 可见高度像素 ÷ PPU ÷ 2。
+    /// 连续模式（PhilC 2026-12-04，默认）：不再到点突然跳一档，镜头按时间轴一点一点拉远——
+    ///   时间轴里每个 ZoomStep 事件是一个关键帧（时间 → 倍数），两帧之间按可见高度线性插值，
+    ///   RenderTexture 高度每次只变 1 个像素；走路范围和 Confiner 边界跟着变大。没有过渡特效。
+    /// 关掉 continuous 就回到旧的 6 档跳变（3 秒 ease-in-out + 色差暗角）。
     /// </summary>
     public class PixelZoomController : MonoBehaviour
     {
@@ -27,8 +30,12 @@ namespace EMET
         [SerializeField] Unity.Cinemachine.CinemachineCamera vcam;
         [Tooltip("主角向右最远走到哪（玻璃前）。拉远只让左边和画面变大，玻璃始终是右边界；阶段五由 GlassWall 放开。")]
         [SerializeField] float rightLimit = float.PositiveInfinity;
+        [Tooltip("按时间轴连续拉远（关键帧 = TimelineConfig 里的 ZoomStep 事件）。关掉 = 旧的 6 档跳变。")]
+        [SerializeField] bool continuous = true;
 
         public int Zoom { get; private set; } = 6;
+        /// <summary>当前倍数（连续模式下是小数，6 → 1）。</summary>
+        public float ZoomValue { get; private set; } = 6f;
         /// <summary>0 = 不在过渡，0–1 = 过渡进度（驱动色差 + 暗角）。</summary>
         public float TransitionProgress { get; private set; }
 
@@ -70,6 +77,7 @@ namespace EMET
 
         public void StepTo(int zoom)
         {
+            if (continuous && GameDirector.Instance != null && GameDirector.Instance.Config != null) return;
             zoom = Mathf.Clamp(zoom, 1, 6);
             if (zoom == Zoom) return;
             StopAllCoroutines();
@@ -127,5 +135,96 @@ namespace EMET
         }
 
         void OnDestroy() { if (rt != null) rt.Release(); }
+
+        /// <summary>
+        /// 整个世界画面的亮度（0 = 全黑，1 = 正常）：破窗后熄灯、画面变暗用。
+        /// 在世界画面那张画布的最上层盖一块黑（连画框裂缝一起变暗），UI（信件、计时）不受影响。
+        /// </summary>
+        public float WorldBrightness
+        {
+            get => dimmer != null ? 1f - dimmer.color.a : 1f;
+            set
+            {
+                if (output == null) return;
+                if (dimmer == null)
+                {
+                    var go = new GameObject("Dimmer", typeof(RectTransform), typeof(UnityEngine.UI.Image));
+                    go.transform.SetParent(output.canvas.transform, false);
+                    var r = (RectTransform)go.transform;
+                    r.anchorMin = Vector2.zero; r.anchorMax = Vector2.one; r.offsetMin = r.offsetMax = Vector2.zero;
+                    dimmer = go.GetComponent<UnityEngine.UI.Image>();
+                    dimmer.raycastTarget = false;
+                }
+                dimmer.transform.SetAsLastSibling();
+                dimmer.color = new Color(0f, 0f, 0f, 1f - Mathf.Clamp01(value));
+            }
+        }
+        UnityEngine.UI.Image dimmer;
+
+        // ---------- 连续拉远 ----------
+        readonly System.Collections.Generic.List<Vector2> keys = new System.Collections.Generic.List<Vector2>();  // (时间, 可见高度像素)
+        int appliedHeight = -1;
+        PolygonCollider2D liveBounds;
+
+        void BuildKeys(TimelineConfig config)
+        {
+            keys.Clear();
+            foreach (var e in config.events)
+                if (e.type == TimelineEventType.ZoomStep)
+                    keys.Add(new Vector2(e.time, VisiblePixels(Mathf.Clamp(e.intParam, 1, 6)).y));
+            keys.Sort((a, b) => a.x.CompareTo(b.x));
+        }
+
+        /// <summary>时间 t 时的可见高度（像素，小数）：关键帧之间线性插值，第一帧之前 = 6x，最后一帧之后保持。</summary>
+        public float HeightAt(float t)
+        {
+            if (keys.Count == 0) return BaseHeight;
+            if (t <= keys[0].x) return keys[0].y;
+            for (int i = 1; i < keys.Count; i++)
+                if (t < keys[i].x)
+                    return Mathf.Lerp(keys[i - 1].y, keys[i].y, Mathf.InverseLerp(keys[i - 1].x, keys[i].x, t));
+            return keys[keys.Count - 1].y;
+        }
+
+        void Update()
+        {
+            if (!continuous) return;
+            var gd = GameDirector.Instance;
+            if (gd == null || gd.Config == null) return;
+            if (keys.Count == 0) BuildKeys(gd.Config);
+            float hf = HeightAt(gd.Elapsed);
+            int h = Mathf.RoundToInt(hf);
+            if (h == appliedHeight) return;
+            appliedHeight = h;
+            StopAllCoroutines();
+            TransitionProgress = 0f;
+            ZoomValue = OutputHeight / (float)h;
+            // 走路范围和 Confiner 边界：在相邻两档之间按可见高度插值（边界高 = 画面高，镜头只横向跟随）
+            int lower = Mathf.Clamp(Mathf.FloorToInt(ZoomValue + 1e-3f), 1, 6), upper = Mathf.Clamp(lower + 1, 1, 6);
+            float k = Mathf.InverseLerp(VisiblePixels(upper).y, VisiblePixels(lower).y, h);
+            Zoom = Mathf.Clamp(Mathf.RoundToInt(ZoomValue), 1, 6);
+            if (player != null)
+            {
+                float half = Mathf.Lerp(walkHalfWidth[6 - upper], walkHalfWidth[6 - lower], k);
+                player.minX = -half; player.maxX = Mathf.Min(half, rightLimit);
+            }
+            var a = confinerBounds[6 - upper] != null ? confinerBounds[6 - upper].bounds : default;
+            var b = confinerBounds[6 - lower] != null ? confinerBounds[6 - lower].bounds : default;
+            if (confiner != null && confinerBounds[6 - lower] != null)
+            {
+                if (liveBounds == null)
+                {
+                    var go = new GameObject("Bounds_Continuous");
+                    go.transform.SetParent(confinerBounds[0].transform.parent, false);
+                    liveBounds = go.AddComponent<PolygonCollider2D>();
+                    liveBounds.isTrigger = true;
+                }
+                Vector2 min = Vector2.Lerp(a.min, b.min, k), max = Vector2.Lerp(a.max, b.max, k);
+                liveBounds.SetPath(0, new[] { new Vector2(min.x, min.y), new Vector2(max.x, min.y), new Vector2(max.x, max.y), new Vector2(min.x, max.y) });
+                confiner.BoundingShape2D = liveBounds;
+                confiner.InvalidateBoundingShapeCache();
+            }
+            Apply(-1, h / (float)PPU / 2f, Mathf.RoundToInt(h * 16f / 9f), h);
+        }
     }
 }

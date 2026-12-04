@@ -17,7 +17,9 @@ namespace EMET
         static SceneLoader instance;
         Image fade;
 
-        public static void Load(string scene, float fadeOut = 1f, float hold = 0.5f, float fadeIn = 1f)
+        /// <param name="blackBeforeLoad">淡到全黑后、开始加载前先停多久（现实秒）。2D → 3D 用它黑屏 10 秒：
+        /// 3D 场景一加载就开始自己的开场，所以黑屏要放在加载之前。</param>
+        public static void Load(string scene, float fadeOut = 1f, float hold = 0.5f, float fadeIn = 1f, float blackBeforeLoad = 0f)
         {
             if (instance == null)
             {
@@ -27,7 +29,7 @@ namespace EMET
                 instance.BuildOverlay();
             }
             instance.StopAllCoroutines();
-            instance.StartCoroutine(instance.Run(scene, fadeOut, hold, fadeIn));
+            instance.StartCoroutine(instance.Run(scene, fadeOut, hold, fadeIn, blackBeforeLoad));
         }
 
         void BuildOverlay()
@@ -45,9 +47,10 @@ namespace EMET
             fade = img;
         }
 
-        IEnumerator Run(string scene, float fadeOut, float hold, float fadeIn)
+        IEnumerator Run(string scene, float fadeOut, float hold, float fadeIn, float blackBeforeLoad)
         {
             yield return Fade(1f, fadeOut);
+            if (blackBeforeLoad > 0f) yield return new WaitForSecondsRealtime(blackBeforeLoad);
             var op = SceneManager.LoadSceneAsync(scene);
             while (!op.isDone) yield return null;
             yield return new WaitForSecondsRealtime(hold);

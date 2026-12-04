@@ -11,7 +11,8 @@ namespace EMET
     /// <summary>
     /// 播放 Ink knot。打字机约 30 字/秒，句号和省略号后自动停顿；
     /// 不需按键翻页：每句停留 1.5 秒 + 每字 0.05 秒后淡出。E 不被对话占用。
-    /// 气泡跟随说话人头顶，但渲染在 UI 层，不随拉远变小；主角和博士两种样式。
+    /// 气泡从说话人头顶旁边弹出（PhilC 2026-12-04：贴着人物，不出博士头像），渲染在 UI 层，不随拉远变小；
+    /// 底下有一个小尖角指向说话人；主角和博士两种样式。
     /// Ink tag（见 main.ink）：
     ///   #speaker:player|doctor  #mood:gentle|sermon|fanatic|gloomy  #pause:1.5  #shake
     ///   #flicker  #voice:player（博士用主角的样式说话）  #thought（主角心里话：斜体、括号、偏暗）
@@ -36,8 +37,10 @@ namespace EMET
         [SerializeField] Transform playerHead;
         [SerializeField] Transform doctorHead;
         [SerializeField] Image bubbleBackground;
-        [SerializeField] float bubbleLift = 40f;      // 头顶再往上多少参考像素
-        [SerializeField] float screenMargin = 60f;
+        [SerializeField] float bubbleLift = 18f;      // 头顶再往上多少参考像素
+        [SerializeField] float screenMargin = 24f;
+        [SerializeField] Image bubbleTail;            // 气泡下方指向说话人的小尖角（可空）
+        [SerializeField] float popSeconds = 0.14f;    // 弹出：从 70% 放大到 100%
 
         [Header("样式")]
         [SerializeField] Color playerColor = new Color32(0xF4, 0xF1, 0xE6, 0xFF);   // Paper White
@@ -45,10 +48,6 @@ namespace EMET
         [SerializeField] Color thoughtColor = new Color32(0x9A, 0x9A, 0x96, 0xFF);  // Dust
         [SerializeField] Color playerBubble = new Color(0.05f, 0.05f, 0.09f, 0.82f);
         [SerializeField] Color doctorBubble = new Color(0.12f, 0.08f, 0.04f, 0.82f);
-
-        [Header("博士立绘（可空）：温和 / 布道 / 狂热 / 阴沉")]
-        [SerializeField] Image portrait;
-        [SerializeField] Sprite[] moodPortraits = new Sprite[4];
 
         public Story Story { get; private set; }
         public string CurrentSpeaker { get; private set; }
@@ -62,14 +61,13 @@ namespace EMET
         Coroutine running;
         Transform follow;
         float shakeUntil;
-        DoctorMood portraitMood;
+        float popStart = -99f;
 
         void Awake()
         {
             Instance = this;
             if (inkJson != null) Story = new Story(inkJson.text);
             if (bubble != null) bubble.alpha = 0f;
-            if (portrait != null) portrait.enabled = false;
         }
 
         void OnEnable()
@@ -93,7 +91,7 @@ namespace EMET
 
         void OnPhase(GamePhase p) => SetVar("phase", (int)p);
         void OnMirror(int s) => SetVar("mirror_state", s);
-        void OnMood(DoctorMood m) => portraitMood = m;
+        void OnMood(DoctorMood m) { }
 
         public void SetVar(string name, int value)
         {
@@ -109,6 +107,15 @@ namespace EMET
             if (Story == null || string.IsNullOrEmpty(knot)) return;
             queue.Enqueue(knot);
             if (running == null) running = StartCoroutine(RunQueue());
+        }
+
+        /// <summary>调试快进用：清空队列、停掉正在播的这句，气泡收起（不触发 KnotFinished）。</summary>
+        public void StopAll()
+        {
+            queue.Clear();
+            if (running != null) { StopCoroutine(running); running = null; }
+            GameDirector.DialogueBusy = false;
+            if (bubble != null) bubble.alpha = 0f;
         }
 
         /// <summary>台词池用：有对话在播或在排队就不插嘴，直接放弃。返回是否播放了。</summary>
@@ -155,7 +162,6 @@ namespace EMET
                     case "thought": thought = true; break;
                     case "voice": playerVoice = val == "player"; break;
                     case "shake": shake = true; break;
-                    case "mood": if (TryMood(val, out var m)) portraitMood = m; break;
                 }
             }
             // "..." 这样的沉默行也显示：气泡里只有省略号，比空白更像停顿
@@ -173,6 +179,7 @@ namespace EMET
             int total = text.textInfo.characterCount;
             FitBackground();
             if (bubble != null) bubble.alpha = 1f;
+            popStart = Time.unscaledTime;
 
             for (int i = 1; i <= total; i++)
             {
@@ -191,7 +198,6 @@ namespace EMET
                 yield return null;
             }
             if (bubble != null) bubble.alpha = 0f;
-            if (portrait != null) portrait.enabled = false;
         }
 
         void ApplyStyle(bool doctor, bool thought, bool playerVoice)
@@ -207,13 +213,7 @@ namespace EMET
                 var c = lookLikePlayer ? playerBubble : doctorBubble;
                 if (thought) c.a *= 0.4f;
                 bubbleBackground.color = c;
-            }
-            if (portrait != null)
-            {
-                // 博士用主角的声音说话时，立绘不出现：那句话不是他的
-                var sprite = moodPortraits != null && moodPortraits.Length > (int)portraitMood ? moodPortraits[(int)portraitMood] : null;
-                portrait.enabled = doctor && !playerVoice && sprite != null;
-                if (portrait.enabled) portrait.sprite = sprite;
+                if (bubbleTail != null) foreach (var g in bubbleTail.GetComponentsInChildren<Image>(true)) g.color = c;
             }
         }
 
@@ -232,36 +232,41 @@ namespace EMET
 
         float bubbleHalfHeight = 40f, bubbleHalfWidth = 300f;
 
-        static bool TryMood(string s, out DoctorMood m)
-        {
-            switch (s)
-            {
-                case "gentle": m = DoctorMood.Gentle; return true;
-                case "sermon": m = DoctorMood.Sermon; return true;
-                case "fanatic": m = DoctorMood.Fanatic; return true;
-                case "gloomy": m = DoctorMood.Gloomy; return true;
-            }
-            m = DoctorMood.Gentle;
-            return false;
-        }
-
-        /// <summary>气泡跟随说话人头顶（世界坐标 → 屏幕上的 UI 坐标），对齐 6 参考像素的网格，并留在屏幕内。</summary>
+        /// <summary>
+        /// 气泡贴着说话人的头顶弹出（世界坐标 → 屏幕上的 UI 坐标），尖角指着头；对齐 6 参考像素的网格，并留在屏幕内。
+        /// </summary>
         void LateUpdate()
         {
             if (bubble == null || bubble.alpha <= 0f) return;
             var rt = (RectTransform)bubble.transform;
             Vector2 pos = rt.anchoredPosition;
+            float headX = pos.x;
             if (follow != null && worldCamera != null && uiCanvas != null)
             {
                 Vector3 vp = worldCamera.WorldToViewportPoint(follow.position);
                 var size = uiCanvas.rect.size;
-                float halfW = bubbleHalfWidth;
-                pos = new Vector2((vp.x - 0.5f) * size.x, (vp.y - 0.5f) * size.y + bubbleLift + bubbleHalfHeight);
-                pos.x = Mathf.Clamp(pos.x, -size.x / 2f + halfW + screenMargin, size.x / 2f - halfW - screenMargin);
-                pos.y = Mathf.Clamp(pos.y, -size.y / 2f + 200f, size.y / 2f - 140f);
+                headX = (vp.x - 0.5f) * size.x;
+                float headY = (vp.y - 0.5f) * size.y;
+                pos = new Vector2(headX, headY + bubbleLift + TailHeight + bubbleHalfHeight);
+                pos.x = Mathf.Clamp(pos.x, -size.x / 2f + bubbleHalfWidth + screenMargin, size.x / 2f - bubbleHalfWidth - screenMargin);
+                pos.y = Mathf.Min(pos.y, size.y / 2f - bubbleHalfHeight - screenMargin);
             }
             if (Time.unscaledTime < shakeUntil) pos += new Vector2(UnityEngine.Random.Range(-1, 2), UnityEngine.Random.Range(-1, 2)) * 6f;
             rt.anchoredPosition = new Vector2(Mathf.Round(pos.x / 6f) * 6f, Mathf.Round(pos.y / 6f) * 6f);
+
+            // 弹出：轴心放在尖角处，从 70% 放大到 100%（略微回弹）
+            float u = Mathf.Clamp01((Time.unscaledTime - popStart) / Mathf.Max(0.01f, popSeconds));
+            float sc = u >= 1f ? 1f : Mathf.LerpUnclamped(0.7f, 1f, 1f + 2.2f * Mathf.Pow(u - 1f, 3) + 1.2f * Mathf.Pow(u - 1f, 2));
+            rt.localScale = new Vector3(sc, sc, 1f);
+
+            if (bubbleTail != null)
+            {
+                // 尖角在气泡底边，水平位置跟着说话人（气泡被屏幕边缘推开时尖角仍指向头）
+                float tx = Mathf.Clamp(headX - rt.anchoredPosition.x, -bubbleHalfWidth + 18f, bubbleHalfWidth - 18f);
+                bubbleTail.rectTransform.anchoredPosition = new Vector2(Mathf.Round(tx / 6f) * 6f, -bubbleHalfHeight - TailHeight / 2f + 3f);
+            }
         }
+
+        const float TailHeight = 12f;
     }
 }

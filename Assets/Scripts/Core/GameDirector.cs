@@ -86,13 +86,18 @@ namespace EMET
                 nextIndex++;
             }
 
-            // 对话进行中：排队，最多延迟 maxQueueDelay 秒后强制触发。
-            while (pending.Count > 0)
+            // 对话进行中：对话、信件、年份提示排队，最多延迟 maxQueueDelay 秒后强制触发。
+            // 状态型事件（阶段、镜子、缩放、博士情绪、输入门控、音乐）不等对话，到点就生效——
+            // 比如第 5 分钟博士开场对话和“博士出现”在同一秒，博士要先出现再说话。
+            int n = pending.Count;
+            bool blocked = false;
+            for (int i = 0; i < n; i++)
             {
-                var (evt, dueAt) = pending.Peek();
-                if (DialogueBusy && Elapsed < dueAt) break;
-                pending.Dequeue();
-                Dispatch(evt);
+                var item = pending.Dequeue();
+                bool waits = item.evt.type == TimelineEventType.StartDialogue || item.evt.type == TimelineEventType.DeliverLetter
+                          || item.evt.type == TimelineEventType.ShowYearHint;
+                if (waits && (blocked || (DialogueBusy && Elapsed < item.dueAt))) { blocked = true; pending.Enqueue(item); continue; }
+                Dispatch(item.evt);
             }
         }
 
@@ -134,13 +139,48 @@ namespace EMET
 #endif
 
 #if DEVELOPMENT_BUILD || UNITY_EDITOR
-        /// <summary>调试（F 键）：时间直接往前推，跳过的事件照常按顺序触发（信件照常送到，对话排队），不丢内容。</summary>
+        [Header("调试快进（F 键，PhilC 2026-12-04）")]
+        [Tooltip("快进跳过的对话、年份提示直接算作已经播过：不排队补播，正在播的对话也停掉。状态型事件和信件照常按顺序生效。")]
+        public bool skipDialogueOnFastForward = true;
+        [Tooltip("快进到 2D 结尾（最后一个事件 doubt_final 的时间）时，直接开始结尾：走进玻璃 → 碎裂 → 熄灯 → 黑屏 → 3D。")]
+        public bool endOnFastForwardPastEnd = true;
+
+        /// <summary>2D 段结尾的时间点：时间轴上最后一个事件。</summary>
+        public float EndTime => config != null && config.events.Count > 0 ? config.events[config.events.Count - 1].time : float.PositiveInfinity;
+
+        /// <summary>调试（F 键）：时间直接往前推 seconds 秒。</summary>
         public void DebugAdvance(float seconds)
         {
             if (config == null || !running) return;
             Elapsed += seconds;
             Debug.Log($"[GameDirector] fast-forward +{seconds:0}s → {TimelineEvent.FormatTime(Elapsed)}");
+            if (skipDialogueOnFastForward)
+            {
+                // 已经排队的和这次跳过的：对话 / 年份提示丢掉（算播过），其余按顺序生效
+                DialogueRunner.Instance?.StopAll();
+                while (pending.Count > 0)
+                {
+                    var e = pending.Dequeue().evt;
+                    if (!IsSkippable(e)) Dispatch(e);
+                }
+                var events = config.events;
+                while (nextIndex < events.Count && events[nextIndex].time <= Elapsed)
+                {
+                    var e = events[nextIndex++];
+                    if (!IsSkippable(e)) Dispatch(e);
+                }
+            }
+            if (endOnFastForwardPastEnd && Elapsed >= EndTime && !endingForced)
+            {
+                endingForced = true;
+                Debug.Log("[GameDirector] fast-forward reached the end of 2D → ending");
+                FindFirstObjectByType<GlassWall>()?.ForceEnding();
+            }
         }
+
+        bool endingForced;
+        static bool IsSkippable(TimelineEvent e) =>
+            e.type == TimelineEventType.StartDialogue || e.type == TimelineEventType.ShowYearHint;
 #endif
 
         void SkipEventsBefore(float t)
