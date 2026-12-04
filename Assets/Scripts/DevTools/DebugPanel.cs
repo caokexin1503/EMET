@@ -6,7 +6,7 @@ using UnityEngine.SceneManagement;
 namespace EMET
 {
     /// <summary>
-    /// 开发版调试面板（F1 开关）：时间倍率、跳转事件、加载 Field3D、显示状态、清除通关标记。
+    /// 开发版调试面板（F1 开关；F 键快进 1 分钟）：时间倍率、跳转事件、加载 Field3D、显示状态、清除通关标记。
     /// 正式版整个文件被编译掉。
     /// </summary>
     public class DebugPanel : MonoBehaviour
@@ -27,6 +27,9 @@ namespace EMET
         void Update()
         {
             if (Keyboard.current != null && Keyboard.current.f1Key.wasPressedThisFrame) visible = !visible;
+            // 测试用（PhilC 2026-12-03）：F 键快进 1 分钟
+            if (Keyboard.current != null && Keyboard.current.fKey.wasPressedThisFrame && GameDirector.Instance != null)
+                GameDirector.Instance.DebugAdvance(60f);
         }
 
         void OnGUI()

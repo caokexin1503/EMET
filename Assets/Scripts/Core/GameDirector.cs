@@ -80,7 +80,9 @@ namespace EMET
             var events = config.events;
             while (nextIndex < events.Count && events[nextIndex].time <= Elapsed)
             {
-                pending.Enqueue((events[nextIndex], events[nextIndex].time + config.maxQueueDelay));
+                // queue deadline counts from when it is enqueued, so a debug fast-forward doesn't force every skipped
+                // dialogue to fire at once
+                pending.Enqueue((events[nextIndex], Mathf.Max(events[nextIndex].time, Elapsed) + config.maxQueueDelay));
                 nextIndex++;
             }
 
@@ -128,6 +130,16 @@ namespace EMET
             pending.Clear();
             Elapsed = seconds;
             SkipEventsBefore(seconds);
+        }
+#endif
+
+#if DEVELOPMENT_BUILD || UNITY_EDITOR
+        /// <summary>调试（F 键）：时间直接往前推，跳过的事件照常按顺序触发（信件照常送到，对话排队），不丢内容。</summary>
+        public void DebugAdvance(float seconds)
+        {
+            if (config == null || !running) return;
+            Elapsed += seconds;
+            Debug.Log($"[GameDirector] fast-forward +{seconds:0}s → {TimelineEvent.FormatTime(Elapsed)}");
         }
 #endif
 
