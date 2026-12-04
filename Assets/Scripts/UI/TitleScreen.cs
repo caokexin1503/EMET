@@ -6,48 +6,48 @@ using UnityEngine.UI;
 namespace EMET.UI
 {
     /// <summary>
-    /// Boot 场景（技术总纲·标题界面 / 剧情总纲·阶段一）：
-    ///   标题：黑底，中央 Logo = [E] 键帽精灵 + MET（两个独立对象）。通关后键帽不在，只剩 MET。
-    ///   BEGIN：鼠标点击或按 E。第一次按下的就是 E；通关后再玩，按下的瞬间键帽重新出现（玩家把它写了回去）。
-    ///   提示屏：时长、无法暂停或存档、内容提示（自杀主题）。按 E / 点击继续。
-    ///   黑屏守则：逐字打出、光标闪烁、停留两秒 → 黑屏切到 Ship2D，画面缓缓亮起。
+    /// Boot scene (Technical Design · title screen / Story Outline · Phase 1):
+    ///   Title: black background, centered logo = [E] keycap sprite + MET (two separate objects). After completion the keycap is gone and only MET remains.
+    ///   BEGIN: mouse click or E. The first key you ever press is E; on a replay after completion, the keycap reappears the moment it is pressed (the player wrote it back).
+    ///   Notice screen: playtime, no pausing or saving, content warning (suicide themes). E / click to continue.
+    ///   Black-screen principle: typed out letter by letter, blinking cursor, holds two seconds → cut to Ship2D through black, the scene slowly brightens.
     /// </summary>
     public class TitleScreen : MonoBehaviour
     {
         enum Step { Title, Notice, Principle, Leaving }
 
-        [Header("标题")]
+        [Header("Title")]
         [SerializeField] CanvasGroup titleGroup;
-        [SerializeField] RectTransform keycap;          // [E] 键帽（UI_Keycap_E）
+        [SerializeField] RectTransform keycap;          // [E] keycap (UI_Keycap_E)
         [SerializeField] Image keycapImage;
         [SerializeField] PixelText met;
         [SerializeField] PixelButton begin;
 
-        [Header("提示屏")]
+        [Header("Notice screen")]
         [SerializeField] CanvasGroup noticeGroup;
         [SerializeField] PixelText noticeText;
         [SerializeField] PixelText noticeContinue;
         [SerializeField, TextArea(3, 6)] string notice =
             "This journey takes about two hours.\nIt cannot be paused or saved.\n\nContent warning:\nthis story deals with suicide.";
         [SerializeField] float noticeMinSeconds = 3f;
-        [Tooltip("main.json：提示屏文字以 Ink knot screen_notice 为准，上面的 notice 只是没接 Ink 时的后备。")]
+        [Tooltip("main.json: the notice text comes from the Ink knot screen_notice; notice above is only a fallback when Ink isn't wired.")]
         [SerializeField] TextAsset inkJson;
 
-        [Header("守则")]
+        [Header("Principle")]
         [SerializeField] PrincipleSequence principle;
 
-        [Header("节奏")]
+        [Header("Timing")]
         [SerializeField] float titleFadeOut = 0.8f;
         [SerializeField] float noticeFade = 0.8f;
-        [SerializeField] float sceneFadeIn = 3f;         // 书房“缓缓亮起”
+        [SerializeField] float sceneFadeIn = 3f;         // the study "slowly brightens"
 
-        [Header("音效（可空）")]
+        [Header("Sound effects (optional)")]
         [SerializeField] AudioSource keySound;
         [SerializeField] AudioSource typeSound;
 
         static readonly Color32 Dim = new Color32(0x8C, 0x88, 0x80, 0xFF);
         static readonly Color32 Bright = new Color32(0xF4, 0xF1, 0xE6, 0xFF);
-        const int ArtPixel = 6;                          // 1 美术像素 = 6 个参考像素（1080 / 180）
+        const int ArtPixel = 6;                          // 1 art pixel = 6 reference pixels (1080 / 180)
 
         Step step = Step.Title;
         bool noticeReady;
@@ -73,7 +73,7 @@ namespace EMET.UI
             if (begin != null) begin.Clicked.AddListener(Begin);
         }
 
-        /// <summary>读 Ink knot screen_notice；“Content …”一行前空一行。</summary>
+        /// <summary>Read the Ink knot screen_notice; insert a blank line before the "Content …" line.</summary>
         public static string NoticeFromInk(TextAsset json)
         {
             if (json == null) return null;
@@ -109,12 +109,12 @@ namespace EMET.UI
             }
 
 #if UNITY_STANDALONE && !UNITY_EDITOR
-            // 标题界面 Esc 直接退出（游戏内 Esc 才是“退出？”确认）。
+            // Esc on the title screen quits immediately (in game, Esc shows the "Quit?" confirmation).
             if (step == Step.Title && kb != null && kb.escapeKey.wasPressedThisFrame) Application.Quit();
 #endif
         }
 
-        /// <summary>BEGIN 按钮 onClick，或按 E。</summary>
+        /// <summary>BEGIN button onClick, or E.</summary>
         public void Begin()
         {
             if (step != Step.Title) return;
@@ -130,7 +130,7 @@ namespace EMET.UI
             yield return Typewriter.FadeGroup(titleGroup, 0f, titleFadeOut);
             if (titleGroup != null) titleGroup.gameObject.SetActive(false);
 
-            // 提示屏
+            // Notice screen
             noticeReady = false;
             if (noticeGroup != null) noticeGroup.gameObject.SetActive(true);
             if (noticeContinue != null) noticeContinue.gameObject.SetActive(false);
@@ -144,14 +144,14 @@ namespace EMET.UI
             }
         }
 
-        /// <summary>提示屏 → 黑屏守则（按 E 或点击；提示屏至少停留 noticeMinSeconds）。</summary>
+        /// <summary>Notice screen → black-screen principle (E or click; the notice stays at least noticeMinSeconds).</summary>
         public void Continue()
         {
             if (step != Step.Notice || !noticeReady) return;
             StartCoroutine(ToPrinciple());
         }
 
-        /// <summary>键帽按下 1 个美术像素再弹起；通关后的标题里键帽此刻重新出现。</summary>
+        /// <summary>The keycap presses down 1 art pixel and springs back; on the post-completion title, this is when the keycap reappears.</summary>
         IEnumerator PressKeycap()
         {
             if (keycap == null) yield break;
@@ -159,7 +159,7 @@ namespace EMET.UI
             keycap.gameObject.SetActive(true);
             if (returning && keycapImage != null)
             {
-                // 写回去：两次闪现后稳定
+                // Written back: settles after two flashes
                 for (int i = 0; i < 2; i++)
                 {
                     keycapImage.enabled = true; yield return Typewriter.Wait(0.06f);
@@ -186,7 +186,7 @@ namespace EMET.UI
                 yield return principle.Play();
             }
             step = Step.Leaving;
-            // 守则停留结束：黑屏切场景，书房缓缓亮起。
+            // Principle hold finished: cut through black, the study slowly brightens.
             SceneLoader.Load(SceneLoader.Ship2D, fadeOut: 0.6f, hold: 0.4f, fadeIn: sceneFadeIn);
         }
 

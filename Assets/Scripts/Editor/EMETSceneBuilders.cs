@@ -11,19 +11,19 @@ using UnityEngine.UI;
 
 namespace EMET.EditorTools
 {
-    /// <summary>三个场景的搭建（由 EMET/Setup Project、EMET/Rebuild Scenes 调用）。</summary>
+    /// <summary>Builds the three scenes (called by EMET/Setup Project and EMET/Rebuild Scenes).</summary>
     public static partial class EMETProjectSetup
     {
         const string UiDir = "Assets/Art/Sprites/UI/";
         const string MirrorDir = "Assets/Art/Sprites/UI/Mirror/";
-        const int ArtPx = 6;          // UI 参考分辨率 1920×1080 ÷ 320×180
+        const int ArtPx = 6;          // UI reference resolution 1920×1080 ÷ 320×180
 
         public static readonly Color32 PaperWhite = new Color32(244, 241, 230, 255);
         public static readonly Color32 PaleStar = new Color32(201, 214, 234, 255);
         public static readonly Color32 TerminalGreen = new Color32(79, 209, 139, 255);
         public static readonly Color32 Dust = new Color32(154, 154, 150, 255);
 
-        // ================= Boot：标题 → 提示屏 → 黑屏守则 =================
+        // ================= Boot: title → notice screen → black-screen principle =================
         static void BuildBoot()
         {
             var cam = MakeCamera("Main Camera", orthographic: true, rendererIndex: 0);
@@ -31,21 +31,21 @@ namespace EMET.EditorTools
             cam.clearFlags = CameraClearFlags.SolidColor;
             var canvas = MakeCanvas("UI");
 
-            // --- 标题 ---
+            // --- Title ---
             var title = Group(canvas.transform, "Title");
             var logo = new GameObject("Logo", typeof(RectTransform));
             logo.transform.SetParent(title.transform, false);
             ((RectTransform)logo.transform).anchoredPosition = new Vector2(0, 110);
 
-            // [E] 键帽 24×24 → ×6；MET 用像素字 ×18（1 字像素 = 3 美术像素，字高与键帽相近）
+            // [E] keycap 24×24 → ×6; MET in the pixel font ×18 (1 glyph pixel = 3 art pixels, about the keycap's height)
             const int metScale = 18;
-            int metW = (3 * PixelFont.Advance - 1 + 2) * metScale;            // 3 个字 + 左右 1px 边
+            int metW = (3 * PixelFont.Advance - 1 + 2) * metScale;            // 3 glyphs + 1px margin each side
             int keyW = 24 * ArtPx, gap = ArtPx;
             float left = -(keyW + gap + metW) / 2f;
             var keycap = UiImage(logo.transform, "Keycap_E", Sprite(UiDir + "UI_Keycap_E.png"), new Vector2(keyW, keyW),
                                  new Vector2(left + keyW / 2f, 0));
             var met = MakePixelText(logo.transform, "MET", "MET", metScale, PaperWhite, PixelText.Align.Left, reserveCursor: false);
-            // 字形只占 11 行里的前 8 行：下移 1 字像素，和键帽视觉居中
+            // Glyphs only use the first 8 of 11 rows: shift down 1 glyph pixel to center visually with the keycap
             met.rectTransform.anchoredPosition = new Vector2(left + keyW + gap + metW / 2f, -metScale);
 
             var beginText = MakePixelText(title.transform, "BEGIN", "  BEGIN  ", ArtPx, Dust, PixelText.Align.Left, reserveCursor: false);
@@ -53,14 +53,14 @@ namespace EMET.EditorTools
             beginText.GetComponent<RawImage>().raycastTarget = true;
             var beginButton = beginText.gameObject.AddComponent<PixelButton>();
 
-            // --- 提示屏 ---
+            // --- Notice screen ---
             var notice = Group(canvas.transform, "Notice");
             var noticeText = MakePixelText(notice.transform, "NoticeText", "", ArtPx, PaleStar, PixelText.Align.Center, reserveCursor: false);
             noticeText.rectTransform.anchoredPosition = new Vector2(0, 60);
             var cont = MakePixelText(notice.transform, "Continue", "[E]", ArtPx, Dust, PixelText.Align.Center, reserveCursor: false);
             cont.rectTransform.anchoredPosition = new Vector2(0, -250);
 
-            // --- 黑屏守则 ---
+            // --- Black-screen principle ---
             var principleGroup = Group(canvas.transform, "Principle");
             var principleText = MakePixelText(principleGroup.transform, "PrincipleText", PrincipleSequence.DefaultText,
                                               ArtPx, TerminalGreen, PixelText.Align.Left, reserveCursor: true);
@@ -82,7 +82,7 @@ namespace EMET.EditorTools
             MakeEventSystem();
         }
 
-        // ================= Ship2D：书房 =================
+        // ================= Ship2D: the study =================
         static void BuildShip2D(TimelineConfig config, InputActionAsset actions)
         {
             // --- Systems ---
@@ -100,13 +100,13 @@ namespace EMET.EditorTools
             var s01 = AssetDatabase.LoadAssetAtPath<Sprite>(EMETArtImport.S01Path);
             RoomBuilder.Build(world.transform, s01);
 
-            // 主角 Adam（帧尺寸取自精灵表，轴心脚底），地板线 y = 0
+            // Protagonist Adam (frame size taken from the sprite sheet, pivot at the feet), floor line at y = 0
             var player = Character(world.transform, "Adam", "Adam_Idle", EMETArtImport.AdamController, new Vector2(-4f, 0f));
             var rb = player.AddComponent<Rigidbody2D>();
             rb.bodyType = RigidbodyType2D.Kinematic;
             var box = player.AddComponent<BoxCollider2D>();
             box.isTrigger = true;
-            // 碰撞盒按精灵的实际高度：宽 1 单位，高 = 帧高（换了新尺寸的立绘不用改这里）
+            // Collider follows the sprite's real height: 1 unit wide, height = frame height (new sprite sizes need no change here)
             var frameH = player.GetComponent<SpriteRenderer>().sprite != null ? player.GetComponent<SpriteRenderer>().sprite.bounds.size.y : 2f;
             box.size = new Vector2(1f, frameH); box.offset = new Vector2(0, frameH / 2f);
             var pc = player.AddComponent<PlayerController2D>();
@@ -114,7 +114,7 @@ namespace EMET.EditorTools
             Set(pc, "spriteRenderer", player.GetComponent<SpriteRenderer>());
             var playerHead = Anchor(player.transform, "Head", frameH);
 
-            // 博士 Loew，第 5 分钟才出现，站在画面偏左（书架前），不跟着主角走
+            // Doctor Loew, appears only at minute 5, stands left of center (in front of the bookshelf), does not follow the protagonist
             var doctor = Character(world.transform, "Loew", "Loew_Idle", EMETArtImport.LoewController, new Vector2(-7.5f, 0f));
             var dsr = doctor.GetComponent<SpriteRenderer>();
             var mat = AssetDatabase.LoadAssetAtPath<Material>(EMETArtImport.DoctorMaterialPath);
@@ -123,7 +123,7 @@ namespace EMET.EditorTools
             Set(df, "player", pc);
             Set(df, "spriteRenderer", dsr);
             Set(df, "animator", doctor.GetComponent<Animator>());
-            // 按 E 和博士说话：触发区 + Kinematic 刚体
+            // Talking to the doctor with E: trigger area + Kinematic rigidbody
             var drb = doctor.AddComponent<Rigidbody2D>();
             drb.bodyType = RigidbodyType2D.Kinematic;
             var dbox = doctor.AddComponent<BoxCollider2D>();
@@ -133,12 +133,12 @@ namespace EMET.EditorTools
             var doctorHead = Anchor(doctor.transform, "Head", doctorH);
             Set(df, "promptAnchor", Anchor(doctor.transform, "PromptAnchor", doctorH + 0.25f));
 
-            // 交互物：位置按 S01 像素
+            // Interactables: positions in S01 pixels
             var mirrorGo = Trigger(world.transform, "Mirror", RoomBuilder.World(158, 0), new Vector2(2.5f, 4f));
             var mirror = mirrorGo.AddComponent<Mirror>();
             Set(mirror, "promptAnchor", mirrorGo.transform.Find("PromptAnchor"));
             Set(mirror, "player", player.transform);
-            // 镜子里的倒影：裁在镜面（S01 x 143–171、y 74–133）里，盖在 S01 上面
+            // Reflection in the mirror: clipped to the mirror surface (S01 x 143–171, y 74–133), drawn over S01
             var glassMin = RoomBuilder.World(143, 134);
             var glassMax = RoomBuilder.World(172, 74);
             var glassRect = Rect.MinMaxRect(glassMin.x, glassMin.y, glassMax.x, glassMax.y);
@@ -153,7 +153,7 @@ namespace EMET.EditorTools
             SetRect(mirror, "glass", glassRect);
             var shelfGo = Trigger(world.transform, "Bookshelf", RoomBuilder.World(60, 0), new Vector2(6f, 4f));
             Set(shelfGo.AddComponent<InkInteractable>(), "promptAnchor", shelfGo.transform.Find("PromptAnchor"));
-            // 拉远后左边露出更多书架：每一档能走到的范围里都有书可以翻（同一个 bookshelf knot，按阶段换内容）
+            // Zooming out reveals more bookshelves on the left: every level's walkable range has books to browse (same bookshelf knot, content varies by phase)
             foreach (var sx in new[] { -60, -200, -360, -540, -720 })
             {
                 var more = Trigger(world.transform, $"Bookshelf_{-sx}", RoomBuilder.World(sx, 0), new Vector2(4f, 4f));
@@ -176,7 +176,7 @@ namespace EMET.EditorTools
             SetArray(glass, "shardSprites", Enumerable.Range(0, 4)
                 .Select(i => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/VFX/GlassShatter/Shard_{i}.png")).Where(x => x != null).ToArray());
 
-            // 各档 Confiner 边界：6x 正好框住 S01，1x 正好是整张 1920×1080 画布；纵向不留余量（镜头只横向跟随）
+            // Confiner bounds per level: 6x frames S01 exactly, 1x is exactly the whole 1920×1080 canvas; no vertical margin (the camera only follows horizontally)
             var bounds = new GameObject("ConfinerBounds");
             bounds.transform.SetParent(world.transform);
             var colliders = new Collider2D[6];
@@ -214,12 +214,12 @@ namespace EMET.EditorTools
             var lens = vcam.Lens; lens.OrthographicSize = PixelZoomController.OrthoSize(6); vcam.Lens = lens;
             var composer = vcamGo.AddComponent<CinemachinePositionComposer>();
             composer.CameraDistance = 10f;
-            // 纵向由各档 Confiner 边界锁死（边界高 = 画面高），这里的偏移只影响横向跟随的手感
+            // Vertical is locked by each level's Confiner bounds (bounds height = view height); this offset only affects how horizontal following feels
             composer.TargetOffset = new Vector3(0, 1.5f, 0);
             var confiner = vcamGo.AddComponent<CinemachineConfiner2D>();
             confiner.BoundingShape2D = colliders[0];
 
-            // --- 世界 → RenderTexture → 屏幕 ---
+            // --- World → RenderTexture → screen ---
             var screen = MakeCanvas("ScreenOutput", sortingOrder: -100);
             var raw = new GameObject("WorldRT", typeof(RectTransform)).AddComponent<RawImage>();
             raw.transform.SetParent(screen.transform, false);
@@ -244,7 +244,7 @@ namespace EMET.EditorTools
             Set(fx, "player", pc);
             Set(fx, "zoom", zoom);
 
-            // --- UI（不随拉远缩小） ---
+            // --- UI (does not shrink with zoom-out) ---
             var ui = MakeCanvas("UI", sortingOrder: 10);
             var prompt = MakePixelText(ui.transform, "Prompt_E", "[E]", ArtPx, TerminalGreen, PixelText.Align.Left, reserveCursor: false);
             var promptGroup = prompt.gameObject.AddComponent<CanvasGroup>();
@@ -259,14 +259,14 @@ namespace EMET.EditorTools
             var line = MakeText(bubble.transform, "Line", "", Vector2.zero, 34);
             line.rectTransform.sizeDelta = new Vector2(900, 200);
             line.textWrappingMode = TextWrappingModes.Normal;
-            // 气泡下方的小尖角（阶梯状两块：18×6 + 6×6），指向说话人；不再有博士头像（PhilC 2026-12-04）
+            // Small tail under the bubble (two stepped blocks: 18×6 + 6×6) pointing at the speaker; no doctor portrait anymore (PhilC 2026-12-04)
             var tail = UiImage(bubble.transform, "Tail", null, new Vector2(18, 6), Vector2.zero);
             tail.color = bubbleBg.color;
             var tailTip = UiImage(tail.transform, "Tip", null, new Vector2(6, 6), new Vector2(0, -6));
             tailTip.color = bubbleBg.color;
             tail.transform.SetAsFirstSibling();
 
-            // 左上角信件图标（16×16 → ×6）
+            // Top-left letter icon (16×16 → ×6)
             var envelope = UiImage(ui.transform, "LetterIcon", Sprite(UiDir + "UI_Envelope_00.png"), new Vector2(96, 96), Vector2.zero);
             var iconRt = envelope.rectTransform;
             iconRt.anchorMin = iconRt.anchorMax = new Vector2(0, 1);
@@ -281,7 +281,7 @@ namespace EMET.EditorTools
             envelope.gameObject.AddComponent<CanvasGroup>();
             envelope.gameObject.SetActive(false);
 
-            // 左上角计时（1 秒 = 1 飞船年）与“过了多少年”提示
+            // Top-left timer (1 second = 1 ship year) and the "how many years have passed" hint
             var counter = MakeText(ui.transform, "PlaytimeCounter", "0s", Vector2.zero, 28);
             counter.alignment = TMPro.TextAlignmentOptions.Left;
             var counterRt = counter.rectTransform;
@@ -347,14 +347,14 @@ namespace EMET.EditorTools
             return t;
         }
 
-        // ================= 信件面板：4 种样式 =================
+        // ================= Letter panels: 4 styles =================
         static readonly Color32 ArchiveInk = new Color32(0x2B, 0x21, 0x18, 0xFF);
         static readonly Color32 ManuscriptInk = new Color32(0x1F, 0x2A, 0x44, 0xFF);
         static readonly Color32 CorruptInk = new Color32(0x3A, 0x10, 0x10, 0xFF);
 
         /// <summary>
-        /// 全屏信件：暗幕 + 纸面（1320×960）+ 抬头 / 正文 / “[E]”提示。纸张底纹按 ×6 平铺（1 美术像素 = 6 参考像素）。
-        /// PLACEHOLDER：手写稿和乱码还没有手写字体，暂用 TMP 默认字体的斜体。
+        /// Full-screen letter: dim backdrop + paper (1320×960) + header / body / "[E]" prompt. Paper texture tiled at ×6 (1 art pixel = 6 reference pixels).
+        /// PLACEHOLDER: no handwriting font yet for the manuscripts and the garbled letter; italic TMP default font for now.
         /// </summary>
         static LetterView LetterPanel(Transform parent, LetterStyle style)
         {
@@ -379,7 +379,7 @@ namespace EMET.EditorTools
                 paper.pixelsPerUnitMultiplier = 100f / (RoomBuilder.PPU * ArtPx);
                 paper.color = style == LetterStyle.Corrupted ? new Color(0.78f, 0.74f, 0.72f) : Color.white;
             }
-            else paper.color = new Color32(0x05, 0x0A, 0x07, 0xFF);   // 系统日志：黑底
+            else paper.color = new Color32(0x05, 0x0A, 0x07, 0xFF);   // system log: black background
 
             Color ink = style switch
             {
@@ -438,7 +438,7 @@ namespace EMET.EditorTools
             return view;
         }
 
-        /// <summary>画框裂缝：铺满屏幕，在世界画面上、UI 下面。遮罩染成虚空色，亮边叠在上面。</summary>
+        /// <summary>Frame cracks: full screen, above the world image and below the UI. The mask is tinted void color with the bright edges on top.</summary>
         static void FrameCrack(Transform screen, GameObject systems)
         {
             var mask = UiImage(screen, "FrameCrack_Mask", null, Vector2.zero, Vector2.zero);
@@ -452,7 +452,7 @@ namespace EMET.EditorTools
             SetArray(overlay, "edgeStages", Enumerable.Range(0, 3).Select(i => (Object)AssetDatabase.LoadAssetAtPath<Sprite>($"Assets/Art/VFX/FrameCrack/FrameCrack_edge_{i}.png")).ToArray());
         }
 
-        /// <summary>有正式音频就接上（Assets/Audio/...），没有就留空，运行时用合成占位音。</summary>
+        /// <summary>Wire final audio if present (Assets/Audio/...); otherwise leave empty and synthesized placeholders are used at runtime.</summary>
         static void WireAudio(AudioDirector audio)
         {
             AudioClip Clip(string pathNoExt)
@@ -490,7 +490,7 @@ namespace EMET.EditorTools
             so.ApplyModifiedPropertiesWithoutUndo();
         }
 
-        /// <summary>镜子特写：外框 272×360、画面 240×320 放在外框 (16,24)，整体 ×3 = 816×1080。</summary>
+        /// <summary>Mirror close-up: frame 272×360, picture 240×320 at (16,24) in the frame, all ×3 = 816×1080.</summary>
         static MirrorCloseup MirrorPanel(Transform parent)
         {
             const int s = 3;
@@ -498,7 +498,7 @@ namespace EMET.EditorTools
             root.transform.SetParent(parent, false);
             var rt = (RectTransform)root.transform;
             rt.sizeDelta = new Vector2(272 * s, 360 * s);
-            // 画面中心相对外框中心：(16+120, 24+160) - (136, 180) = (0, +4)（向下）
+            // Picture center relative to frame center: (16+120, 24+160) - (136, 180) = (0, +4) (downward)
             var face = UiImage(root.transform, "Face", Sprite(MirrorDir + "Mirror_M00.png"), new Vector2(240 * s, 320 * s), new Vector2(0, -4 * s));
             var emet = UiImage(face.transform, "EMET", Sprite(MirrorDir + "Mirror_M05_EMET_Overlay.png"), new Vector2(240 * s, 320 * s), Vector2.zero);
             emet.gameObject.SetActive(false);
@@ -519,8 +519,8 @@ namespace EMET.EditorTools
         }
 
         /// <summary>
-        /// 玻璃后面的星空（PhilC 2026-12-04：要有远近、恒星的光、连成片的银河），从远到近：
-        ///   银河带（几乎不动）→ 远层暗密小星 → 中层 + 手绘点缀 → 带光晕的亮恒星 → 近层 2×2 大亮星（视差最大、流得最快）。
+        /// Starfield behind the glass (PhilC 2026-12-04: depth, glowing stars, a continuous milky way), far to near:
+        ///   milky way band (almost static) → far layer of small dim dense stars → middle layer + hand-drawn accents → bright stars with halos → near layer of large 2×2 bright stars (most parallax, fastest drift).
         /// </summary>
         static void Starfield(Transform parent, Camera cam)
         {
@@ -552,7 +552,7 @@ namespace EMET.EditorTools
                 SetInt(layer, "tileSize", L.tile);
                 SetInt(layer, "starPixels", L.starPx);
                 SetInt(layer, "glowCount", 5);
-                SetBool(layer, "lockY", false);   // 银河跟着相机：拉远后仍横在窗户中间
+                SetBool(layer, "lockY", false);   // milky way follows the camera: stays across the middle of the window after zooming out
                 SetInt(layer, "bandHeight", 320);
                 SetFloat(layer, "parallax", L.parallax);
                 SetFloat(layer, "density", L.density);
@@ -593,7 +593,7 @@ namespace EMET.EditorTools
             return go;
         }
 
-        // ================= Field3D：开头黑屏守则 + 结尾 mov =================
+        // ================= Field3D: black-screen principle at the start + mov at the end =================
         static void AddFieldOverlays(FieldDirector director)
         {
             var canvas = MakeCanvas("Overlay", sortingOrder: 100);

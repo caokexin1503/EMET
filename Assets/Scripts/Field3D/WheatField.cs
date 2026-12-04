@@ -5,10 +5,10 @@ using UnityEngine.Rendering;
 namespace EMET
 {
     /// <summary>
-    /// 麦田：大量麦丛用 Graphics.RenderMeshInstanced 画，不建 GameObject、不加碰撞体（《ArtPipeline》2.7.1 第 6 条）。
-    /// 主角前方按 cellSize 分格，每格用格坐标做种子撒点（每次游玩一样），公路两侧留空。
-    /// 0–25 m 画 LOD0，25–80 m 画 LOD1，再远不画（雾和地面的 Wheat Dark 代替）。主角不能回头，身后的格子不画。
-    /// density 由 FieldDirector 随片段调低（麦田 → 废墟 → 无）。浮动原点平移时清空缓存重算。
+    /// Wheat field: large numbers of clumps drawn with Graphics.RenderMeshInstanced, no GameObjects, no colliders (ArtPipeline 2.7.1 item 6).
+    /// The area ahead of the player is divided into cellSize cells, each scattered using its cell coordinates as a seed (identical every playthrough), with the road kept clear.
+    /// LOD0 at 0–25 m, LOD1 at 25–80 m, nothing beyond (fog and the Wheat Dark ground stand in). The player can't look back, so cells behind are not drawn.
+    /// FieldDirector lowers density by section (wheat field → ruins → none). The cache is cleared and rebuilt when the floating origin shifts.
     /// </summary>
     public class WheatField : MonoBehaviour
     {
@@ -19,9 +19,9 @@ namespace EMET
         [SerializeField] float cellSize = 8f;
         [SerializeField] float lod0Distance = 25f;
         [SerializeField] float lod1Distance = 80f;
-        [Tooltip("每平方米的麦丛数。")]
+        [Tooltip("Wheat clumps per square meter.")]
         [SerializeField] float clumpsPerSquareMeter = 2.2f;
-        [Tooltip("公路中心两侧不种（米）。")]
+        [Tooltip("Keep clear on each side of the road center (meters).")]
         [SerializeField] float roadHalfWidth = 3.4f;
         [SerializeField] bool castShadows = true;
         [Range(0f, 1f)] public float density = 1f;
@@ -32,7 +32,7 @@ namespace EMET
         readonly List<Matrix4x4>[] near = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
         readonly List<Matrix4x4>[] far = { new List<Matrix4x4>(), new List<Matrix4x4>(), new List<Matrix4x4>() };
         readonly Matrix4x4[] batch = new Matrix4x4[1023];
-        Vector3 shift;   // 浮动原点累计平移
+        Vector3 shift;   // accumulated floating-origin shift
 
         void OnEnable() => FloatingOrigin.Shifted += OnShift;
         void OnDisable() => FloatingOrigin.Shifted -= OnShift;
@@ -72,7 +72,7 @@ namespace EMET
                 Submit(lod0.Length > i ? lod0[i] : null, near[i], castShadows);
                 Submit(lod1.Length > i ? lod1[i] : null, far[i], false);
             }
-            if (cells.Count > 4000) cells.Clear();   // 跑远之后丢掉身后的缓存
+            if (cells.Count > 4000) cells.Clear();   // drop the cache behind after running far
         }
 
         void Submit(Mesh mesh, List<Matrix4x4> list, bool shadows)

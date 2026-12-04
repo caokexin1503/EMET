@@ -4,8 +4,8 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 浮动原点：玩家位移超过 1000 m 时，把所有根物体和玩家一起平移回原点附近。
-    /// 世界空间粒子系统需同步平移（ShiftParticles）。
+    /// Floating origin: when the player is more than 1000 m away, shift all root objects together with the player back near the origin.
+    /// World-space particle systems must be shifted too (ShiftParticles).
     /// </summary>
     public class FloatingOrigin : MonoBehaviour
     {

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""画框裂缝（第 5 次拉远时出现）：生成像素级裂缝遮罩 + 裂缝边缘，可分几个阶段逐步生长。
+"""Frame cracks (appear on the 5th zoom-out): generates pixel-level crack masks + crack edges, growing over several stages.
 
-裂缝从画面边框（世界的可见边缘）向内延伸，越往里越细；裂缝内部由 shader 透出星空。
-输出（每个阶段一组）：
-  FrameCrack_mask_<n>.png  白色 = 裂缝内部（给 shader 当遮罩，显示星空），其余透明
-  FrameCrack_edge_<n>.png  裂缝两侧 1 px 的亮边（Pale Star / Paper White），叠在最上层
-用法：
+Cracks run inward from the picture border (the visible edge of the world), thinning as they go; the starfield shows through them via a shader.
+Output (one set per stage):
+  FrameCrack_mask_<n>.png  white = inside the crack (used as a shader mask to show the starfield), transparent elsewhere
+  FrameCrack_edge_<n>.png  1 px bright edge on both sides of the crack (Pale Star / Paper White), layered on top
+Usage:
   python Tools/ArtPipeline/generators/frame_crack.py --out Assets/Art/VFX/FrameCrack --preview
   python Tools/ArtPipeline/generators/frame_crack.py --size 1920x1080 --stages 3 --seed 11
 """
@@ -34,7 +34,7 @@ def walk(rng, x, y, angle, length, step=6, wobble=0.3):
 
 
 def make_cracks(rng, w, h, n_roots):
-    """返回裂缝列表：每条是 (折线点, 起始宽度, 出生阶段比例)。"""
+    """Return the list of cracks: each is (polyline points, starting width, birth-stage fraction)."""
     cracks = []
     edges = ["top", "bottom", "left", "right", "corner"]
     for i in range(n_roots):
@@ -74,7 +74,7 @@ def raster(cracks, w, h, progress):
         total = len(pts) - 1
         for i in range(n - 1):
             (x0, y0), (x1, y1) = pts[i], pts[i + 1]
-            # 宽度从根部 w0 线性收细到 1
+            # Width tapers linearly from w0 at the root down to 1
             width = max(1, int(round(w0 * (1 - i / max(total, 1)) + 0.5)))
             seg = max(1, int(math.hypot(x1 - x0, y1 - y0)))
             for s in range(seg + 1):
@@ -88,7 +88,7 @@ def raster(cracks, w, h, progress):
                             inside.add((px, py))
     for (x, y) in inside:
         mp[x, y] = MASK
-    # 亮边：裂缝外侧紧邻的像素；上/左侧用 Paper White，其余用 Pale Star（模拟受光）
+    # Bright edge: pixels just outside the crack; Paper White on the top/left side, Pale Star elsewhere (simulating light)
     for (x, y) in inside:
         for dx, dy, col in ((0, -1, WHITE), (-1, 0, WHITE), (0, 1, PALE), (1, 0, PALE)):
             nx, ny = x + dx, y + dy
@@ -100,11 +100,11 @@ def raster(cracks, w, h, progress):
 def main():
     ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
     ap.add_argument("--out", default="Assets/Art/VFX/FrameCrack")
-    ap.add_argument("--size", default="1920x1080", help="1x 档时一屏的美术像素")
-    ap.add_argument("--roots", type=int, default=6, help="从边框开始的主裂缝数量")
-    ap.add_argument("--stages", type=int, default=3, help="生长阶段数（最后一张是完整裂缝）")
+    ap.add_argument("--size", default="1920x1080", help="Art pixels on one screen at the 1x level")
+    ap.add_argument("--roots", type=int, default=6, help="Number of main cracks starting from the border")
+    ap.add_argument("--stages", type=int, default=3, help="Number of growth stages (the last one is the full crack)")
     ap.add_argument("--seed", type=int, default=11)
-    ap.add_argument("--preview", action="store_true", help="另存一张合成预览（深蓝底）")
+    ap.add_argument("--preview", action="store_true", help="Also save a composited preview (dark blue background)")
     a = ap.parse_args()
 
     w, h = (int(v) for v in a.size.lower().split("x"))
@@ -126,7 +126,7 @@ def main():
             bg.paste(stars, (0, 0), mask)
             bg.alpha_composite(edge)
             bg.save(os.path.join(a.out, f"FrameCrack_preview_{n}.png"))
-    print(f"已生成 {a.stages} 个阶段的裂缝遮罩与亮边 → {a.out}")
+    print(f"Generated crack masks and edges for {a.stages} stages → {a.out}")
 
 
 if __name__ == "__main__":

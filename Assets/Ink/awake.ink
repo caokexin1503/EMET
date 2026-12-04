@@ -1,7 +1,7 @@
-// 阶段二：苏醒（0:01–0:05），主角独自在书房，博士不在。
-// 自我介绍时要想很久才说出 "Adam"。
+// Phase 2: Awakening (0:01–0:05). The protagonist is alone in the study; the doctor is not there.
+// When introducing himself he has to think for a long time before he can say "Adam".
 
-// 时间轴 0:01:03。画面亮起后不久。
+// Timeline 0:01:03. Shortly after the screen brightens.
 == awake_first_thought ==
 //中 我在哪？我……我在哪？
 Where am I? I... where am I? #speaker:player
@@ -19,7 +19,7 @@ I'm the captain of the Nod. #speaker:player
 Is anyone else here? Hello? #speaker:player
 -> DONE
 
-// 时间轴 0:03:00。没有人回答之后，主角想起船长的职责：带船向前，然后守望。
+// Timeline 0:03:00. After no one answers, the protagonist remembers the captain's duty: take the ship forward, then keep watch.
 == awake_alone ==
 //中 ……没有人回答。
 ...No one's answering. #speaker:player #pause:1

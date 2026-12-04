@@ -5,9 +5,9 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 玻璃：平时按 E 播放凝视独白；阶段五疑虑对话最后一句结束后 → AutoWalk + EmetFade，
-    /// 主角到达玻璃后每走一个像素推进一帧裂纹，最后一帧碎裂（碎片飞散）→ 屋里的灯闪两下熄灭 → 画面慢慢拖到很暗
-    /// → 黑屏 10 秒 → Field3D_StyleB（PhilC 2026-12-04）。
+    /// The glass: normally E plays the gazing monologue; after the last line of the Phase 5 doubt dialogue → AutoWalk + EmetFade,
+    /// once the protagonist reaches the glass each pixel walked advances one crack frame, the last frame shatters (shards fly) → the room lights flicker twice and go out → the view slowly sinks to very dark
+    /// → 10 s of black → Field3D_StyleB (PhilC 2026-12-04).
     /// </summary>
     public class GlassWall : MonoBehaviour, IInteractable
     {
@@ -18,34 +18,34 @@ namespace EMET
         [SerializeField] PlayerController2D player;
         [SerializeField] SpriteRenderer crackRenderer;
         [SerializeField] Sprite[] crackFrames = new Sprite[6];
-        [SerializeField] float contactX = 8f;  // 玻璃表面的 x
-        [Header("碎裂")]
+        [SerializeField] float contactX = 8f;  // x of the glass surface
+        [Header("Shatter")]
         [SerializeField] Sprite[] shardSprites = new Sprite[0];
         [SerializeField] int shardCount = 28;
-        [SerializeField] float shardSeconds = 0.9f;   // 碎片飞多久再黑屏
+        [SerializeField] float shardSeconds = 0.9f;   // how long shards fly before black
         [SerializeField] string nextScene = SceneLoader.Field3DStyleB;
-        [Header("熄灯 → 变暗 → 黑屏")]
+        [Header("Lights out → darken → black")]
         [SerializeField] PixelZoomController screen;
-        [Tooltip("灯灭后只剩星光的亮度。")]
+        [Tooltip("Brightness with only starlight left after the lights go out.")]
         [SerializeField] float lightsOffLevel = 0.3f;
-        [Tooltip("从熄灯拖到很暗用多久（秒）。")]
+        [Tooltip("How long (s) to sink from lights-out to very dark.")]
         [SerializeField] float dimSeconds = 4.5f;
-        [Tooltip("拖到多暗。")]
+        [Tooltip("How dark to sink.")]
         [SerializeField] float dimLevel = 0.05f;
         [SerializeField] float fadeToBlackSeconds = 1.5f;
-        [Tooltip("全黑停多久再进 3D（秒）。")]
+        [Tooltip("How long (s) to hold full black before entering 3D.")]
         [SerializeField] float blackSeconds = 10f;
 
         bool walking, broken;
         int lastFrame = -1;
 
-        public static event Action<int> CrackAdvanced;   // 裂纹帧号
+        public static event Action<int> CrackAdvanced;   // crack frame number
         public static event Action Shattered;
-        /// <summary>碎片飞完、屋里熄灯的那一刻（声音可以在这里停掉飞船低鸣等）。</summary>
+        /// <summary>The moment the shards finish and the room lights go out (sound can stop the ship hum etc. here).</summary>
         public static event Action LightsOut;
 
         /// <summary>
-        /// 调试（F 快进到 2D 结尾时）：不等对话、不等走路，直接让主角贴着玻璃自动走进去 → 碎裂 → 熄灯 → 黑屏 → 3D。
+        /// Debug (when F fast-forwards to the end of 2D): skip the dialogue and the walk; the protagonist auto-walks straight into the glass → shatter → lights out → black → 3D.
         /// </summary>
         public void ForceEnding()
         {
@@ -69,7 +69,7 @@ namespace EMET
             BeginWalk();
         }
 
-        /// <summary>只剩下一条了：失控，慢慢走向玻璃。</summary>
+        /// <summary>Only one left: control is lost and he walks slowly to the glass.</summary>
         public void BeginWalk()
         {
             if (walking) return;
@@ -96,11 +96,11 @@ namespace EMET
 
         IEnumerator Shatter()
         {
-            // E 一定要先淡完（UNIT: MET），再碎：主角 3 秒内就走到玻璃时也一样
+            // The E must finish fading (UNIT: MET) before the shatter, even if the protagonist reaches the glass within 3 s
             while (EmetFade.Alpha > 0f) yield return null;
             Shattered?.Invoke();
             if (crackRenderer != null) crackRenderer.enabled = false;
-            if (player != null) player.GetComponent<SpriteRenderer>().enabled = false;   // 他穿过玻璃，走进星空
+            if (player != null) player.GetComponent<SpriteRenderer>().enabled = false;   // he passes through the glass, into the stars
             if (shardSprites != null && shardSprites.Length > 0)
             {
                 var origin = crackRenderer != null ? crackRenderer.transform.position : transform.position;
@@ -121,7 +121,7 @@ namespace EMET
             GameDirector.Instance?.SetPhase(GamePhase.Field);
             LightsOut?.Invoke();
 
-            // 灯闪两下熄灭：只剩星光
+            // Lights flicker twice and go out: only starlight remains
             if (screen == null) screen = FindFirstObjectByType<PixelZoomController>();
             if (screen != null)
             {
@@ -130,7 +130,7 @@ namespace EMET
                     screen.WorldBrightness = level;
                     for (float t = 0; t < seconds; t += Time.unscaledDeltaTime) yield return null;
                 }
-                // 慢慢拖到很暗（越到后面越慢）
+                // Slowly sink to very dark (slower and slower)
                 for (float t = 0; t < dimSeconds; t += Time.unscaledDeltaTime)
                 {
                     float u = t / dimSeconds;
@@ -139,7 +139,7 @@ namespace EMET
                 }
                 screen.WorldBrightness = dimLevel;
             }
-            // 淡到全黑，黑 10 秒，再加载 3D（3D 自己从黑开始醒来）
+            // Fade to full black, hold 10 s, then load 3D (3D wakes up from black on its own)
             SceneLoader.Load(nextScene, fadeOut: fadeToBlackSeconds, hold: 0f, fadeIn: 0.2f, blackBeforeLoad: blackSeconds);
         }
     }

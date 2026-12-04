@@ -1,8 +1,8 @@
-// 阶段五：疑虑（1:35–1:48）。情报 10 之后的 13 分钟，分五段。
-// 博士开始说出只有主角才知道的话；主角连 "Adam" 都说不出口了。
-// doubt_final 最后一句结束 → InputGate = AutoWalk，走向玻璃（GlassWall 监听此 knot 结束）。
+// Phase 5: Doubt (1:35–1:48). The 13 minutes after letter 10, in five parts.
+// The doctor starts saying things only the protagonist could know; the protagonist can no longer even say "Adam".
+// When the last line of doubt_final ends → InputGate = AutoWalk, walking to the glass (GlassWall listens for this knot to finish).
 
-// 时间轴 1:37
+// Timeline 1:37
 == doubt_01 ==
 //中 博士，你还记得我们第一次见面吗？
 Doctor, do you remember the first time we met? #speaker:player
@@ -22,7 +22,7 @@ You're only afraid of being alone. Afraid that this much solitude would destroy 
 Six thousand years, my child. No one walks six thousand years alone. So you kept a little of me for yourself. #speaker:doctor
 -> DONE
 
-// 时间轴 1:40
+// Timeline 1:40
 == doubt_02 ==
 //中 我刚才想起一件事。我从来没有吃过东西。
 I just realised something. I have never eaten. #speaker:player
@@ -38,7 +38,7 @@ I'm... I'm A... #speaker:player #pause:2
 ...I can't remember it. #speaker:player
 -> DONE
 
-// 时间轴 1:43
+// Timeline 1:43
 == doubt_03 ==
 //中 镜子里那个人，我已经不认识了。
 The man in the mirror is no one I know. #speaker:player
@@ -62,7 +62,7 @@ My books. Ruth's worrying. My son's face. You are stitched together out of other
 But you carried them, and so they became you. Memory doesn't ask where it came from, my child. It only makes a man into someone else. #speaker:doctor
 -> DONE
 
-// 时间轴 1:45:30
+// Timeline 1:45:30
 == doubt_04 ==
 //中 前面还有多远？
 How much further? #speaker:player
@@ -86,7 +86,7 @@ When you no longer remember even this, the world will come away in layers. First
 In the end there will only be footsteps. Because walking is what you remember best. #speaker:doctor
 -> DONE
 
-// 时间轴 1:48。全剧关键一拍。
+// Timeline 1:48. The key beat of the whole game.
 == doubt_final ==
 //中 博士，我是谁？
 Doctor, who am I? #speaker:player

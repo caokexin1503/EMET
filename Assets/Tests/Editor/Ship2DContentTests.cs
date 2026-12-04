@@ -9,7 +9,7 @@ using Object = UnityEngine.Object;
 
 namespace EMET.Tests
 {
-    /// <summary>2D 段内容与接线：所有 knot 都在、信件四种样式都接上、对话气泡 / 博士 / 声音 / 裂缝都在场景里。</summary>
+    /// <summary>2D content and wiring: every knot present, all four letter styles wired, dialogue bubbles / doctor / sound / cracks in the scene.</summary>
     public class Ship2DContentTests
     {
         const string InkJsonPath = "Assets/Ink/main.json";
@@ -20,7 +20,7 @@ namespace EMET.Tests
         public void Load()
         {
             json = AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath);
-            Assert.IsNotNull(json, "Ink 未编译：" + InkJsonPath);
+            Assert.IsNotNull(json, "Ink not compiled: " + InkJsonPath);
             story = new Story(json.text);
         }
 
@@ -34,7 +34,7 @@ namespace EMET.Tests
                          AmbientLines.DontLookBackKnot, AmbientLines.IdleReturnKnot, DoctorFollower.TalkKnot,
                          GlassWall.GazeKnot, GlassWall.DoubtFinalKnot, "bookshelf", "screen_notice", PlaytimeHUD.HintKnot,
                      })
-                Assert.IsTrue(HasKnot(k), "缺少 knot " + k);
+                Assert.IsTrue(HasKnot(k), "Missing knot " + k);
         }
 
         [Test]
@@ -113,13 +113,13 @@ namespace EMET.Tests
             Wired(One<DialogueRunner>(), "inkJson", "text", "bubble", "worldCamera", "uiCanvas", "playerHead", "doctorHead", "bubbleBackground");
             var doctor = One<DoctorFollower>();
             Wired(doctor, "player", "spriteRenderer", "promptAnchor");
-            Assert.IsNotNull(doctor.GetComponent<Collider2D>(), "博士需要触发区才能按 E 说话");
+            Assert.IsNotNull(doctor.GetComponent<Collider2D>(), "The doctor needs a trigger area to talk with E");
             Wired(One<AmbientLines>(), "player");
             Wired(One<AudioDirector>(), "player");
             Wired(One<FrameCrackOverlay>(), "mask", "edge");
             Wired(One<PlaytimeHUD>(), "inkJson", "counter", "hint");
             Wired(One<Interactor>(), "letters", "prompt", "animator");
-            Assert.GreaterOrEqual(Object.FindObjectsByType<InkInteractable>(FindObjectsSortMode.None).Length, 6, "拉远后左边应露出更多书架");
+            Assert.GreaterOrEqual(Object.FindObjectsByType<InkInteractable>(FindObjectsSortMode.None).Length, 6, "Zooming out should reveal more bookshelves on the left");
         }
     }
 }

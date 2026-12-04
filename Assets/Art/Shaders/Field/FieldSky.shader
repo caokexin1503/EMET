@@ -1,5 +1,5 @@
-// Field3D 天空盒：按视线仰角两色渐变（线性空间）。sin(仰角) = 0 为地平线色，= 0.45（约 27°）为天顶色，
-// 以上保持天顶色、地平线以下保持地平线色。颜色是全局参数（FieldAtmosphere）。
+// Field3D skybox: two-color gradient by view elevation (linear space). Horizon color at sin(elevation) = 0, zenith color at 0.45 (about 27°);
+// zenith color above that, horizon color below the horizon. Colors are global parameters (FieldAtmosphere).
 Shader "EMET/FieldSky"
 {
     SubShader

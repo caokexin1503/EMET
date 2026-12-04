@@ -5,10 +5,10 @@ using UnityEngine.UI;
 namespace EMET
 {
     /// <summary>
-    /// 画框裂缝（剧情总纲·第 5 次拉远时露出画框外的“裂缝”）。
-    /// 叠在放大后的世界画面上、UI 下面；1x 档时 1 美术像素 = 1 参考像素，所以 1920×1080 的遮罩正好铺满。
-    /// 三个生长阶段：第 5 次拉远（1:25）→ 阶段五疑虑（1:35）→ 走向玻璃。
-    /// 遮罩（白 = 裂缝内部）染成虚空色，裂缝边缘的亮线叠在上面。
+    /// Frame cracks (Story Outline: the 5th zoom-out reveals "cracks" beyond the frame).
+    /// Overlaid on the upscaled world image, below the UI; at 1x one art pixel = one reference pixel, so the 1920×1080 mask fills the screen exactly.
+    /// Three growth stages: 5th zoom-out (1:25) → Phase 5 doubt (1:35) → walking to the glass.
+    /// The mask (white = inside the crack) is tinted void color, with bright lines along the crack edges on top.
     /// </summary>
     public class FrameCrackOverlay : MonoBehaviour
     {
@@ -17,9 +17,9 @@ namespace EMET
         [SerializeField] Sprite[] maskStages = new Sprite[3];
         [SerializeField] Sprite[] edgeStages = new Sprite[3];
         [SerializeField] Color voidColor = new Color32(7, 6, 13, 255);
-        [SerializeField] float zoomTransitionDelay = 3f;   // 等拉远过渡结束再裂
+        [SerializeField] float zoomTransitionDelay = 3f;   // wait for the zoom transition to finish before cracking
         [SerializeField] float fadeTime = 1.5f;
-        [Tooltip("PhilC 2026-12-04：后期画面上像触手一样的裂缝先不要。关着时裂缝不出现（代码和美术都留着）。")]
+        [Tooltip("PhilC 2026-12-04: no tentacle-like cracks on screen late in the game for now. While off, the cracks never appear (code and art are kept).")]
         [SerializeField] bool show = false;
 
         int stage = -1;
@@ -57,7 +57,7 @@ namespace EMET
         public void Grow(int s)
         {
             if (!show) return;
-            // 跳过的阶段也补上（调试跳转直接到阶段五时）
+            // Catch up on skipped stages too (when debug jumps straight to Phase 5)
             if (s <= stage || maskStages == null || maskStages.Length == 0) return;
             stage = Mathf.Min(s, maskStages.Length - 1);
             StopAllCoroutines();
@@ -71,7 +71,7 @@ namespace EMET
             bool first = mask != null && mask.sprite == null;
             if (mask != null && m != null) mask.sprite = m;
             if (edge != null && e != null) edge.sprite = e;
-            float from = first ? 0f : 1f;   // 已经可见时直接换下一阶段，裂缝“长出来”
+            float from = first ? 0f : 1f;   // already visible: switch straight to the next stage so the crack "grows"
             for (float t = 0; t < fadeTime; t += Time.unscaledDeltaTime)
             {
                 SetAlpha(Mathf.Lerp(from, 1f, t / fadeTime));

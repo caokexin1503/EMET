@@ -1,5 +1,5 @@
-// 镜子特写“对焦”用的 UI 马赛克：_Block = 一格多少个纹理像素（1 = 原样）。
-// 其余和 UI/Default 一样（支持 RectMask2D 裁剪、CanvasGroup 透明度、模板遮罩）。
+// UI mosaic for the mirror close-up "focus": _Block = texels per cell (1 = unchanged).
+// Otherwise identical to UI/Default (supports RectMask2D clipping, CanvasGroup alpha, stencil masks).
 Shader "EMET/UIMosaic"
 {
     Properties

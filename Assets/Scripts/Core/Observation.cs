@@ -3,20 +3,20 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// “观测值”0–1：唯心主题在程序里的落点。有输入时趋向 1，长时间不动时趋向 0.3。
-    /// 驱动星空速度、博士不透明度和环境音量。
+    /// The "observation" value, 0–1: where the idealism theme lands in code. Tends toward 1 with input and toward 0.3 after a long idle.
+    /// Drives starfield speed, doctor opacity and ambience volume.
     /// </summary>
     public class Observation : MonoBehaviour
     {
         public static float Value { get; private set; } = 1f;
         public static float IdleTime { get; private set; }
 
-        [SerializeField] float idleThreshold = 20f;  // 超过 20 秒开始下降
-        [SerializeField] float idleFloorAt = 60f;    // 60 秒时降到底
+        [SerializeField] float idleThreshold = 20f;  // starts dropping after 20 s
+        [SerializeField] float idleFloorAt = 60f;    // reaches the floor at 60 s
         [SerializeField] float floor = 0.3f;
         [SerializeField] float recoverSpeed = 2f;
 
-        /// <summary>任何输入调用一次。</summary>
+        /// <summary>Call once on any input.</summary>
         public static void NotifyInput() => IdleTime = 0f;
 
         void Update()

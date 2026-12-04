@@ -10,8 +10,8 @@ using UnityEngine.UI;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// Field3D（风格 B「像素黄昏」，《ArtPipeline》2.7.1）：材质、4 种 40 m 地块 Prefab、场景。
-    /// 由 EMET/Setup Project、EMET/Rebuild Scenes 调用。
+    /// Field3D (style B "Pixel Dusk", ArtPipeline 2.7.1): materials, four 40 m chunk prefabs, the scene.
+    /// Called by EMET/Setup Project and EMET/Rebuild Scenes.
     /// </summary>
     public static partial class EMETProjectSetup
     {
@@ -38,7 +38,7 @@ namespace EMET.EditorTools
         static Mesh ModelMesh(string file, string mesh) =>
             AssetDatabase.LoadAllAssetsAtPath(ModelDir + file + ".fbx").OfType<Mesh>().FirstOrDefault(m => m.name == mesh);
 
-        /// <summary>放一个 FBX 实例，所有子网格都换成 solid 材质（颜色来自 FBX 顶点色）。</summary>
+        /// <summary>Place an FBX instance and switch every submesh to the solid material (color comes from FBX vertex colors).</summary>
         static GameObject Place(Transform parent, string model, Vector3 pos, Material solid, float yaw = 0f, Vector3? scale = null)
         {
             var src = Model(model);
@@ -54,7 +54,7 @@ namespace EMET.EditorTools
             return go;
         }
 
-        /// <summary>一块 40 m 地块（z 0–40）：3 块地面、4 段公路、1 根电线杆 + 到下一块的电线，外加按类型的可摆放物。</summary>
+        /// <summary>One 40 m chunk (z 0–40): 3 ground tiles, 4 road segments, 1 utility pole + wires to the next chunk, plus placeables by type.</summary>
         static GameObject BuildChunkPrefab(string name, Material solid, int kind)
         {
             Directory.CreateDirectory(ChunkDir);
@@ -65,7 +65,7 @@ namespace EMET.EditorTools
                 foreach (int x in new[] { -40, 0, 40 }) Place(root.transform, "Ground_Tile", new Vector3(x, 0, 20), solid);
                 for (int i = 0; i < 4; i++) Place(root.transform, "Road_Segment", new Vector3(0, 0, 5 + 10 * i), solid);
                 Place(root.transform, "Pole_Utility", new Vector3(4.6f, 0, 0), solid);
-                // 电线跨度 32 m 的模型拉到 40 m，接到下一块的电线杆
+                // The 32 m wire span model is stretched to 40 m to reach the next chunk's pole
                 Place(root.transform, "Pole_WireSpan", new Vector3(4.6f, 0, 0), solid, 0, new Vector3(1, 1, FieldChunk.Length / 32f));
             }
 
@@ -104,7 +104,7 @@ namespace EMET.EditorTools
             return prefab;
         }
 
-        /// <summary>只重建 Field3D 并打开它（编辑器开着时也能用；不动 Boot / Ship2D）。</summary>
+        /// <summary>Rebuild and open only Field3D (works while the editor is open; leaves Boot / Ship2D alone).</summary>
         [MenuItem("EMET/Build Field3D Scene")]
         public static void BuildField3DScene()
         {
@@ -115,13 +115,13 @@ namespace EMET.EditorTools
             const string path = "Assets/Scenes/Field3D.unity";
             UnityEditor.SceneManagement.EditorSceneManager.SaveScene(UnityEngine.SceneManagement.SceneManager.GetActiveScene(), path);
             AssetDatabase.SaveAssets();
-            Debug.Log("[Field] Built and opened " + path + " — press Play (F1 panel: 起始秒 20 skips the rules).");
+            Debug.Log("[Field] Built and opened " + path + " — press Play (F1 panel: start at 20 s skips the rules).");
         }
 
-        // ================= Field3D 场景 =================
+        // ================= Field3D scene =================
         static void BuildField3D(InputActionAsset actions)
         {
-            // --- 材质 ---
+            // --- Materials ---
             var solid = FieldMaterial("Field_Solid", "EMET/FieldLit", m =>
             {
                 m.SetColor("_BaseColor", Color.white); m.SetFloat("_UseVertexColor", 1); m.SetFloat("_Cull", (float)CullMode.Back);
@@ -139,7 +139,7 @@ namespace EMET.EditorTools
             var skyMat = FieldMaterial("Field_Sky", "EMET/FieldSky", m => { });
             var paletteMat = FieldMaterial("Field_PaletteDither", "Hidden/EMET/PaletteDither", m => m.SetFloat("_DitherAmount", 22f));
 
-            // --- 地块 Prefab：0 麦田 / 1 麦田夹废墟 / 2 废墟街道 / 3 悬浮碎块 ---
+            // --- Chunk prefabs: 0 wheat field / 1 field with ruins / 2 ruined street / 3 floating debris ---
             var chunks = new Object[]
             {
                 BuildChunkPrefab("Chunk_0_Wheat", solid, 0),
@@ -148,24 +148,24 @@ namespace EMET.EditorTools
                 BuildChunkPrefab("Chunk_3_Floating", solid, 3),
             };
 
-            // --- 系统 ---
+            // --- Systems ---
             var systems = new GameObject("[Systems]");
             var gate = Child<InputGate>(systems, "InputGate");
             Set(gate, "actions", actions);
             var atmosphere = Child<FieldAtmosphere>(systems, "FieldAtmosphere");
 
-            // --- 太阳：仰角 7°，方位从“沿公路向前”往右 25°（逆光），#ffce99 ---
-            var sunDir = Quaternion.Euler(-7f, 25f, 0f) * Vector3.forward;   // 指向太阳
+            // --- Sun: elevation 7°, azimuth 25° right of "straight ahead along the road" (backlit), #ffce99 ---
+            var sunDir = Quaternion.Euler(-7f, 25f, 0f) * Vector3.forward;   // points toward the sun
             var lightGo = new GameObject("Sun");
             lightGo.transform.rotation = Quaternion.LookRotation(-sunDir);
             var light = lightGo.AddComponent<Light>();
             light.type = LightType.Directional;
-            light.color = Srgb("#ffce99").gamma;   // Light.color 填 sRGB 颜色
+            light.color = Srgb("#ffce99").gamma;   // Light.color takes an sRGB color
             light.intensity = 1.8f;
             light.shadows = LightShadows.Soft;
             lightGo.AddComponent<UniversalAdditionalLightData>();
 
-            // --- 第一人称 ---
+            // --- First person ---
             var runnerGo = new GameObject("Runner");
             var cam = MakeCamera("FirstPersonCamera", orthographic: false, rendererIndex: 1);
             cam.transform.SetParent(runnerGo.transform, false);
@@ -208,7 +208,7 @@ namespace EMET.EditorTools
             Set(director, "wheat", wheat);
             Set(director, "farGround", farGround);
 
-            // --- 像素输出：480×270 → EMET 24 + Bayer → Point 放大 ---
+            // --- Pixel output: 480×270 → EMET 24 + Bayer → Point upscale ---
             var screen = MakeCanvas("ScreenOutput", sortingOrder: -100);
             var raw = new GameObject("FieldRT", typeof(RectTransform)).AddComponent<RawImage>();
             raw.transform.SetParent(screen.transform, false);
@@ -222,7 +222,7 @@ namespace EMET.EditorTools
             AddFieldOverlays(director);
             MakeEventSystem();
 
-            // --- 环境：天空盒 = 渐变；不用 Unity 自带雾（它会雾掉天空），雾在 FieldLit 里 ---
+            // --- Environment: skybox = gradient; no built-in Unity fog (it fogs the sky); fog lives in FieldLit ---
             RenderSettings.fog = false;
             RenderSettings.skybox = skyMat;
             RenderSettings.ambientMode = AmbientMode.Flat;

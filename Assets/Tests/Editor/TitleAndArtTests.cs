@@ -7,7 +7,7 @@ using UnityEngine;
 
 namespace EMET.Tests
 {
-    /// <summary>像素字、开始界面与美术接入的检查。</summary>
+    /// <summary>Checks for the pixel font, the title screen and art integration.</summary>
     public class TitleAndArtTests
     {
         [Test]

@@ -6,8 +6,8 @@ using UnityEngine.UI;
 namespace EMET.UI
 {
     /// <summary>
-    /// 无暂停（技术总纲·无暂停、无存档）：Esc 只弹一个“退出？”确认，游戏继续进行。
-    /// 4 秒内再按一次 Esc 就退出，退出即丢失进度；不按就自己消失。所有场景通用，启动时自动挂上。
+    /// No pause (Technical Design · no pause, no saves): Esc only shows a "Quit?" confirmation and the game keeps running.
+    /// Esc again within 4 s quits, and quitting loses progress; otherwise it disappears on its own. Shared by all scenes and attached automatically at startup.
     /// </summary>
     public class QuitPrompt : MonoBehaviour
     {

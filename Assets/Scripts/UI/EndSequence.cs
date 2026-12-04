@@ -4,8 +4,8 @@ using UnityEngine;
 namespace EMET.UI
 {
     /// <summary>
-    /// 结尾序列（技术总纲·结尾序列）：全黑 2 秒 → 等宽字逐字打出 mov → 光标闪烁 3 次后停住
-    /// → 写入通关标记 → 回到标题（[E] 键帽已经不在，只剩 MET）。没有 The End。
+    /// Ending sequence (Technical Design · ending sequence): 2 s of black → "mov" typed in the monospaced font → cursor blinks 3 times and stops
+    /// → write the completion flag → back to the title (the [E] keycap is gone, only MET remains). No "The End".
     /// </summary>
     public class EndSequence : MonoBehaviour
     {

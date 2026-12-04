@@ -6,37 +6,37 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 一种信件样式的全屏面板（场景里每种样式一个，平时隐藏）。
-    /// 抬头：NOD ARCHIVE · YEAR {shipYear} · UNIT: EMET —— E 用 TMP 的 &lt;alpha&gt; 单独控制，
-    /// 失控时随 EmetFade 淡出，只剩 UNIT: MET。正文从 Ink knot letter_NN 读出。
-    /// 样式差异（总纲·信件样式）：
-    ///   系统日志 1–3：黑底绿字，打字机出现
-    ///   档案报告 4–6：纸张底纹、编号、印章
-    ///   手写稿 7–9：手写感（占位：斜体 + 微倾），保留 &lt;s&gt; 删除线，后面的信越往后越重
-    ///   乱码 10：字符随机替换 + 抖动，年份无法读（只改显示，不改 Ink 原文）
+    /// Full-screen panel for one letter style (one per style in the scene, hidden by default).
+    /// Header: NOD ARCHIVE · YEAR {shipYear} · UNIT: EMET — the E is controlled separately with TMP's &lt;alpha&gt;,
+    /// and fades with EmetFade when control is lost, leaving UNIT: MET. The body is read from Ink knot letter_NN.
+    /// Style differences (Story Outline · letter styles):
+    ///   System log 1–3: green on black, typed in
+    ///   Archive report 4–6: paper texture, reference number, stamp
+    ///   Manuscript 7–9: handwritten feel (placeholder: italic + slight slant), keeps &lt;s&gt; strikethrough, heavier with each later letter
+    ///   Garbled 10: random character substitution + jitter, unreadable year (display only; the Ink source is untouched)
     /// </summary>
     public class LetterView : MonoBehaviour
     {
         [SerializeField] LetterStyle style;
         [SerializeField] TMP_Text header;
         [SerializeField] TMP_Text body;
-        [SerializeField] TMP_Text footer;        // “[E] close” 提示，可空
-        [Tooltip("打字机速度（字/秒），0 = 直接显示全文。")]
+        [SerializeField] TMP_Text footer;        // "[E] close" prompt, optional
+        [Tooltip("Typewriter speed (characters/s); 0 = show the full text at once.")]
         [SerializeField] float charsPerSecond = 0f;
-        [Tooltip("每帧替换的字符比例（情报 10）。")]
+        [Tooltip("Share of characters replaced per frame (letter 10).")]
         [SerializeField, Range(0f, 0.5f)] float corruptRatio = 0f;
-        [Tooltip("正文抖动幅度（参考像素，情报 10）。")]
+        [Tooltip("Body jitter amplitude (reference pixels, letter 10).")]
         [SerializeField] float jitter = 0f;
-        [Tooltip("手写稿每封递增的倾斜角（度）。")]
+        [Tooltip("Slant added per manuscript letter (degrees).")]
         [SerializeField] float tiltPerLetter = 0f;
 
         public LetterStyle Style => style;
         public bool IsOpen => gameObject.activeSelf;
 
-        /// <summary>系统日志打字时每个可见字符一次（音效用）。</summary>
+        /// <summary>Fired once per visible character while a system log types (for sound).</summary>
         public static event System.Action CharTyped;
 
-        const string Glyphs = "#%&@$*+=?!/\\|01";   // 不含 < >，以免被当成富文本标签
+        const string Glyphs = "#%&@$*+=?!/\\|01";   // no < or >, so they aren't parsed as rich-text tags
         string source;
         string headerPrefix;
         int number;
@@ -85,7 +85,7 @@ namespace EMET
 
         public void Hide() => gameObject.SetActive(false);
 
-        /// <summary>第 10 封：年份是一串无法读的字符，长度和真实年份差不多。</summary>
+        /// <summary>Letter 10: the year is a string of unreadable characters about as long as the real year.</summary>
         static string UnreadableYear(int year)
         {
             var sb = new StringBuilder();
@@ -97,7 +97,7 @@ namespace EMET
         void RefreshHeader()
         {
             if (header == null) return;
-            // E 单独透明度：<alpha=#xx>E<alpha=#FF>MET
+            // Separate alpha for the E: <alpha=#xx>E<alpha=#FF>MET
             int a = Mathf.Clamp(Mathf.RoundToInt(EmetFade.Alpha * 255f), 0, 255);
             header.text = $"{headerPrefix}<alpha=#{a:X2}>E<alpha=#FF>MET";
         }
@@ -124,7 +124,7 @@ namespace EMET
                 corruptTimer -= Time.unscaledDeltaTime;
                 if (corruptTimer <= 0f)
                 {
-                    corruptTimer = 0.08f;   // 约 12 次/秒，像素游戏里每帧都换太晃
+                    corruptTimer = 0.08f;   // about 12 times/s; changing every frame is too jittery in a pixel game
                     body.text = Corrupt(source, corruptRatio);
                 }
             }
@@ -136,7 +136,7 @@ namespace EMET
             }
         }
 
-        /// <summary>替换部分字符，跳过 TMP 富文本标签和空白。</summary>
+        /// <summary>Replace some characters, skipping TMP rich-text tags and whitespace.</summary>
         static string Corrupt(string s, float ratio)
         {
             var chars = s.ToCharArray();

@@ -6,18 +6,18 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 左上角计时：显示已游玩秒数（1 秒 = 1 飞船年）。
-    /// - 时间轴事件 ShowYearHint：从 Ink knot hint_year 读出提示文字，显示几秒后淡出，此后计时旁边常驻 YEAR。
-    /// - 对话行带 #show_year（主角怀疑博士时）：在提示位闪出当前年份。
-    /// 用自己的 Story 实例读 Ink，不打断正在播放的对话。
+    /// Top-left timer: shows seconds played (1 second = 1 ship year).
+    /// - Timeline event ShowYearHint: reads the hint text from the Ink knot hint_year, shows it for a few seconds then fades; afterwards YEAR stays beside the timer.
+    /// - Dialogue lines tagged #show_year (when the protagonist doubts the doctor): flash the current year in the hint spot.
+    /// Reads Ink with its own Story instance so it never interrupts dialogue that is playing.
     /// </summary>
     public class PlaytimeHUD : MonoBehaviour
     {
         public const string HintKnot = "hint_year";
 
-        [SerializeField] TextAsset inkJson;   // 与 DialogueRunner 同一份 main.json
-        [SerializeField] TMP_Text counter;    // 左上角计时
-        [SerializeField] TMP_Text hint;       // 计时下方的提示
+        [SerializeField] TextAsset inkJson;   // the same main.json as DialogueRunner
+        [SerializeField] TMP_Text counter;    // top-left timer
+        [SerializeField] TMP_Text hint;       // hint below the timer
         [SerializeField] float hintSeconds = 6f;
         [SerializeField] float yearFlashSeconds = 4f;
         [SerializeField] float fadeTime = 1f;

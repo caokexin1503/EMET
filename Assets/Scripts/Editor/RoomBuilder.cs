@@ -6,22 +6,22 @@ using UnityEngine.Tilemaps;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// 书房：S01（320×180）居中，外面按美术线程的 mockup_1920x1080 规则用拼块铺满 1x 档的 1920×1080：
-    ///   墙板铺满地板线以上；S01 窗框右侧向右、向上续窗格（5px 窗棂，横向周期 48、纵向 96）；
-    ///   窗边立柱向上延伸；书架模块从 S01 书柜左缘向左、从地板线向上铺（远处、高处混入破旧版）；
-    ///   地板向左右延伸；地板以下是船体带（梁 → 铆接钢板 → 深处 + 肋骨）。
-    /// 坐标：S01 左上角在世界 (S01Left, S01Top)，地板线（S01 第 146 行）在世界 y = 0。
-    /// 1x 档画布在 S01 坐标里是 x ∈ [-800, 1120)，y ∈ [-640, 440)（与 mockup_1920x1080 相同）。
+    /// The study: S01 (320×180) centered; around it, tiles fill the 1x level's 1920×1080 following the art thread's mockup_1920x1080 rules:
+    ///   wall panels above the floor line; window panes continue right and up from S01's window frame (5px mullions, horizontal period 48, vertical 96);
+    ///   the window jamb extends upward; bookshelf modules run left from S01's bookcase edge and up from the floor line (worn versions mixed in far away and high up);
+    ///   the floor extends left and right; below the floor is the hull band (beam → riveted plates → depths + ribs).
+    /// Coordinates: S01's top-left corner is at world (S01Left, S01Top); the floor line (S01 row 146) is at world y = 0.
+    /// In S01 coordinates the 1x canvas is x ∈ [-800, 1120), y ∈ [-640, 440) (same as mockup_1920x1080).
     /// </summary>
     public static class RoomBuilder
     {
         public const int PPU = 16;
-        public const int FloorRow = 146;                     // S01 地板线
-        public const float S01Left = -10f;                   // 世界单位
+        public const int FloorRow = 146;                     // S01 floor line
+        public const float S01Left = -10f;                   // world units
         public const float S01Top = FloorRow / (float)PPU;   // 9.125
         public const int CanvasLeft = -800, CanvasRight = 1120, CanvasTop = -640, CanvasBottom = 440;
 
-        /// <summary>S01 像素坐标（左上原点、y 向下）→ 世界坐标。</summary>
+        /// <summary>S01 pixel coordinates (top-left origin, y down) → world coordinates.</summary>
         public static Vector2 World(float x, float yDown) => new Vector2(S01Left + x / PPU, S01Top - yDown / PPU);
 
         public static Rect CanvasWorld => Rect.MinMaxRect(
@@ -29,7 +29,7 @@ namespace EMET.EditorTools
 
         static readonly string[] ShelfIds = { "01", "02", "03", "04", "05", "06", "07", "08", "09", "10", "11" };
         static readonly string[] WornIds = { "01", "02", "03", "04" };
-        static readonly HashSet<string> FloorOnly = new HashSet<string> { "09", "10" };   // 梯子、柜门只放在地面一行
+        static readonly HashSet<string> FloorOnly = new HashSet<string> { "09", "10" };   // ladder and cabinet doors only on the floor row
         static readonly Dictionary<string, float> Weight = new Dictionary<string, float>
         { ["01"] = 3, ["04"] = 3, ["06"] = 2.5f, ["11"] = 2.5f, ["03"] = 2, ["02"] = 2, ["07"] = 1.5f, ["08"] = 1.5f, ["05"] = 1, ["09"] = 2, ["10"] = 2 };
 
@@ -38,7 +38,7 @@ namespace EMET.EditorTools
             var root = new GameObject("Room");
             root.transform.SetParent(parent, false);
 
-            // S01 本体（轴心左上角）
+            // S01 itself (pivot top-left)
             var study = new GameObject("S01_Study").AddComponent<SpriteRenderer>();
             study.transform.SetParent(root.transform, false);
             study.transform.position = World(0, 0);
@@ -46,15 +46,15 @@ namespace EMET.EditorTools
             study.sortingLayerName = "RoomWall";
             study.sortingOrder = 0;
 
-            // 16px 网格，原点 = S01 左上角
+            // 16px grid, origin = S01 top-left
             var grid = MakeGrid(root.transform, "Grid16", World(0, 0), new Vector3(1, 1, 0));
             var wall = MakeTilemap(grid, "Wall", -20);
             var window = MakeTilemap(grid, "Window", -15);
-            // 地板 / 船体：网格下移 4px，让第 148 行落在格线上
+            // Floor / hull: grid shifted down 4px so row 148 lands on a grid line
             var gridLow = MakeGrid(root.transform, "Grid16_Floor", World(0, 148), new Vector3(1, 1, 0));
             var floor = MakeTilemap(gridLow, "Floor", -5);
-            var hull = MakeTilemap(gridLow, "Hull", 5);          // 盖住 S01 底部 16 行空白
-            // 书架：48×64 一格，原点 = 第一格书架左下角（S01 x=72, y=146）
+            var hull = MakeTilemap(gridLow, "Hull", 5);          // covers the blank bottom 16 rows of S01
+            // Bookshelves: one 48×64 cell, origin = bottom-left of the first shelf cell (S01 x=72, y=146)
             var gridShelf = MakeGrid(root.transform, "Grid48x64_Shelves", World(72, FloorRow), new Vector3(3, 4, 0));
             var shelves = MakeTilemap(gridShelf, "Bookshelves", -10);
 
@@ -82,7 +82,7 @@ namespace EMET.EditorTools
             var go = new GameObject(name);
             go.transform.SetParent(grid.transform, false);
             var tm = go.AddComponent<Tilemap>();
-            tm.tileAnchor = Vector3.zero;                    // 精灵轴心在左下角
+            tm.tileAnchor = Vector3.zero;                    // sprite pivot at the bottom-left
             var r = go.AddComponent<TilemapRenderer>();
             r.sortingLayerName = "RoomWall";
             r.sortingOrder = order;
@@ -90,7 +90,7 @@ namespace EMET.EditorTools
             return tm;
         }
 
-        // 格子 (tx, ty)：S01 坐标里左上角在 (tx*16, ty*16) 的那一格 → Unity 格子 (tx, -ty-1)
+        // Cell (tx, ty): the cell whose top-left is at (tx*16, ty*16) in S01 coordinates → Unity cell (tx, -ty-1)
         static Vector3Int Cell(int tx, int ty) => new Vector3Int(tx, -ty - 1, 0);
 
         static void PaintWall(Tilemap tm)
@@ -100,7 +100,7 @@ namespace EMET.EditorTools
             for (int ty = CanvasTop / PPU; ty * PPU < FloorRow; ty++)
                 for (int tx = CanvasLeft / PPU; tx < CanvasRight / PPU; tx++)
                 {
-                    // 窗户区域（立柱右边、窗台以上）留空：玻璃是透明的，后面要透出星空
+                    // Leave the window area (right of the jamb, above the sill) empty: the glass is transparent and the starfield shows through
                     if (tx * PPU >= 128 && ty * PPU < 144) continue;
                     tm.SetTile(Cell(tx, ty), walls[Mod(tx + ty, 2)] ?? walls[0]);
                 }
@@ -113,12 +113,12 @@ namespace EMET.EditorTools
             for (int ty = CanvasTop / PPU - 1; ty * PPU < 144; ty++)
                 for (int tx = 128 / PPU; tx < CanvasRight / PPU; tx++)
                 {
-                    if (tx < 320 / PPU && ty >= 0) continue;     // S01 自己画了
+                    if (tx < 320 / PPU && ty >= 0) continue;     // S01 draws this itself
                     tm.SetTile(Cell(tx, ty), WindowTile(tx, ty, seed));
                 }
         }
 
-        /// <summary>同 ArtSource/work/_scripts/win2.py tile_at：竖棂 x≡32 (mod 48)，横棂 y≡48 (mod 96)。</summary>
+        /// <summary>Same as tile_at in ArtSource/work/_scripts/win2.py: vertical mullions x≡32 (mod 48), horizontal y≡48 (mod 96).</summary>
         static Tile WindowTile(int tx, int ty, int seed)
         {
             bool v = Mod(tx * 16, 48) == 32, h = Mod(ty * 16, 96) == 48;
@@ -131,7 +131,7 @@ namespace EMET.EditorTools
             return EMETArtImport.LoadTile($"Tile_Window_glass_0{g}");
         }
 
-        /// <summary>同 tmock2.py shelf_layout：加权随机、横竖相邻不重复、约一半镜像、梯子/柜门只在地面行、远处混入破旧版。</summary>
+        /// <summary>Same as shelf_layout in tmock2.py: weighted random, no repeats among horizontal/vertical neighbours, about half mirrored, ladder/cabinet doors only on the floor row, worn versions mixed in far away.</summary>
         static void PaintShelves(Tilemap tm, int seed)
         {
             var r = new System.Random(seed);
@@ -164,14 +164,14 @@ namespace EMET.EditorTools
                     g[row, c] = k;
 
                     int x = 72 - 48 * c, yTop = FloorRow - 64 - 64 * row;
-                    if (yTop >= -8 && x >= 0) continue;           // S01 自己的书柜
+                    if (yTop >= -8 && x >= 0) continue;           // S01's own bookcase
                     var tile = EMETArtImport.LoadTile(k[0] == 'w' ? $"Tile_Bookshelf_Worn_{k.Substring(1)}" : $"Tile_Bookshelf_{k}");
                     if (tile == null) continue;
                     var cell = new Vector3Int(-c, row, 0);
                     tm.SetTile(cell, tile);
                     if (!FloorOnly.Contains(k) && r.NextDouble() < 0.5)
                     {
-                        // 镜像：以格子中线翻转（48px = 3 单位）
+                        // Mirroring: flip around the cell's center line (48px = 3 units)
                         tm.SetTransformMatrix(cell, Matrix4x4.TRS(new Vector3(3, 0, 0), Quaternion.identity, new Vector3(-1, 1, 1)));
                     }
                 }
@@ -204,7 +204,7 @@ namespace EMET.EditorTools
                     int i = tx - CanvasLeft / PPU;
                     Tile t;
                     if (j == 0) t = joist;
-                    else if (j <= 4) t = Mod(i + j, 2) == 0 ? p1 : p2;            // 错缝的 32px 钢板
+                    else if (j <= 4) t = Mod(i + j, 2) == 0 ? p1 : p2;            // staggered 32px steel plates
                     else if (j == 5) t = r.NextDouble() < 0.5 ? (Mod(i + j, 2) == 0 ? p1 : p2) : deep;
                     else t = Mod(i, 6) == 3 ? rib : deep;
                     tm.SetTile(new Vector3Int(tx, -2 - j, 0), t);
@@ -213,11 +213,11 @@ namespace EMET.EditorTools
 
         static void Strips(Transform root)
         {
-            // 窗边立柱向上（S01 x=118，宽 15）
+            // Window jamb upward (S01 x=118, width 15)
             Strip(root, "Ext_JambStrip", World(118, 0), new Vector2(15, -CanvasTop), -12);
-            // 窗台 + 踢脚向右（S01 第 143–147 行）
+            // Sill + skirting to the right (S01 rows 143–147)
             Strip(root, "Ext_Sill", World(320, 148), new Vector2(CanvasRight - 320, 5), -4);
-            // 地板线向左（S01 第 146–147 行）
+            // Floor line to the left (S01 rows 146–147)
             Strip(root, "Ext_FloorLine", World(CanvasLeft, 148), new Vector2(-CanvasLeft, 2), -4);
         }
 

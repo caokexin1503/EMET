@@ -5,20 +5,20 @@ using UnityEngine;
 namespace EMET
 {
     /// <summary>
-    /// 2D 段的声音（技术总纲·音频系统）。只订阅事件，不被别的系统调用。
-    ///   Music：时间轴 Music 事件（曲目名 + 淡入秒数）交叉淡入淡出，无缝循环。
-    ///   Ambience：飞船低鸣；音量和低通随“观测值”下降。
-    ///   Footsteps：木地板脚步，按主角速度定间隔。
-    ///   UI：信件提示音、失控时被吞掉的按键“咔嗒”、打字声。
-    ///   SFX：玻璃裂开与碎裂、博士消失、镜子里的呼吸声（触手状态）。
-    /// 没有放正式素材的槽位，运行时用程序合成的占位音（标注 PLACEHOLDER），放了素材就自动用素材。
+    /// Sound for the 2D section (Technical Design · audio system). Only subscribes to events; never called by other systems.
+    ///   Music: timeline Music events (track name + fade-in seconds), crossfaded, seamless loops.
+    ///   Ambience: ship hum; volume and low-pass drop with the "observation" value.
+    ///   Footsteps: wooden floor steps, spaced by the protagonist's speed.
+    ///   UI: letter chime, the swallowed key "click" when control is lost, typing.
+    ///   SFX: glass cracking and shattering, doctor vanishing, breathing in the mirror (tentacle state).
+    /// Slots without final assets use placeholder sounds synthesized at runtime (marked PLACEHOLDER); assigned assets are used automatically.
     /// </summary>
     public class AudioDirector : MonoBehaviour
     {
         [Serializable]
         public struct NamedClip { public string name; public AudioClip clip; }
 
-        [Header("正式素材（可空，空着就用合成占位音）")]
+        [Header("Final assets (optional; empty slots use synthesized placeholders)")]
         [SerializeField] List<NamedClip> music = new List<NamedClip>();  // ambient_gentle / ambient_sermon / ambient_fanatic / ambient_gloomy / doubt
         [SerializeField] AudioClip shipHum;
         [SerializeField] AudioClip[] footstepsWood = new AudioClip[0];
@@ -30,7 +30,7 @@ namespace EMET
         [SerializeField] AudioClip doctorVanish;
         [SerializeField] AudioClip breathing;
 
-        [Header("音量")]
+        [Header("Volume")]
         [SerializeField, Range(0, 1)] float musicVolume = 0.35f;
         [SerializeField, Range(0, 1)] float humVolume = 0.25f;
         [SerializeField, Range(0, 1)] float footstepVolume = 0.35f;
@@ -39,7 +39,7 @@ namespace EMET
         [SerializeField, Range(0, 1)] float sfxVolume = 0.7f;
 
         [SerializeField] PlayerController2D player;
-        [SerializeField] float stepInterval = 0.42f;   // 正常速度时的步频
+        [SerializeField] float stepInterval = 0.42f;   // step rate at normal speed
 
         AudioSource musicA, musicB, hum, steps, ui, sfx, breath;
         AudioLowPassFilter humLowPass;
@@ -102,7 +102,7 @@ namespace EMET
             Mirror.Closed -= OnMirrorClosed;
         }
 
-        // ---------------- 事件 ----------------
+        // ---------------- Events ----------------
         void OnMusic(string track, float fade)
         {
             var clip = FindMusic(track);
@@ -136,7 +136,7 @@ namespace EMET
 
         void OnMirrorOpened(int state)
         {
-            if (state != 5 || !MirrorCloseup.MutationsOn) return;   // 触手先不要，呼吸声跟着关
+            if (state != 5 || !MirrorCloseup.MutationsOn) return;   // tentacles off for now, breathing goes with them
             breath.clip = breathing != null ? breathing : Placeholder("breath", SynthBreath);
             breath.volume = sfxVolume * 0.5f;
             breath.Play();
@@ -149,7 +149,7 @@ namespace EMET
             float dt = Time.unscaledDeltaTime;
             typeCooldown -= dt;
 
-            // 音乐交叉淡入淡出
+            // Music crossfade
             if (fadeT < 1f)
             {
                 fadeT = Mathf.Min(1f, fadeT + dt / fadeDur);
@@ -160,12 +160,12 @@ namespace EMET
                 if (fadeT >= 1f) old.Stop();
             }
 
-            // 观测值：低鸣变轻、变闷
+            // Observation: the hum gets quieter and duller
             float obs = Observation.Value;
             hum.volume = humVolume * Mathf.Lerp(0.4f, 1f, obs);
             humLowPass.cutoffFrequency = Mathf.Lerp(600f, 5000f, obs);
 
-            // 脚步
+            // Footsteps
             if (player != null && player.Speed01 > 0.2f && player.GetComponent<SpriteRenderer>().enabled)
             {
                 stepTimer -= dt;
@@ -189,7 +189,7 @@ namespace EMET
             return Placeholder("music_" + track, () => SynthPad(track));
         }
 
-        // ---------------- PLACEHOLDER：程序合成 ----------------
+        // ---------------- PLACEHOLDER: procedural synthesis ----------------
         AudioClip Placeholder(string key, Func<AudioClip> make)
         {
             if (!generated.TryGetValue(key, out var c)) { c = make(); c.name = "PLACEHOLDER_" + key; generated[key] = c; }
@@ -208,20 +208,20 @@ namespace EMET
 
         static float Sin(float hz, float t) => Mathf.Sin(2f * Mathf.PI * hz * t);
 
-        /// <summary>低鸣：55 Hz 加泛音，周期正好整除长度，循环无缝。</summary>
+        /// <summary>Hum: 55 Hz plus overtones; periods divide the length exactly, so the loop is seamless.</summary>
         static AudioClip SynthHum(float len) => Make("hum", len, t =>
             (0.5f * Sin(55f, t) + 0.25f * Sin(110f, t) + 0.1f * Sin(165f, t)) * (0.8f + 0.2f * Sin(1f / len * 2f, t)) * 0.6f);
 
-        /// <summary>每种情绪一个和弦，慢起伏的正弦铺底。整数赫兹 + 16 秒长度保证无缝循环。</summary>
+        /// <summary>One chord per mood, a slowly swelling sine bed. Integer hertz + 16 s length guarantee a seamless loop.</summary>
         static AudioClip SynthPad(string track)
         {
             float[] chord = track switch
             {
-                "ambient_gentle" => new[] { 131f, 165f, 196f, 262f },   // C 大三
-                "ambient_sermon" => new[] { 131f, 175f, 196f, 262f },   // 挂四，像圣咏
-                "ambient_fanatic" => new[] { 139f, 175f, 208f, 277f },  // 升高半音，紧
-                "ambient_gloomy" => new[] { 110f, 131f, 165f, 220f },   // A 小三
-                "doubt" => new[] { 110f, 117f, 165f, 233f },            // 小二度摩擦
+                "ambient_gentle" => new[] { 131f, 165f, 196f, 262f },   // C major
+                "ambient_sermon" => new[] { 131f, 175f, 196f, 262f },   // sus4, like a chant
+                "ambient_fanatic" => new[] { 139f, 175f, 208f, 277f },  // a semitone up, tense
+                "ambient_gloomy" => new[] { 110f, 131f, 165f, 220f },   // A minor
+                "doubt" => new[] { 110f, 117f, 165f, 233f },            // minor-second friction
                 _ => new[] { 131f, 196f },
             };
             const float len = 16f;

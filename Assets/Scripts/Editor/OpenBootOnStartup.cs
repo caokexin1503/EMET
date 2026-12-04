@@ -5,8 +5,8 @@ using UnityEngine.SceneManagement;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// 打开项目时如果编辑器停在一个空的 Untitled 场景，就自动打开 Assets/Scenes/Boot.unity。
-    /// 每次编辑器会话只做一次；已经打开了别的场景就不动。
+    /// When the project opens and the editor is sitting on an empty Untitled scene, open Assets/Scenes/Boot.unity automatically.
+    /// Only once per editor session; does nothing if another scene is already open.
     /// </summary>
     [InitializeOnLoad]
     static class OpenBootOnStartup

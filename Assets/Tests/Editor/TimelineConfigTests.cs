@@ -6,7 +6,7 @@ using UnityEngine;
 
 namespace EMET.Tests
 {
-    /// <summary>技术总纲·自动测试：事件按时间排序、没有缺失的 Ink knot、每封信都有反应对话。</summary>
+    /// <summary>Technical Design · automated tests: events sorted by time, no missing Ink knots, every letter has a reaction dialogue.</summary>
     public class TimelineConfigTests
     {
         const string ConfigPath = "Assets/Config/TimelineConfig.asset";
@@ -20,8 +20,8 @@ namespace EMET.Tests
         {
             config = AssetDatabase.LoadAssetAtPath<TimelineConfig>(ConfigPath);
             var json = AssetDatabase.LoadAssetAtPath<TextAsset>(InkJsonPath);
-            Assert.IsNotNull(config, "TimelineConfig 不存在：" + ConfigPath);
-            Assert.IsNotNull(json, "Ink 未编译：" + InkJsonPath);
+            Assert.IsNotNull(config, "TimelineConfig missing: " + ConfigPath);
+            Assert.IsNotNull(json, "Ink not compiled: " + InkJsonPath);
             story = new Story(json.text);
         }
 
@@ -35,25 +35,25 @@ namespace EMET.Tests
         {
             var missing = config.events.Where(e => e.type == TimelineEventType.StartDialogue && !HasKnot(e.stringParam))
                                        .Select(e => e.stringParam).ToList();
-            CollectionAssert.IsEmpty(missing, "缺少 knot: " + string.Join(", ", missing));
+            CollectionAssert.IsEmpty(missing, "Missing knot: " + string.Join(", ", missing));
         }
 
         [Test]
         public void EveryLetterHasBodyAndReaction()
         {
             var letters = config.events.Where(e => e.type == TimelineEventType.DeliverLetter).Select(e => e.intParam).ToList();
-            CollectionAssert.AreEquivalent(Enumerable.Range(1, 10), letters, "情报应为 1–10 各一封");
+            CollectionAssert.AreEquivalent(Enumerable.Range(1, 10), letters, "There should be exactly one each of letters 1–10");
             foreach (var n in letters)
             {
-                Assert.IsTrue(HasKnot(LetterSystem.KnotFor(n)), $"缺少 {LetterSystem.KnotFor(n)}");
-                Assert.IsTrue(HasKnot(LetterSystem.ReactionKnotFor(n)), $"缺少 {LetterSystem.ReactionKnotFor(n)}");
+                Assert.IsTrue(HasKnot(LetterSystem.KnotFor(n)), $"Missing {LetterSystem.KnotFor(n)}");
+                Assert.IsTrue(HasKnot(LetterSystem.ReactionKnotFor(n)), $"Missing {LetterSystem.ReactionKnotFor(n)}");
             }
         }
 
         [Test]
         public void MirrorKnotsExist()
         {
-            for (int s = 0; s <= 5; s++) Assert.IsTrue(HasKnot($"mirror_{s}"), $"缺少 mirror_{s}");
+            for (int s = 0; s <= 5; s++) Assert.IsTrue(HasKnot($"mirror_{s}"), $"Missing mirror_{s}");
         }
 
         [Test]

@@ -20,7 +20,7 @@ MonoBehaviour:
     intParam: 1
     floatParam: 0
     stringParam: 
-    note: "\u9636\u6BB5\u4E8C\uFF1A\u82CF\u9192"
+    note: "Phase 2: Awake"
   - time: 60
     type: 6
     intParam: 0
@@ -32,7 +32,7 @@ MonoBehaviour:
     intParam: 0
     floatParam: 0
     stringParam: 
-    note: "\u5E74\u8F7B\u4EBA"
+    note: "Young"
   - time: 60
     type: 4
     intParam: 6
@@ -68,7 +68,7 @@ MonoBehaviour:
     intParam: 1
     floatParam: 0
     stringParam: 
-    note: "\u65B0\u5BB6"
+    note: "New home"
   - time: 300
     type: 2
     intParam: 0
@@ -80,13 +80,13 @@ MonoBehaviour:
     intParam: 5
     floatParam: 0
     stringParam: 
-    note: "\u7B2C 1 \u6B21\u62C9\u8FDC"
+    note: "Zoom-out 1"
   - time: 300
     type: 0
     intParam: 2
     floatParam: 0
     stringParam: 
-    note: "\u9636\u6BB5\u4E09\uFF1A\u535A\u58EB\u51FA\u73B0"
+    note: "Phase 3: Doctor appears"
   - time: 300
     type: 5
     intParam: 0
@@ -98,7 +98,7 @@ MonoBehaviour:
     intParam: 3
     floatParam: 0
     stringParam: 
-    note: "\u9636\u6BB5\u56DB\uFF1A\u822A\u884C"
+    note: "Phase 4: Voyage"
   - time: 600
     type: 2
     intParam: 0
@@ -110,7 +110,7 @@ MonoBehaviour:
     intParam: 2
     floatParam: 0
     stringParam: 
-    note: "\u822A\u901F"
+    note: "Ship speed"
   - time: 1200
     type: 2
     intParam: 0
@@ -122,19 +122,19 @@ MonoBehaviour:
     intParam: 3
     floatParam: 0
     stringParam: 
-    note: "\u79D1\u6280"
+    note: "Technology"
   - time: 1500
     type: 3
     intParam: 1
     floatParam: 0
     stringParam: 
-    note: "\u4E2D\u5E74"
+    note: "Middle-aged"
   - time: 1500
     type: 4
     intParam: 4
     floatParam: 0
     stringParam: 
-    note: "\u7B2C 2 \u6B21\u62C9\u8FDC"
+    note: "Zoom-out 2"
   - time: 1800
     type: 2
     intParam: 0
@@ -152,7 +152,7 @@ MonoBehaviour:
     intParam: 4
     floatParam: 0
     stringParam: 
-    note: "\u4F11\u7720\u5FAA\u73AF"
+    note: "Sleep cycles"
   - time: 2100
     type: 5
     intParam: 1
@@ -170,13 +170,13 @@ MonoBehaviour:
     intParam: 3
     floatParam: 0
     stringParam: 
-    note: "\u7B2C 3 \u6B21\u62C9\u8FDC"
+    note: "Zoom-out 3"
   - time: 2700
     type: 1
     intParam: 5
     floatParam: 0
     stringParam: 
-    note: "\u535A\u58EB\u8EAB\u4E16"
+    note: "The doctor's past"
   - time: 3000
     type: 2
     intParam: 0
@@ -188,13 +188,13 @@ MonoBehaviour:
     intParam: 6
     floatParam: 0
     stringParam: 
-    note: "\u552F\u5FC3\u5B87\u5B99"
+    note: "Idealist universe"
   - time: 3300
     type: 3
     intParam: 2
     floatParam: 0
     stringParam: 
-    note: "\u8001\u4EBA"
+    note: "Old"
   - time: 3300
     type: 5
     intParam: 2
@@ -218,13 +218,13 @@ MonoBehaviour:
     intParam: 7
     floatParam: 0
     stringParam: 
-    note: "\u5730\u7403\u73B0\u72B6"
+    note: "State of Earth"
   - time: 3900
     type: 4
     intParam: 2
     floatParam: 0
     stringParam: 
-    note: "\u7B2C 4 \u6B21\u62C9\u8FDC"
+    note: "Zoom-out 4"
   - time: 3900
     type: 5
     intParam: 3
@@ -248,13 +248,13 @@ MonoBehaviour:
     intParam: 3
     floatParam: 0
     stringParam: 
-    note: "\u8870\u673D"
+    note: "Decaying"
   - time: 4500
     type: 1
     intParam: 8
     floatParam: 0
     stringParam: 
-    note: "\u610F\u8BC6\u63A8\u8FDB"
+    note: "Consciousness drive"
   - time: 4800
     type: 2
     intParam: 0
@@ -266,19 +266,19 @@ MonoBehaviour:
     intParam: 9
     floatParam: 0
     stringParam: 
-    note: "\u535A\u58EB\u624B\u7A3F\uFF08\u9996\u6B21\u51FA\u73B0 EMET\uFF09"
+    note: "Doctor's manuscript (first mention of EMET)"
   - time: 5100
     type: 3
     intParam: 4
     floatParam: 0
     stringParam: 
-    note: "\u8870\u673D + \u91D1\u5C5E\u9AA8\u67B6\u95EA\u73B0"
+    note: "Decaying + metal skull flash"
   - time: 5100
     type: 4
     intParam: 1
     floatParam: 0
     stringParam: 
-    note: "\u7B2C 5 \u6B21\u62C9\u8FDC\uFF0C\u753B\u6846\u88C2\u7F1D"
+    note: "Zoom-out 5, frame cracks"
   - time: 5400
     type: 2
     intParam: 0
@@ -290,19 +290,19 @@ MonoBehaviour:
     intParam: 4
     floatParam: 0
     stringParam: 
-    note: "\u9636\u6BB5\u4E94\uFF1A\u7591\u8651"
+    note: "Phase 5: Doubt"
   - time: 5700
     type: 1
     intParam: 10
     floatParam: 0
     stringParam: 
-    note: "\u5B97\u6559\uFF08\u4E71\u7801\uFF09"
+    note: "Religion (garbled)"
   - time: 5700
     type: 3
     intParam: 5
     floatParam: 0
     stringParam: 
-    note: "\u89E6\u624B"
+    note: "Tentacles"
   - time: 5700
     type: 7
     intParam: 0
@@ -338,4 +338,4 @@ MonoBehaviour:
     intParam: 0
     floatParam: 0
     stringParam: doubt_final
-    note: "\u201C\u53EA\u5269\u4E0B\u4E00\u6761\u4E86\u201D \u2192 AutoWalk \u8D70\u5411\u73BB\u7483"
+    note: "\"Then there's only one left\" \u2192 AutoWalk to the glass"

@@ -3,14 +3,14 @@ using UnityEngine;
 namespace EMET.UI
 {
     /// <summary>
-    /// 把 EmetFade.Alpha 应用到一个 CanvasGroup（屏幕上的 [E] 提示）或 PixelText 的某个字（抬头 UNIT: EMET 的 E）。
-    /// 失控时它们和信件抬头里的 E 一起在 3 秒内淡出。
+    /// Applies EmetFade.Alpha to a CanvasGroup (the on-screen [E] prompt) or to one character of a PixelText (the E in the UNIT: EMET header).
+    /// When control is lost they fade out over 3 s together with the E in the letter header.
     /// </summary>
     public class EmetFadeTarget : MonoBehaviour
     {
         [SerializeField] CanvasGroup group;
         [SerializeField] PixelText text;
-        [Tooltip("text 里要淡出的字符下标（不含换行），-1 = 整段。")]
+        [Tooltip("Index of the character in text to fade (excluding line breaks); -1 = the whole text.")]
         [SerializeField] int charIndex = -1;
 
         void LateUpdate()

@@ -2,7 +2,7 @@ using UnityEngine;
 
 namespace EMET
 {
-    /// <summary>Ship2D 场景加载完成后启动主时钟。</summary>
+    /// <summary>Starts the master clock once the Ship2D scene has loaded.</summary>
     public class Ship2DEntry : MonoBehaviour
     {
         [SerializeField] GameDirector director;

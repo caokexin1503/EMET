@@ -10,12 +10,12 @@ using UnityEngine.Tilemaps;
 namespace EMET.EditorTools
 {
     /// <summary>
-    /// 美术导入（菜单 EMET/Import Art；EMET/Setup Project 也会先跑它）。可重复执行：
-    ///   1. 角色精灵表按帧高切成正方形帧（帧边长 = 精灵表高度，例如 Adam 80×80、Loew 72×72），轴心在脚底中点；
-    ///   2. 生成动画剪辑和 Animator（Adam：Idle/Walk/Interact/Read；Loew：Idle/Walk/Talk）；
-    ///   3. 从 S01 截出书房外延用的细条（窗边立柱、窗台、地板线），写到 Tiles/Extension/；
-    ///   4. 每张拼块图生成一个 Tile 资源（Tiles/_Tiles/）；
-    ///   5. 博士材质（EMET/DoctorSprite shader）。
+    /// Art import (menu EMET/Import Art; EMET/Setup Project runs it first too). Safe to run repeatedly:
+    ///   1. Character sprite sheets are sliced into square frames by frame height (side = sheet height, e.g. Adam 80×80, Loew 72×72), pivot at the bottom center;
+    ///   2. Animation clips and Animators are generated (Adam: Idle/Walk/Interact/Read; Loew: Idle/Walk/Talk);
+    ///   3. Thin strips for extending the study (window jamb, sill, floor line) are cut from S01 into Tiles/Extension/;
+    ///   4. One Tile asset per tile image (Tiles/_Tiles/);
+    ///   5. Doctor material (EMET/DoctorSprite shader).
     /// </summary>
     public static class EMETArtImport
     {
@@ -29,7 +29,7 @@ namespace EMET.EditorTools
         public const string AdamController = AnimDir + "Adam.controller";
         public const string LoewController = AnimDir + "Loew.controller";
 
-        // 每帧时长（秒）。Adam 的 Walk 与 Adam.aseprite 一致（100 ms）。
+        // Seconds per frame. Adam's Walk matches Adam.aseprite (100 ms).
         static readonly (string sheet, float frameTime, bool loop)[] Clips =
         {
             ("Adam_Idle", 0.25f, true), ("Adam_Walk", 0.1f, true), ("Adam_Interact", 0.12f, false), ("Adam_Read", 0.3f, true),
@@ -49,7 +49,7 @@ namespace EMET.EditorTools
             Debug.Log("[ArtImport] done");
         }
 
-        // ---------------- 1. 切片 ----------------
+        // ---------------- 1. Slicing ----------------
         static void SliceSheets()
         {
             var factory = new SpriteDataProviderFactories();
@@ -97,7 +97,7 @@ namespace EMET.EditorTools
             AssetDatabase.LoadAllAssetsAtPath($"{CharactersDir}{sheet}_Sheet.png").OfType<Sprite>()
                 .OrderBy(s => s.name, System.StringComparer.Ordinal).ToArray();
 
-        // ---------------- 2. 动画 ----------------
+        // ---------------- 2. Animation ----------------
         static void BuildClipsAndControllers()
         {
             Directory.CreateDirectory(AnimDir);
@@ -120,7 +120,7 @@ namespace EMET.EditorTools
             var binding = EditorCurveBinding.PPtrCurve("", typeof(SpriteRenderer), "m_Sprite");
             var keys = new ObjectReferenceKeyframe[frames.Length + 1];
             for (int i = 0; i < frames.Length; i++) keys[i] = new ObjectReferenceKeyframe { time = i * frameTime, value = frames[i] };
-            // 末尾再放一帧，让最后一帧也停满 frameTime
+            // Repeat the last frame at the end so it also holds for a full frameTime
             keys[frames.Length] = new ObjectReferenceKeyframe { time = frames.Length * frameTime - 1f / 60f, value = frames[^1] };
             AnimationUtility.SetObjectReferenceCurve(clip, binding, keys);
             var s = AnimationUtility.GetAnimationClipSettings(clip);
@@ -141,7 +141,7 @@ namespace EMET.EditorTools
             var sm = ctrl.layers[0].stateMachine;
             var idle = sm.AddState("Idle"); idle.motion = c["Adam_Idle"];
             var walk = sm.AddState("Walk"); walk.motion = c["Adam_Walk"];
-            // 失控行走复用 Walk：speed 参数（相对正常速度）同时作为播放倍率，0.4 倍速走时动画也慢下来
+            // The out-of-control walk reuses Walk: the speed parameter (relative to normal) doubles as playback rate, so at 0.4× speed the animation slows too
             walk.speedParameterActive = true; walk.speedParameter = "speed";
             var interact = sm.AddState("Interact"); interact.motion = c["Adam_Interact"];
             var read = sm.AddState("Read"); read.motion = c["Adam_Read"];
@@ -183,17 +183,17 @@ namespace EMET.EditorTools
             return t;
         }
 
-        // ---------------- 3. 外延细条（从 S01 截取） ----------------
+        // ---------------- 3. Extension strips (cut from S01) ----------------
         static void BuildExtensionStrips()
         {
             if (!File.Exists(S01Path)) return;
             Directory.CreateDirectory(ExtDir);
             var src = new Texture2D(2, 2);
             src.LoadImage(File.ReadAllBytes(S01Path));
-            // (输出名, S01 x, S01 y（自上而下）, 宽, 高, 纵向重复成多高)
-            Crop(src, "Ext_JambStrip", 118, 20, 15, 1, 16);   // 窗边立柱 + 墙条，向上延伸
-            Crop(src, "Ext_Sill", 300, 143, 16, 5, 5);        // 窗台 + 踢脚，向右延伸
-            Crop(src, "Ext_FloorLine", 0, 146, 16, 2, 2);     // 地板线，向左延伸
+            // (output name, S01 x, S01 y (top-down), width, height, height to repeat vertically to)
+            Crop(src, "Ext_JambStrip", 118, 20, 15, 1, 16);   // window jamb + wall strip, extends upward
+            Crop(src, "Ext_Sill", 300, 143, 16, 5, 5);        // sill + skirting, extends right
+            Crop(src, "Ext_FloorLine", 0, 146, 16, 2, 2);     // floor line, extends left
             Object.DestroyImmediate(src);
         }
 
@@ -203,7 +203,7 @@ namespace EMET.EditorTools
             var tex = new Texture2D(w, outH, TextureFormat.RGBA32, false);
             for (int oy = 0; oy < outH; oy++)
             {
-                int row = yDown + (oy % h);                   // 自上而下
+                int row = yDown + (oy % h);                   // top-down
                 int srcY = s01.height - 1 - row;
                 int dstY = outH - 1 - oy;
                 for (int ox = 0; ox < w; ox++) tex.SetPixel(ox, dstY, s01.GetPixel(x + ox, srcY));
@@ -216,7 +216,7 @@ namespace EMET.EditorTools
             AssetDatabase.ImportAsset(path, ImportAssetOptions.ForceSynchronousImport);
         }
 
-        // ---------------- 4. Tile 资源 ----------------
+        // ---------------- 4. Tile assets ----------------
         static void BuildTiles()
         {
             Directory.CreateDirectory(TileAssetDir);
@@ -239,7 +239,7 @@ namespace EMET.EditorTools
 
         public static Tile LoadTile(string name) => AssetDatabase.LoadAssetAtPath<Tile>(TileAssetDir + name + ".asset");
 
-        // ---------------- 5. 材质 ----------------
+        // ---------------- 5. Materials ----------------
         static void EnsureDoctorMaterial()
         {
             if (File.Exists(DoctorMaterialPath)) return;

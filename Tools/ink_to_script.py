@@ -1,10 +1,13 @@
 #!/usr/bin/env python3
-"""把 Assets/Ink/*.ink 导出成中英对照剧本（Markdown）。
+"""Export Assets/Ink/*.ink as a bilingual Chinese/English script (Markdown).
 
-Ink 里每句英文上方的 "//中" 注释是中文定调稿。本脚本按游戏时间轴的顺序，
-把每个 knot 排成「说话人 | 中文 | English | 演出」表格。
+The "//中" comment above each English line in Ink is the Chinese tone draft. This script lays out
+every knot in timeline order as a "speaker | Chinese | English | staging" table.
 
-用法：python3 Tools/ink_to_script.py [输出路径]
+The exported script is a working document for the (Chinese-speaking) writer, so its headings and
+labels below are intentionally in Chinese. The game itself ships English text only.
+
+Usage: python3 Tools/ink_to_script.py [output path]
 """
 import re
 import sys
@@ -16,7 +19,7 @@ FILES = ["screens", "awake", "doctor", "letters", "objects", "doubt", "pools"]
 SPEAKERS = {"player": "我（Adam）", "doctor": "博士"}
 MIRROR = ["年轻", "中年", "老人", "衰朽", "衰朽＋金属骨架闪现", "触手"]
 
-# (标题, 触发说明, knot 列表)
+# (section title, trigger description, list of (knot, label)); labels are Chinese by design
 SECTIONS = [
     ("阶段一 · 启动（0:00–0:01）", None, [
         ("screen_notice", "点击开始后的提示屏"),

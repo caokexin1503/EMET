@@ -5,12 +5,12 @@ using UnityEngine;
 namespace EMET.UI
 {
     /// <summary>
-    /// 黑屏守则（剧情总纲·阶段一 / 阶段六第 1 步）：
+    /// Black-screen principle (Story Outline · Phase 1 / Phase 6 step 1):
     ///   principle:
     ///       move forward
     ///       do not harm humans
-    /// 等宽像素字逐字打出、光标闪烁，黑屏停留 holdSeconds。
-    /// 阶段六开头 fadeSecondRule = true：do not harm humans 缓缓褪去，只剩 move forward。
+    /// Typed letter by letter in the monospaced pixel font with a blinking cursor, holding on black for holdSeconds.
+    /// At the start of Phase 6, fadeSecondRule = true: "do not harm humans" slowly fades, leaving only "move forward".
     /// </summary>
     public class PrincipleSequence : MonoBehaviour
     {
@@ -20,19 +20,19 @@ namespace EMET.UI
         [SerializeField] CanvasGroup group;
         [SerializeField, TextArea(3, 5)] string principle = DefaultText;
 
-        [Header("节奏（现实秒）")]
-        [SerializeField] float leadIn = 1.2f;          // 黑屏后，第一个字出现前
+        [Header("Timing (real seconds)")]
+        [SerializeField] float leadIn = 1.2f;          // after black, before the first character
         [SerializeField] float charsPerSecond = 12f;
         [SerializeField] float lineBreakPause = 0.7f;
-        [SerializeField] float holdSeconds = 2f;        // 打完后黑屏停留两秒（光标闪烁）
+        [SerializeField] float holdSeconds = 2f;        // hold on black for two seconds after typing (cursor blinking)
 
-        [Header("阶段六：第二条褪去")]
+        [Header("Phase 6: second rule fades")]
         [SerializeField] bool fadeSecondRule;
         [SerializeField] int secondRuleLine = 2;
         [SerializeField] float ruleFadeSeconds = 4f;
         [SerializeField] float holdAfterFade = 2.5f;
 
-        /// <summary>每打出一个字（用于打字声）。</summary>
+        /// <summary>Fired for each character typed (for the typing sound).</summary>
         public event Action<char> CharTyped;
         public bool Playing { get; private set; }
 
@@ -68,7 +68,7 @@ namespace EMET.UI
             Playing = false;
         }
 
-        /// <summary>播完后把整块黑屏淡出（阶段六用；Boot 由 SceneLoader 的黑屏接管）。</summary>
+        /// <summary>After playing, fade out the whole black panel (used in Phase 6; in Boot, SceneLoader's black screen takes over).</summary>
         public IEnumerator FadeOut(float seconds)
         {
             yield return Typewriter.FadeGroup(group, 0f, seconds);
