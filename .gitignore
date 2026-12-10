@@ -52,3 +52,9 @@ steam_appid.txt
 .DS_Store
 Thumbs.db
 *.slnx
+
+# Raw AI output and candidate images (not in the repo, see Docs/ArtPipeline.md)
+/ArtSource/
+
+# Editor screenshots (EMET/Capture Screenshots)
+/Screenshots/

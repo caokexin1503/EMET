@@ -10,7 +10,8 @@
         "Unity.RenderPipelines.Universal.Runtime",
         "Unity.RenderPipelines.Universal.Editor",
         "UnityEngine.UI",
-        "Ink-Libraries"
+        "Ink-Libraries",
+        "Unity.2D.Sprite.Editor"
     ],
     "includePlatforms": [
         "Editor"

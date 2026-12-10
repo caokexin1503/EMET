@@ -4,6 +4,7 @@
     "references": [
         "EMET.Runtime",
         "Ink-Libraries",
+        "UnityEngine.UI",
         "UnityEngine.TestRunner",
         "UnityEditor.TestRunner"
     ],

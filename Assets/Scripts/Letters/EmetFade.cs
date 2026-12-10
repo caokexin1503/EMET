@@ -3,7 +3,7 @@ using UnityEngine;
 
 namespace EMET
 {
-    /// <summary>失控时 [E] 提示和抬头里的 E 在 3 秒内一起淡出，只剩 MET。</summary>
+    /// <summary>When control is lost, the [E] prompt and the E in the header fade out together over 3 s, leaving only MET.</summary>
     public static class EmetFade
     {
         public static float Alpha { get; private set; } = 1f;
